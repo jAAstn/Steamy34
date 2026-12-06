@@ -24,6 +24,7 @@
         trackDownloads: true,    // remember downloaded posts and mark them with ✓
         trackViewed: true,       // remember opened posts and mark them with 👁
         confirmRedownload: true, // ask before downloading a post you already downloaded
+        lookAlikeWarn: true,     // (3.25) ask before downloading the same picture under another post number
         batchDelay: 1200,        // ms between files when downloading several posts at once
         hideViewed: false,       // posts page: hide posts you already viewed (sidebar switch)
         hideDownloaded: false,   // posts page: hide posts you already downloaded (sidebar switch)
@@ -278,6 +279,7 @@
             ['trackViewed', 'Remember viewed posts', { hint: 'Small eye on thumbnails' }],
             ['hideStyle', 'The Hide switches in the sidebar', { options: { hide: 'Hide those posts', dim: 'Grey them out (they stay in place)' }, hint: 'For Hide viewed / downloaded / collected. Posts you open on this page never jump away – they grey out with "Viewed" or "Downloaded" on them' }],
             ['confirmRedownload', 'Ask before downloading a post again'],
+            ['lookAlikeWarn', 'Ask before downloading a look-alike', { hint: 'The same picture uploaded again under another post number, and you downloaded the other one. steamy34 compares the thumbnails – only on this device. Works for what you download from now on' }],
             ['collectOneClick', 'Collection button: add right away', { options: { one: 'When you have just one collection', last: 'Always to the collection used last', off: 'No – always show the list' }, hint: 'Shift + click (or right click) on the button still shows all your collections' }],
             ['collectionsSync', 'Collections on all your devices', { hint: 'Posts you put into a collection are favourited too, so they\'re on your phone as well (favourites page). Un-favourite one anywhere and it leaves its collections. Needs a rule34 login' }],
             ['fileNameStyle', 'File names', { options: { brackets: '[character] [series] [artist]', classic: 'Character_Series_Artist_Resolution', custom: 'Your own pattern' }, hint: 'Readable names with spaces – handy for sorting in picture libraries' }],

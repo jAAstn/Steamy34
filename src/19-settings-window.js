@@ -285,9 +285,6 @@
         }
 
         // ---- Help ----
-        // (Beta 3.11.2) "steamy34 on other sites?" - tick the sites you'd use. steamy34
-        // can't send anything itself (it only talks to rule34), so the answer is
-        // copied and Discord / Sleazy Fork's feedback opens to paste it.
         {
             const page = document.createElement('div');
             page.className = 's34-set-page';
@@ -310,7 +307,6 @@
                     <p>Join the steamy34 channels (#feedback, #new-ideas) on steamycorner's <a href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer">Discord</a> – or write in the <a href="${SLEAZY_URL}/feedback" target="_blank" rel="noopener noreferrer">Feedback tab on Sleazy Fork</a>. More from steamycorner: <a href="https://linktr.ee/steamycorner" target="_blank" rel="noopener noreferrer">linktr.ee/steamycorner</a></p>
                     <p class="s34-set-ver">steamy34 ${CURRENT_VERSION}</p>
                 </div>`;
-            page.appendChild(buildMoreSitesCard());
             pages.help = page;
         }
 
@@ -355,8 +351,7 @@
             ['help', 'Shortcuts & quick tips', 'All keys and gestures – keyboard, hotkeys, help'],
             ['help', 'What\'s new', 'The changelog – updates, version'],
             ['help', 'On your phone', 'Android guide – mobile, install'],
-            ['help', 'About steamy34', 'Fan project, contact, feedback, bugs'],
-            ['help', 'steamy34 on other sites?', 'Tell us where else you\'d use it – other boorus, more sites, similar websites']
+            ['help', 'About steamy34', 'Fan project, contact, feedback, bugs']
         ].forEach(([sec, label, hint]) => searchIndex.push({ sec, key: null, label, hint, adv: false, text: (label + ' ' + hint + ' ' + sec).toLowerCase() }));
 
         const searchBox = panel.querySelector('.s34-set-search');
@@ -601,35 +596,6 @@
         return slot;
     }
 
-    // ---- (Beta 3.11.2) Settings → Help: "steamy34 on other sites?" ----
-    const MORE_SITES_KEY = 'steamy34_more_sites';
-    function getMoreSites() {
-        try { const v = GM_getValue(MORE_SITES_KEY, null); return { other: String((v && v.other) || '') }; }
-        catch (e) { return { other: '' }; }
-    }
-    function buildMoreSitesCard() {
-        const card = document.createElement('div');
-        card.className = 's34-set-card s34-set-plain s34-moresites';
-        card.innerHTML = `
-            <div class="s34-set-cardhead">steamy34 on other sites?</div>
-            <p>steamy34 only works on rule34.xxx for now. Would you like it on other, similar sites too? Tell us which ones.</p>
-            <input type="text" class="s34-moresites-other" maxlength="200" placeholder="The sites you'd use it on…">
-            <p class="s34-set-hint">steamy34 can't send anything itself – it only ever talks to rule34. The buttons copy your answer and open the place to paste it.</p>
-            <div class="s34-set-actions">
-                <button type="button" class="s34-set-btn s34-set-primary" data-ms="discord">Copy &amp; open Discord</button>
-                <button type="button" class="s34-set-btn" data-ms="sleazy">Copy &amp; open Sleazy Fork feedback</button>
-            </div>`;
-        const st = getMoreSites();
-        const field = card.querySelector('.s34-moresites-other');
-        field.value = st.other;
-        field.addEventListener('input', () => { st.other = field.value.trim(); try { GM_setValue(MORE_SITES_KEY, { other: st.other }); } catch (e) {} });
-        field.addEventListener('keydown', e => e.stopPropagation()); // (typing doesn't trigger hotkeys)
-        card.querySelectorAll('[data-ms]').forEach(b => b.addEventListener('click', async () => {
-            if (!st.other) { showToast('Type the sites you\'d use it on first.'); field.focus(); return; }
-            const text = 'steamy34 on other sites – I\'d use it on: ' + st.other + ' (steamy34 ' + CURRENT_VERSION + ')';
-            const ok = await copyText(text);
-            window.open(b.dataset.ms === 'discord' ? DISCORD_URL : SLEAZY_URL + '/feedback', '_blank', 'noopener');
-            showToast(ok ? 'Copied – paste it into your message. Thank you!' : 'Couldn\'t copy – please write the sites in your message.', null, null, 8000);
-        }));
-        return card;
-    }
+    // (3.25.2) The "steamy34 on other sites?" card (3.11.2) is gone - steamy34
+    // stays on rule34. What someone typed into it is cleared once.
+    try { if (GM_getValue('steamy34_more_sites', null) != null) GM_deleteValue('steamy34_more_sites'); } catch (e) {}

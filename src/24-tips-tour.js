@@ -38,7 +38,7 @@
             [`${k('Hide viewed')} / ${k('Hide downloaded')}`, `${nu}Only show posts you haven't seen / saved yet – ones you open now grey out instead of vanishing. Settings → Downloads can grey them all out instead of hiding`],
             [`${k('Size')} slider`, 'Make the thumbnails bigger or smaller'],
             [`${k('⬇ Batch download')}`, 'Tick posts (or "Select all new"), then download them – a panel shows progress with Pause / Cancel – or add them to a collection'],
-            [`${k('Collections')} · ${k('Stats')}`, 'Your own folders · your top artists, characters & series'],
+            [`${k('Collections')} · ${k('Stats')}`, `Your own folders · your top artists, characters & series. ${nu}⋯ → "Find look-alikes": the same picture saved twice, keep the best-tagged one`],
             [`${k(BELL_SVG.replace('width="16" height="16"', 'width="13" height="13"') + ' Following')}`, `${nu}Everything you follow, each with a count of its new posts – click one for their newest posts in the Following window. The bell next to an artist in a post follows them`],
             [`${k('Blacklist')}`, 'See, sort and edit everything you blacklisted – click a tag to blur its posts instead of hiding them'],
             [`${k('Solve')}`, `${nu}A Cloudflare check came up (the pulsing notice at the bottom): Solve, tick the box – nothing new loads until it's done`],
@@ -214,6 +214,18 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.25.2', date: '2026-12-06', notify: false, items: [
+            'Settings → Help is tidier: the "steamy34 on other sites?" card is gone – steamy34 is made for rule34.xxx.'
+        ] },
+        { v: 'Beta 3.25.1', date: '2026-12-06', notify: false, items: [
+            'When rule34 asks for its Cloudflare check again (the CAPTCHA page), steamy34 now sees it: background loading pauses and the corner note says to open rule34 once – instead of empty results while scrolling.',
+            'Video previews try the most reliable video servers first.'
+        ] },
+        { v: 'Beta 3.25', date: '2026-12-05', notify: true, items: [
+            'Look-alikes: the same picture saved more than once – also when it was uploaded again under another post number. In a collection: ⋯ → "Find look-alikes", or "Find look-alikes in all collections" on the Collections page. Each look-alike shows its tag count and score, ★ marks the best-tagged one – "Keep ★, take the others out" tidies up (with Undo).',
+            'Downloading a picture you already have under another post number? steamy34 asks first and shows both (Settings → Download → "Ask before downloading a look-alike"). It works for what you download from now on.',
+            'steamy34 compares the thumbnails on your computer only – nothing is sent anywhere.'
+        ] },
         { v: 'Beta 3.24', date: '2026-12-01', notify: true, items: [
             'Type tags normally: Settings → Search → "Space in the search box…" → "Is a normal space". Then "lara croft, tomb raider" becomes the bubbles lara_croft and tomb_raider – spaces turn into _ for you, a comma or Enter makes the bubble. Suggestions work the same way.',
             'The start page has "steamy34 Settings" at the right end of its top bar, like every other page.',
@@ -347,9 +359,6 @@
         { v: 'Beta 3.12', date: '2026-11-27', notify: true, items: [
             'New colour mode: Steamy – clean and black, with the magenta of the Steamycorner logo as the accent. Settings → Look → Colour mode, or in the welcome guide.',
             'The end of a search is a proper card now – "End of results", how many posts you saw, Save this search, Back to the top.'
-        ] },
-        { v: 'Beta 3.11.2', date: '2026-11-24', items: [
-            'Settings → Help → "steamy34 on other sites?": would you like steamy34 on other, similar sites too? Type which ones – the button copies your answer and opens Discord or Sleazy Fork feedback to paste it.'
         ] },
         { v: 'Beta 3.11.1', date: '2026-11-24', items: [
             'Blacklist: muted tags, rating:e and tags with an apostrophe no longer come back on screen when you blacklist another tag with ⊘.',

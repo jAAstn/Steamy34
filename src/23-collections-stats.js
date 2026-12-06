@@ -552,6 +552,16 @@
             input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') create(); if (e.key === 'Escape') w.close(); });
             grid.appendChild(add);
             w.body.appendChild(grid);
+            // (3.25) the same picture saved more than once, in all collections
+            if (list.reduce((n, c) => n + c.posts.length, 0) > 1) {
+                const la = document.createElement('button');
+                la.type = 'button';
+                la.className = 's34-btn s34-coll-la';
+                la.textContent = '⧉ Find look-alikes in all collections';
+                la.title = 'The same picture saved more than once (also uploaded under different post numbers) – keep the best-tagged one';
+                la.addEventListener('click', () => { const lw = openLookAlikes({ all: true }); if (lw) lw.onChange = () => { if (!current) renderList(); }; });
+                w.body.appendChild(la);
+            }
             if (!list.length) {
                 const hint = document.createElement('div');
                 hint.className = 's34-win-note';
@@ -585,6 +595,7 @@
                     <button type="button" data-a="more" class="s34-coll-more" title="Rename, tidy up, delete" aria-haspopup="true">⋯</button>
                     <div class="s34-coll-menu" hidden>
                         <button type="button" data-a="rename">Rename</button>
+                        <button type="button" data-a="lookalikes">Find look-alikes</button>
                         <button type="button" data-a="dropdone" hidden></button>
                         <button type="button" data-a="delete" class="s34-coll-danger">Delete collection</button>
                     </div>
@@ -598,6 +609,7 @@
                 if (act === 'more') { menu.hidden = !menu.hidden; return; }
                 if (menu) menu.hidden = true;
                 if (act === 'back') { if (downloading) downloading.stop = true; renderList(); }
+                else if (act === 'lookalikes') { const lw = openLookAlikes({ collection: id }); if (lw) lw.onChange = () => { if (current === id) renderOne(id); }; }
                 else if (act === 'dropdone') {
                     const all = getCollections();
                     const col = all.find(x => x.id === id);

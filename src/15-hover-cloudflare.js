@@ -36,11 +36,16 @@
     // (3.17.5) NOT the tick box (Turnstile) itself: rule34's normal pages use it
     // too (the comment form) - and a page with rule34's own parts (tag list,
     // post list, the post) is never a check.
-    const CF_CHECK_MARKS = /_cf_chl_opt|id="challenge-form"|id="challenge-stage"|cf-browser-verification/i;
+    // (3.25.1) rule34's own check page: title "Rule34.xxx CAPTCHA", "Enable
+    // JavaScript and cookies to continue", 403 + the header cf-mitigated:
+    // challenge - comes when the browser's Cloudflare cookie has run out.
+    const CF_CHECK_MARKS = /_cf_chl_opt|id="challenge-form"|id="challenge-stage"|cf-browser-verification|Enable JavaScript and cookies to continue/i;
     const RULE34_PAGE_PARTS = /id="tag-sidebar"|class="image-list|id="image"|id="post-list"|id="paginator"/i;
-    function isCloudflareCheck(status, html) {
+    function isCloudflareCheck(status, html, mitigated) {
         html = html || '';
         if (RULE34_PAGE_PARTS.test(html)) return false;
+        if (mitigated) return true; // (3.25.1) Cloudflare said so in the header
+        if (/<title>[^<]*\bCAPTCHA\b/i.test(html)) return true;
         if (/<title>\s*(Just a moment|Attention Required|Einen Moment|Nur einen Moment|Un instant|Un momento|Um momento|Even geduld)/i.test(html)) return true;
         if (CF_CHECK_MARKS.test(html)) return true;
         const errorStatus = status === 403 || status === 429 || status === 503;
@@ -213,7 +218,7 @@
         pageStartedAt = Date.now();
         logPage(job.kind);
         try {
-            let status = 0, ok = false, html = '', url = job.url;
+            let status = 0, ok = false, html = '', url = job.url, mitigated = false;
             if (frameMode()) {
                 html = await loadViaFrame(job.url, job.ms);
                 status = isCloudflareCheck(200, html) ? 503 : 200; ok = status === 200;
@@ -221,17 +226,18 @@
                 const r = await fetchWithTimeout(job.url, job.ms, { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' });
                 html = await r.text();
                 status = r.status; ok = r.ok; url = r.url || job.url;
-                if (isCloudflareCheck(status, html)) {
+                try { mitigated = /challenge/i.test(r.headers.get('cf-mitigated') || ''); } catch (e) {}
+                if (isCloudflareCheck(status, html, mitigated)) {
                     // the check on the background load - does the page come through the browser's way?
                     const viaFrame = await loadViaFrame(job.url, job.ms).catch(() => null);
                     if (viaFrame && !isCloudflareCheck(200, viaFrame)) {
                         cfFrameUntil = Date.now() + CF_FRAME_MS;
                         console.warn('[steamy34] Cloudflare turned down a background load, but the page comes through in a frame - loading pages that way for 15 minutes.');
-                        html = viaFrame; status = 200; ok = true; url = job.url;
+                        html = viaFrame; status = 200; ok = true; url = job.url; mitigated = false;
                     }
                 }
             }
-            if (isCloudflareCheck(status, html)) {
+            if (isCloudflareCheck(status, html, mitigated)) {
                 pauseForCloudflare(job.url, job.kind);
                 job.reject(pageError('Cloudflare check (HTTP ' + status + ')', { cloudflare: true }));
             } else {
@@ -571,7 +577,9 @@
     // The media hosts that actually work are remembered.
     const MEDIA_HOSTS_KEY = 'steamy34_mediahosts';
     const DEFAULT_MEDIA_HOSTS = {
-        video: ['https://aws-mp4.rule34.xxx', 'https://wimg.rule34.xxx', 'https://api-cdn-mp4.rule34.xxx'],
+        // (3.25.1) wimg last for videos: it can answer a video with a Cloudflare
+        // check (403) while its pictures load fine
+        video: ['https://aws-mp4.rule34.xxx', 'https://api-cdn-mp4.rule34.xxx', 'https://wimg.rule34.xxx'],
         image: ['https://wimg.rule34.xxx', 'https://api-cdn.rule34.xxx']
     };
     const mediaHosts = (() => {

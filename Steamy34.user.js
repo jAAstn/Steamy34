@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Steamy34
 // @namespace    https://linktr.ee/steamycorner
-// @version      3.24-beta
+// @version      3.25.2-beta
 // @license      CC-BY-NC-SA-4.0
 // @author       steamycorner
 // @homepageURL  https://sleazyfork.org/en/scripts/606445-steamy34
 // @supportURL   https://sleazyfork.org/en/scripts/606445-steamy34/feedback
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIGZpbGw9IiMwNTA0MDciLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMC45IDApIj48ZyBmaWxsPSJub25lIiBzdHJva2U9IiMzOWYzZmYiIHN0cm9rZS13aWR0aD0iMi4wIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xNiAzMGgyOHY4YTEyIDEyIDAgMCAxLTEyIDEyaC00YTEyIDEyIDAgMCAxLTEyLTEyeiIvPjxwYXRoIGQ9Ik00NCAzM2gzYTUgNSAwIDAgMSAwIDEwaC0zIi8+PHBhdGggZD0iTTI2IDI0Yy0yLjYtMi42IDIuNi00LjYgMC03LjJzMi42LTQuNCAwLTYuOCIvPjxwYXRoIGQ9Ik0zNSAyNGMtMi42LTIuNiAyLjYtNC42IDAtNy4yczIuNi00LjQgMC02LjgiLz48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAuOSAwLjI3KSI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmYzZGYyIiBzdHJva2Utd2lkdGg9IjIuMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTYgMzBoMjh2OGExMiAxMiAwIDAgMS0xMiAxMmgtNGExMiAxMiAwIDAgMS0xMi0xMnoiLz48cGF0aCBkPSJNNDQgMzNoM2E1IDUgMCAwIDEgMCAxMGgtMyIvPjxwYXRoIGQ9Ik0yNiAyNGMtMi42LTIuNiAyLjYtNC42IDAtNy4yczIuNi00LjQgMC02LjgiLz48cGF0aCBkPSJNMzUgMjRjLTIuNi0yLjYgMi42LTQuNiAwLTcuMnMyLjYtNC40IDAtNi44Ii8+PC9nPjwvZz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMi4wIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xNiAzMGgyOHY4YTEyIDEyIDAgMCAxLTEyIDEyaC00YTEyIDEyIDAgMCAxLTEyLTEyeiIvPjxwYXRoIGQ9Ik00NCAzM2gzYTUgNSAwIDAgMSAwIDEwaC0zIi8+PHBhdGggZD0iTTI2IDI0Yy0yLjYtMi42IDIuNi00LjYgMC03LjJzMi42LTQuNCAwLTYuOCIvPjxwYXRoIGQ9Ik0zNSAyNGMtMi42LTIuNiAyLjYtNC42IDAtNy4yczIuNi00LjQgMC02LjgiLz48L2c+PC9zdmc+
-// @description  All-in-one rule34.xxx upgrade: colour modes, popup viewer, easy tag search with filters, follow artists and save searches with new-post counts, downloads named after the tags (press B), batch downloads, collections on all your devices, download and viewed buttons on thumbnails, blacklists of any length, infinite scroll and a phone layout. Designed by steamycorner, written with AI. A free fan-made hobby project, never monetized.
+// @description  All-in-one rule34.xxx upgrade: colour modes, popup viewer, easy tag search with filters, follow artists and save searches with new-post counts, downloads named after the tags (press B), batch downloads, collections on all your devices (with a look-alike finder), download and viewed buttons on thumbnails, blacklists of any length, infinite scroll and a phone layout. Designed by steamycorner, written with AI. A free fan-made hobby project, never monetized.
 // @match        https://rule34.xxx/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
@@ -144,6 +144,7 @@
         trackDownloads: true,    // remember downloaded posts and mark them with ✓
         trackViewed: true,       // remember opened posts and mark them with 👁
         confirmRedownload: true, // ask before downloading a post you already downloaded
+        lookAlikeWarn: true,     // (3.25) ask before downloading the same picture under another post number
         batchDelay: 1200,        // ms between files when downloading several posts at once
         hideViewed: false,       // posts page: hide posts you already viewed (sidebar switch)
         hideDownloaded: false,   // posts page: hide posts you already downloaded (sidebar switch)
@@ -398,6 +399,7 @@
             ['trackViewed', 'Remember viewed posts', { hint: 'Small eye on thumbnails' }],
             ['hideStyle', 'The Hide switches in the sidebar', { options: { hide: 'Hide those posts', dim: 'Grey them out (they stay in place)' }, hint: 'For Hide viewed / downloaded / collected. Posts you open on this page never jump away – they grey out with "Viewed" or "Downloaded" on them' }],
             ['confirmRedownload', 'Ask before downloading a post again'],
+            ['lookAlikeWarn', 'Ask before downloading a look-alike', { hint: 'The same picture uploaded again under another post number, and you downloaded the other one. steamy34 compares the thumbnails – only on this device. Works for what you download from now on' }],
             ['collectOneClick', 'Collection button: add right away', { options: { one: 'When you have just one collection', last: 'Always to the collection used last', off: 'No – always show the list' }, hint: 'Shift + click (or right click) on the button still shows all your collections' }],
             ['collectionsSync', 'Collections on all your devices', { hint: 'Posts you put into a collection are favourited too, so they\'re on your phone as well (favourites page). Un-favourite one anywhere and it leaves its collections. Needs a rule34 login' }],
             ['fileNameStyle', 'File names', { options: { brackets: '[character] [series] [artist]', classic: 'Character_Series_Artist_Resolution', custom: 'Your own pattern' }, hint: 'Readable names with spaces – handy for sorting in picture libraries' }],
@@ -2730,11 +2732,6 @@
         .s34-set-plain a { color: #8ab4f8 !important; }
         .s34-set-ver { opacity: .45 !important; font-size: 11.5px !important; }
         .s34-set-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-        /* (Beta 3.11.2) steamy34 on other sites? */
-        .s34-set input.s34-moresites-other { width: 100%; box-sizing: border-box; height: 34px; padding: 0 12px; border-radius: 9px; margin-bottom: 8px;
-            border: 1px solid rgba(255,255,255,0.12) !important; background: rgba(255,255,255,0.03) !important; color: inherit !important; font: 13px system-ui, sans-serif; }
-        .s34-set .s34-moresites { margin-top: 12px; }
-        .s34-set .s34-moresites .s34-set-hint { font-size: 12px; opacity: .65; }
         .s34-set .s34-set-btn, .s34-set .s34-btn {
             display: inline-flex;
             align-items: center;
@@ -7084,6 +7081,7 @@
         if (!id || !CONFIG.trackDownloads) return;
         addDlHistory(id, info);
         if (info && info.thumb) rememberDlThumb(id, info.thumb); // (the Downloads window shows it)
+        if (info && info.thumb) rememberLookAlike(id, info.thumb); // (3.25) its fingerprint, for the look-alike question
         loadDownloaded(); // fresh copy (another tab may have added some)
         downloaded[id] = Date.now();
         const ids = Object.keys(downloaded);
@@ -7709,6 +7707,8 @@
             if (document.querySelector('.s34-confirm-overlay')) return; // already asking
             if (!(await confirmRedownload())) return;
         }
+        // (3.25) the same picture under another number, already downloaded?
+        if (!confirmed && !isDownloaded(id) && !(await lookAlikeOk(id, thumbSrc != null ? thumbSrc : givenUrl ? popupThumbSrc(popupState) : ((document.querySelector('#image') || {}).src || '')))) return;
         if (!givenUrl) size = readPostSize(document); // post page: from its own info list
         const filename = buildFilename(url, givenUrl ? tagsByType : undefined, size, id);
         // Tags of the download (for Stats)
@@ -9418,11 +9418,16 @@
     // (3.17.5) NOT the tick box (Turnstile) itself: rule34's normal pages use it
     // too (the comment form) - and a page with rule34's own parts (tag list,
     // post list, the post) is never a check.
-    const CF_CHECK_MARKS = /_cf_chl_opt|id="challenge-form"|id="challenge-stage"|cf-browser-verification/i;
+    // (3.25.1) rule34's own check page: title "Rule34.xxx CAPTCHA", "Enable
+    // JavaScript and cookies to continue", 403 + the header cf-mitigated:
+    // challenge - comes when the browser's Cloudflare cookie has run out.
+    const CF_CHECK_MARKS = /_cf_chl_opt|id="challenge-form"|id="challenge-stage"|cf-browser-verification|Enable JavaScript and cookies to continue/i;
     const RULE34_PAGE_PARTS = /id="tag-sidebar"|class="image-list|id="image"|id="post-list"|id="paginator"/i;
-    function isCloudflareCheck(status, html) {
+    function isCloudflareCheck(status, html, mitigated) {
         html = html || '';
         if (RULE34_PAGE_PARTS.test(html)) return false;
+        if (mitigated) return true; // (3.25.1) Cloudflare said so in the header
+        if (/<title>[^<]*\bCAPTCHA\b/i.test(html)) return true;
         if (/<title>\s*(Just a moment|Attention Required|Einen Moment|Nur einen Moment|Un instant|Un momento|Um momento|Even geduld)/i.test(html)) return true;
         if (CF_CHECK_MARKS.test(html)) return true;
         const errorStatus = status === 403 || status === 429 || status === 503;
@@ -9595,7 +9600,7 @@
         pageStartedAt = Date.now();
         logPage(job.kind);
         try {
-            let status = 0, ok = false, html = '', url = job.url;
+            let status = 0, ok = false, html = '', url = job.url, mitigated = false;
             if (frameMode()) {
                 html = await loadViaFrame(job.url, job.ms);
                 status = isCloudflareCheck(200, html) ? 503 : 200; ok = status === 200;
@@ -9603,17 +9608,18 @@
                 const r = await fetchWithTimeout(job.url, job.ms, { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' });
                 html = await r.text();
                 status = r.status; ok = r.ok; url = r.url || job.url;
-                if (isCloudflareCheck(status, html)) {
+                try { mitigated = /challenge/i.test(r.headers.get('cf-mitigated') || ''); } catch (e) {}
+                if (isCloudflareCheck(status, html, mitigated)) {
                     // the check on the background load - does the page come through the browser's way?
                     const viaFrame = await loadViaFrame(job.url, job.ms).catch(() => null);
                     if (viaFrame && !isCloudflareCheck(200, viaFrame)) {
                         cfFrameUntil = Date.now() + CF_FRAME_MS;
                         console.warn('[steamy34] Cloudflare turned down a background load, but the page comes through in a frame - loading pages that way for 15 minutes.');
-                        html = viaFrame; status = 200; ok = true; url = job.url;
+                        html = viaFrame; status = 200; ok = true; url = job.url; mitigated = false;
                     }
                 }
             }
-            if (isCloudflareCheck(status, html)) {
+            if (isCloudflareCheck(status, html, mitigated)) {
                 pauseForCloudflare(job.url, job.kind);
                 job.reject(pageError('Cloudflare check (HTTP ' + status + ')', { cloudflare: true }));
             } else {
@@ -9953,7 +9959,9 @@
     // The media hosts that actually work are remembered.
     const MEDIA_HOSTS_KEY = 'steamy34_mediahosts';
     const DEFAULT_MEDIA_HOSTS = {
-        video: ['https://aws-mp4.rule34.xxx', 'https://wimg.rule34.xxx', 'https://api-cdn-mp4.rule34.xxx'],
+        // (3.25.1) wimg last for videos: it can answer a video with a Cloudflare
+        // check (403) while its pictures load fine
+        video: ['https://aws-mp4.rule34.xxx', 'https://api-cdn-mp4.rule34.xxx', 'https://wimg.rule34.xxx'],
         image: ['https://wimg.rule34.xxx', 'https://api-cdn.rule34.xxx']
     };
     const mediaHosts = (() => {
@@ -12874,9 +12882,6 @@
         }
 
         // ---- Help ----
-        // (Beta 3.11.2) "steamy34 on other sites?" - tick the sites you'd use. steamy34
-        // can't send anything itself (it only talks to rule34), so the answer is
-        // copied and Discord / Sleazy Fork's feedback opens to paste it.
         {
             const page = document.createElement('div');
             page.className = 's34-set-page';
@@ -12899,7 +12904,6 @@
                     <p>Join the steamy34 channels (#feedback, #new-ideas) on steamycorner's <a href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer">Discord</a> – or write in the <a href="${SLEAZY_URL}/feedback" target="_blank" rel="noopener noreferrer">Feedback tab on Sleazy Fork</a>. More from steamycorner: <a href="https://linktr.ee/steamycorner" target="_blank" rel="noopener noreferrer">linktr.ee/steamycorner</a></p>
                     <p class="s34-set-ver">steamy34 ${CURRENT_VERSION}</p>
                 </div>`;
-            page.appendChild(buildMoreSitesCard());
             pages.help = page;
         }
 
@@ -12944,8 +12948,7 @@
             ['help', 'Shortcuts & quick tips', 'All keys and gestures – keyboard, hotkeys, help'],
             ['help', 'What\'s new', 'The changelog – updates, version'],
             ['help', 'On your phone', 'Android guide – mobile, install'],
-            ['help', 'About steamy34', 'Fan project, contact, feedback, bugs'],
-            ['help', 'steamy34 on other sites?', 'Tell us where else you\'d use it – other boorus, more sites, similar websites']
+            ['help', 'About steamy34', 'Fan project, contact, feedback, bugs']
         ].forEach(([sec, label, hint]) => searchIndex.push({ sec, key: null, label, hint, adv: false, text: (label + ' ' + hint + ' ' + sec).toLowerCase() }));
 
         const searchBox = panel.querySelector('.s34-set-search');
@@ -13190,38 +13193,9 @@
         return slot;
     }
 
-    // ---- (Beta 3.11.2) Settings → Help: "steamy34 on other sites?" ----
-    const MORE_SITES_KEY = 'steamy34_more_sites';
-    function getMoreSites() {
-        try { const v = GM_getValue(MORE_SITES_KEY, null); return { other: String((v && v.other) || '') }; }
-        catch (e) { return { other: '' }; }
-    }
-    function buildMoreSitesCard() {
-        const card = document.createElement('div');
-        card.className = 's34-set-card s34-set-plain s34-moresites';
-        card.innerHTML = `
-            <div class="s34-set-cardhead">steamy34 on other sites?</div>
-            <p>steamy34 only works on rule34.xxx for now. Would you like it on other, similar sites too? Tell us which ones.</p>
-            <input type="text" class="s34-moresites-other" maxlength="200" placeholder="The sites you'd use it on…">
-            <p class="s34-set-hint">steamy34 can't send anything itself – it only ever talks to rule34. The buttons copy your answer and open the place to paste it.</p>
-            <div class="s34-set-actions">
-                <button type="button" class="s34-set-btn s34-set-primary" data-ms="discord">Copy &amp; open Discord</button>
-                <button type="button" class="s34-set-btn" data-ms="sleazy">Copy &amp; open Sleazy Fork feedback</button>
-            </div>`;
-        const st = getMoreSites();
-        const field = card.querySelector('.s34-moresites-other');
-        field.value = st.other;
-        field.addEventListener('input', () => { st.other = field.value.trim(); try { GM_setValue(MORE_SITES_KEY, { other: st.other }); } catch (e) {} });
-        field.addEventListener('keydown', e => e.stopPropagation()); // (typing doesn't trigger hotkeys)
-        card.querySelectorAll('[data-ms]').forEach(b => b.addEventListener('click', async () => {
-            if (!st.other) { showToast('Type the sites you\'d use it on first.'); field.focus(); return; }
-            const text = 'steamy34 on other sites – I\'d use it on: ' + st.other + ' (steamy34 ' + CURRENT_VERSION + ')';
-            const ok = await copyText(text);
-            window.open(b.dataset.ms === 'discord' ? DISCORD_URL : SLEAZY_URL + '/feedback', '_blank', 'noopener');
-            showToast(ok ? 'Copied – paste it into your message. Thank you!' : 'Couldn\'t copy – please write the sites in your message.', null, null, 8000);
-        }));
-        return card;
-    }
+    // (3.25.2) The "steamy34 on other sites?" card (3.11.2) is gone - steamy34
+    // stays on rule34. What someone typed into it is cleared once.
+    try { if (GM_getValue('steamy34_more_sites', null) != null) GM_deleteValue('steamy34_more_sites'); } catch (e) {}
     // =====================================================================
     //  FOLLOWING: artists - and (3.20, 5.2) characters and series: each entry
     //  has a type ('artist' when there's none), the bell is on all three
@@ -14500,6 +14474,7 @@
         if (btn.classList.contains('s34-busy')) return;
         const id = thumbPostId(thumb);
         if (CONFIG.confirmRedownload && CONFIG.trackDownloads && isDownloaded(id) && !(await confirmRedownload())) return;
+        if (!isDownloaded(id)) { const im = thumb.querySelector('img'); if (!(await lookAlikeOk(id, im && (im.currentSrc || im.src)))) return; } // (3.25)
         // Ask for the download folder now, while the click still counts
         const folder = await getFolderHandle().catch(() => null);
         if (folder) await folderAllowed(folder, true);
@@ -15315,6 +15290,7 @@
             sample: String(p.sample_url || ''),
             file: String(p.file_url || ''),
             parent: parseInt(p.parent_id, 10) || 0,
+            score: p.score != null && p.score !== '' ? parseInt(p.score, 10) || 0 : null, // ((3.25) look-alikes)
             hasChildren: p.has_children === true || p.has_children === 'true', // ((3.21) versions your filters hide)
             created: Date.parse(p.created_at) || 0 // ((3.20) the date search)
         })).filter(p => p.id);
@@ -16272,7 +16248,6 @@
         ['steamy34_bl_full', 'Full blacklist', 'Your whole blacklist – also the tags that don\'t fit into rule34\'s own list (its cookie holds about 4,000 characters)', []],
         ['steamy34_bl_account', 'Your account\'s blacklist', 'What your account\'s blacklist held the last time Options was open – for the "not on your account yet" marks', {}],
         ['steamy34_bltimes', 'Blacklist dates', 'When you blacklisted each tag', {}],
-        ['steamy34_more_sites', 'Other sites you\'d use', 'What you typed under Help → "steamy34 on other sites?" (only kept here – nothing is sent)', {}],
         ['steamy34_collfav_failed', 'Collections → favourites pause', 'When adding collection posts to your favourites last failed (it waits a few hours before trying again)', 0],
         ['steamy34_bl_soft', 'Blurred blacklist tags', 'Blacklisted tags whose posts are blurred with a Show button instead of hidden', []],
         ['steamy34_video', 'Video options', 'Volume, mute, loop and speed', {}],
@@ -18435,6 +18410,16 @@
             input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') create(); if (e.key === 'Escape') w.close(); });
             grid.appendChild(add);
             w.body.appendChild(grid);
+            // (3.25) the same picture saved more than once, in all collections
+            if (list.reduce((n, c) => n + c.posts.length, 0) > 1) {
+                const la = document.createElement('button');
+                la.type = 'button';
+                la.className = 's34-btn s34-coll-la';
+                la.textContent = '⧉ Find look-alikes in all collections';
+                la.title = 'The same picture saved more than once (also uploaded under different post numbers) – keep the best-tagged one';
+                la.addEventListener('click', () => { const lw = openLookAlikes({ all: true }); if (lw) lw.onChange = () => { if (!current) renderList(); }; });
+                w.body.appendChild(la);
+            }
             if (!list.length) {
                 const hint = document.createElement('div');
                 hint.className = 's34-win-note';
@@ -18468,6 +18453,7 @@
                     <button type="button" data-a="more" class="s34-coll-more" title="Rename, tidy up, delete" aria-haspopup="true">⋯</button>
                     <div class="s34-coll-menu" hidden>
                         <button type="button" data-a="rename">Rename</button>
+                        <button type="button" data-a="lookalikes">Find look-alikes</button>
                         <button type="button" data-a="dropdone" hidden></button>
                         <button type="button" data-a="delete" class="s34-coll-danger">Delete collection</button>
                     </div>
@@ -18481,6 +18467,7 @@
                 if (act === 'more') { menu.hidden = !menu.hidden; return; }
                 if (menu) menu.hidden = true;
                 if (act === 'back') { if (downloading) downloading.stop = true; renderList(); }
+                else if (act === 'lookalikes') { const lw = openLookAlikes({ collection: id }); if (lw) lw.onChange = () => { if (current === id) renderOne(id); }; }
                 else if (act === 'dropdone') {
                     const all = getCollections();
                     const col = all.find(x => x.id === id);
@@ -19195,6 +19182,446 @@
         .s34-fi-no { background-color: transparent !important; color: var(--s34-muted, #9a9aa6) !important; border-color: var(--s34-border, rgba(255,255,255,.14)) !important; }
     `;
     { const st = document.createElement('style'); st.id = 's34-folder-import'; st.textContent = FI_CSS; (document.head || document.documentElement).appendChild(st); }
+    // ======================================================================
+    //  (3.25, a Discord wish) Look-alikes - the same picture uploaded more
+    //  than once. Each thumbnail gets a small fingerprint (a "difference
+    //  hash": 64 bits of "is this spot brighter than the one to its right",
+    //  from a 9 × 8 grey copy). Two uploads of one picture give nearly the
+    //  same 64 bits even when one is bigger, re-saved or slightly cropped.
+    //  - Collections: "Find look-alikes" groups them, with each one's tag
+    //    count and score, the best-tagged one marked - keep it, take the
+    //    rest out (Undo).
+    //  - Downloads: before downloading, a look-alike of a post you already
+    //    downloaded under another number asks first.
+    //  The thumbnails are loaded like downloads (GM, the page itself can't
+    //  read rule34's pictures); only the fingerprints are kept, on this
+    //  device. Nothing is sent anywhere.
+    // ======================================================================
+    const LA_KEY = 'steamy34_lookalikes';
+    const LA_LIMIT = 30000;     // fingerprints kept (16 characters each)
+    const LA_GROUP = 6;         // at most this many of the 64 bits differ: the same picture
+    const LA_WARN = 5;          // a bit stricter for the download question
+    const LA_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="11" height="13" rx="2"/><path d="M8 6V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-5"/></svg>';
+    let laHashes = null, laSaveTimer = null;
+
+    function laLoad() {
+        if (!laHashes) {
+            try { const v = GM_getValue(LA_KEY, {}); laHashes = v && typeof v === 'object' ? v : {}; } catch (e) { laHashes = {}; }
+        }
+        return laHashes;
+    }
+    function laSave() {
+        clearTimeout(laSaveTimer);
+        laSaveTimer = setTimeout(() => {
+            const h = laLoad();
+            const ids = Object.keys(h);
+            if (ids.length > LA_LIMIT) ids.slice(0, ids.length - LA_LIMIT).forEach(k => delete h[k]);
+            try { GM_setValue(LA_KEY, h); } catch (e) {}
+        }, 500);
+    }
+
+    // A post page's picture or sample → its thumbnail (much smaller to load)
+    function laThumbUrl(src) {
+        if (!src || /^data:/.test(src)) return '';
+        let u;
+        try { u = new URL(src, location.href); } catch (e) { return ''; }
+        const m = u.pathname.match(/\/\/?(?:images|samples)\/(\d+)\/(?:sample_)?([0-9a-f]{16,})\.\w+$/i);
+        if (m) return u.origin + '/thumbnails/' + m[1] + '/thumbnail_' + m[2] + '.jpg';
+        return u.href;
+    }
+
+    function laFetch(url, timeout) {
+        return new Promise(resolve => {
+            try {
+                GM_xmlhttpRequest({
+                    method: 'GET', url, responseType: 'blob', timeout: timeout || 15000,
+                    headers: { Referer: location.origin + '/' },
+                    onload: r => resolve(r.status >= 200 && r.status < 300 && r.response ? r.response : null),
+                    onerror: () => resolve(null), ontimeout: () => resolve(null)
+                });
+            } catch (e) { resolve(null); }
+        });
+    }
+
+    // The fingerprint of one picture: 16 hex characters, '-' for a plain one
+    // (one colour all over - those would all look alike)
+    async function laHashBlob(blob) {
+        let bmp;
+        try { bmp = await createImageBitmap(blob); } catch (e) { return null; }
+        // first 72 × 64 (smooth), then each 8 × 8 block averaged → 9 × 8
+        const c = document.createElement('canvas');
+        c.width = 72; c.height = 64;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.imageSmoothingEnabled = true;
+        try { g.imageSmoothingQuality = 'high'; } catch (e) {}
+        g.drawImage(bmp, 0, 0, 72, 64);
+        try { bmp.close(); } catch (e) {}
+        let d;
+        try { d = g.getImageData(0, 0, 72, 64).data; } catch (e) { return null; }
+        const lum = new Float64Array(72);
+        for (let y = 0; y < 64; y++) for (let x = 0; x < 72; x++) {
+            const i = (y * 72 + x) * 4;
+            lum[(y >> 3) * 9 + (x >> 3)] += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+        }
+        let hi = 0, lo = 0, ones = 0, spread = 0;
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+            const a = lum[y * 9 + x], b = lum[y * 9 + x + 1];
+            spread = Math.max(spread, Math.abs(a - b) / 64);
+            if (a > b) { const n = y * 8 + x; ones++; if (n < 32) hi |= 1 << n; else lo |= 1 << (n - 32); }
+        }
+        if (spread < 2) return '-';
+        return (hi >>> 0).toString(16).padStart(8, '0') + (lo >>> 0).toString(16).padStart(8, '0');
+    }
+
+    // The fingerprint of a post (kept), loading its thumbnail when it's new
+    async function laHashOf(id, thumb, timeout) {
+        const h = laLoad();
+        if (id && h[id]) return h[id];
+        const url = laThumbUrl(thumb);
+        if (!url) return null;
+        const blob = await laFetch(url, timeout);
+        if (!blob) return null;
+        const v = await laHashBlob(blob);
+        if (v && id) { h[id] = v; laSave(); }
+        return v;
+    }
+
+    function laBits(v) {
+        let n = v >>> 0;
+        n = n - ((n >>> 1) & 0x55555555);
+        n = (n & 0x33333333) + ((n >>> 2) & 0x33333333);
+        return (((n + (n >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24;
+    }
+    function laParse(hex) {
+        if (!hex || hex === '-') return null;
+        const p = [parseInt(hex.slice(0, 8), 16) >>> 0, parseInt(hex.slice(8), 16) >>> 0];
+        const ones = laBits(p[0]) + laBits(p[1]);
+        p.weak = ones < 8 || ones > 56; // (a mostly plain picture - white background, a sketch: few bits say anything)
+        return p;
+    }
+    function laDist(a, b) { return laBits(a[0] ^ b[0]) + laBits(a[1] ^ b[1]); }
+    // the same picture? Plain ones have to match much closer
+    function laSame(a, b, max) { const d = laDist(a, b); return d <= (a.weak || b.weak ? Math.min(2, max) : max) ? d : -1; }
+
+    // items: [{ id, hash }] → groups (lists of items) of look-alikes, biggest first
+    function laGroups(items, max) {
+        const list = items.map(it => ({ it, p: laParse(it.hash) })).filter(x => x.p);
+        const parent = list.map((_, i) => i);
+        const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+            if (laSame(list[i].p, list[j].p, max) >= 0) { const a = find(i), b = find(j); if (a !== b) parent[b] = a; }
+        }
+        const by = new Map();
+        list.forEach((x, i) => { const r = find(i); if (!by.has(r)) by.set(r, []); by.get(r).push(x); });
+        return Array.from(by.values()).filter(g => g.length > 1).map(g => {
+            let far = 0;
+            g.forEach(a => g.forEach(b => { far = Math.max(far, laDist(a.p, b.p)); }));
+            const out = g.map(x => x.it);
+            out.far = far;
+            return out;
+        }).sort((a, b) => b.length - a.length);
+    }
+
+    // Tag count and score from the tags a post was saved with
+    function laTagCount(tags) { return tags ? String(tags).trim().split(/\s+/).filter(t => t && !TC_META.test(t)).length : null; }
+    function laScore(tags) { const m = String(tags || '').match(/(?:^|\s)score:(-?\d+)/); return m ? parseInt(m[1], 10) : null; }
+
+    // ---- The window -------------------------------------------------------
+    // scope: { collection: id } one collection · { all: true } every collection
+    function openLookAlikes(scope) {
+        if (document.querySelector('.s34-la-overlay')) return;
+        const w = openWindow({ cls: 's34-la-overlay', icon: LA_ICON, title: 'Look-alikes', width: 860 });
+        const job = { stop: false };
+        const under = document.querySelector('.s34-coll-overlay');
+        if (under) under.classList.add('s34-under-popup'); // (Esc closes this one first, then the collections are back)
+        w.onClose = () => { job.stop = true; if (under) under.classList.remove('s34-under-popup'); if (typeof w.onChange === 'function') w.onChange(); };
+        const cols = () => getCollections().filter(c => scope.all || c.id === scope.collection);
+        const scopeName = () => scope.all ? 'all your collections' : '"' + ((cols()[0] || {}).name || '') + '"';
+
+        // every post once (a post in several collections: once, with each name)
+        function gather() {
+            const byId = new Map();
+            cols().forEach(c => c.posts.forEach(p => {
+                const k = String(p.id);
+                if (!byId.has(k)) byId.set(k, { id: k, thumb: p.thumb || '', tags: p.tags || '', cols: [] });
+                const it = byId.get(k);
+                it.cols.push(c.name);
+                if (!it.thumb && p.thumb) it.thumb = p.thumb;
+                if (!it.tags && p.tags) it.tags = p.tags;
+            }));
+            return Array.from(byId.values());
+        }
+
+        async function scan() {
+            const posts = gather();
+            w.setSub(`In ${scopeName()} · ${posts.length} post${posts.length === 1 ? '' : 's'}`);
+            w.body.replaceChildren();
+            const prog = document.createElement('div');
+            prog.className = 's34-la-prog';
+            prog.innerHTML = '<div class="s34-la-prog-text"></div><div class="s34-la-bar"><i></i></div><button type="button" class="s34-btn">Stop</button>';
+            prog.querySelector('button').addEventListener('click', () => { job.stop = true; });
+            w.body.appendChild(prog);
+            const text = prog.querySelector('.s34-la-prog-text'), fill = prog.querySelector('.s34-la-bar i');
+            const h = laLoad();
+            const todo = posts.filter(p => !h[p.id] && p.thumb);
+            let done = 0, failed = 0;
+            const show = () => {
+                text.textContent = todo.length ? `Looking at the pictures… ${done} / ${todo.length} new` + (failed ? ` · ${failed} didn't load` : '') : 'Comparing…';
+                fill.style.width = (todo.length ? Math.round(done / todo.length * 100) : 100) + '%';
+            };
+            show();
+            let next = 0;
+            const worker = async () => {
+                while (!job.stop && next < todo.length) {
+                    const p = todo[next++];
+                    while (typeof cloudflarePaused === 'function' && cloudflarePaused() && !job.stop) await new Promise(r => setTimeout(r, 1500));
+                    const v = await laHashOf(p.id, p.thumb);
+                    if (!v) failed++;
+                    done++;
+                    show();
+                    await new Promise(r => setTimeout(r, 40));
+                }
+            };
+            await Promise.all([worker(), worker(), worker(), worker()]);
+            if (!w.overlay.isConnected) return;
+            posts.forEach(p => { p.hash = h[p.id] || ''; });
+            render(posts, { stopped: job.stop, failed, noThumb: posts.filter(p => !p.thumb && !h[p.id]).length });
+        }
+
+        function render(posts, info) {
+            w.body.replaceChildren();
+            const groups = laGroups(posts, LA_GROUP);
+            const head = document.createElement('div');
+            head.className = 's34-la-head';
+            const looked = posts.filter(p => p.hash).length;
+            const extra = [info.stopped ? 'stopped early – the rest next time' : '', info.failed ? `${info.failed} picture${info.failed === 1 ? '' : 's'} didn't load` : '',
+                info.noThumb ? `${info.noThumb} without a picture` : ''].filter(Boolean).join(' · ');
+            head.textContent = groups.length
+                ? `${groups.length} picture${groups.length === 1 ? '' : 's'} saved more than once – ${groups.reduce((n, g) => n + g.length, 0)} posts. ★ = the best tagged.`
+                : `No look-alikes among ${looked} post${looked === 1 ? '' : 's'}.`;
+            if (extra) { const s = document.createElement('small'); s.textContent = ' (' + extra + ')'; head.appendChild(s); }
+            w.body.appendChild(head);
+            groups.forEach(g => w.body.appendChild(groupEl(g)));
+            if (groups.length) {
+                const note = document.createElement('div');
+                note.className = 's34-win-note';
+                note.textContent = 'Compared by their thumbnails, only on this device. Click a picture to open the post.';
+                w.body.appendChild(note);
+            }
+            fillScores(groups);
+        }
+
+        function bestOf(g) {
+            return g.slice().sort((a, b) => (laTagCount(b.tags) || 0) - (laTagCount(a.tags) || 0) || (laScore(b.tags) || 0) - (laScore(a.tags) || 0) || b.id - a.id)[0];
+        }
+
+        function groupEl(g) {
+            const box = document.createElement('div');
+            box.className = 's34-la-group';
+            const best = bestOf(g);
+            const top = document.createElement('div');
+            top.className = 's34-la-gtop';
+            const t = document.createElement('b');
+            t.textContent = `${g.length} uploads` + (g.far <= 2 ? ' of the same picture' : ' that look the same');
+            const keep = document.createElement('button');
+            keep.type = 'button';
+            keep.className = 's34-btn s34-la-keep';
+            keep.textContent = 'Keep ★, take the others out';
+            keep.title = 'Takes the other ' + (g.length - 1) + ' out of ' + scopeName() + ' – Undo brings them back';
+            keep.addEventListener('click', () => takeOut(g.filter(x => x !== best).map(x => x.id)));
+            top.append(t, keep);
+            const row = document.createElement('div');
+            row.className = 's34-la-row';
+            g.slice().sort((a, b) => (a === best ? -1 : b === best ? 1 : 0)).forEach(p => {
+                const card = document.createElement('div');
+                card.className = 's34-la-card' + (p === best ? ' s34-la-best' : '');
+                card.dataset.id = p.id;
+                const link = document.createElement('a');
+                link.href = postPageUrl(p.id);
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.appendChild(thumbOrPlaceholder(p.thumb, p.id));
+                const n = laTagCount(p.tags), sc = laScore(p.tags);
+                const meta = document.createElement('div');
+                meta.className = 's34-la-meta';
+                meta.innerHTML = '<span class="s34-la-id"></span><span class="s34-la-tags"></span><span class="s34-la-score"></span>';
+                meta.querySelector('.s34-la-id').textContent = (p === best ? '★ ' : '') + '#' + p.id + (isDownloaded(p.id) ? ' · ⬇' : '');
+                meta.querySelector('.s34-la-tags').textContent = n == null ? '🏷 ?' : '🏷 ' + n + ' tag' + (n === 1 ? '' : 's');
+                meta.querySelector('.s34-la-score').textContent = sc == null ? '' : '▲ ' + sc;
+                if (scope.all) { const cn = document.createElement('span'); cn.className = 's34-la-cols'; cn.textContent = p.cols.join(', '); meta.appendChild(cn); }
+                const out = document.createElement('button');
+                out.type = 'button';
+                out.className = 's34-la-out';
+                out.textContent = '✕';
+                out.title = 'Take this one out of ' + scopeName();
+                out.addEventListener('click', () => takeOut([p.id]));
+                card.append(link, meta, out);
+                row.appendChild(card);
+            });
+            box.append(top, row);
+            return box;
+        }
+
+        // posts saved without their tags: tag count + score from the API, if there's a key
+        async function fillScores(groups) {
+            if (typeof hasApiKey !== 'function' || !hasApiKey()) return;
+            const missing = groups.flat().filter(p => !p.tags).slice(0, 40);
+            for (const p of missing) {
+                if (job.stop || !w.overlay.isConnected) return;
+                try {
+                    const r = (await apiPosts('id:' + p.id, 1))[0];
+                    if (!r) continue;
+                    p.tags = r.tags + (r.score != null ? ' score:' + r.score : '');
+                    const card = w.body.querySelector(`.s34-la-card[data-id="${p.id}"]`);
+                    if (card) {
+                        const n = laTagCount(p.tags), sc = laScore(p.tags);
+                        card.querySelector('.s34-la-tags').textContent = '🏷 ' + n + ' tag' + (n === 1 ? '' : 's');
+                        card.querySelector('.s34-la-score').textContent = sc == null ? '' : '▲ ' + sc;
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function takeOut(ids) {
+            const set = new Set(ids.map(String));
+            const all = getCollections();
+            const before = JSON.parse(JSON.stringify(all));
+            let n = 0;
+            all.forEach(c => {
+                if (!scope.all && c.id !== scope.collection) return;
+                const k = c.posts.length;
+                c.posts = c.posts.filter(p => !set.has(String(p.id)));
+                n += k - c.posts.length;
+            });
+            saveCollections(all);
+            ids.forEach(id => { const card = w.body.querySelector(`.s34-la-card[data-id="${id}"]`); if (card) card.classList.add('s34-la-gone'); });
+            w.body.querySelectorAll('.s34-la-group').forEach(gr => { if (gr.querySelectorAll('.s34-la-card:not(.s34-la-gone)').length < 2) gr.classList.add('s34-la-settled'); });
+            showToast(`Took ${n} post${n === 1 ? '' : 's'} out.`, 'Undo', () => {
+                saveCollections(before);
+                if (w.overlay.isConnected) scan();
+                if (typeof w.onChange === 'function') w.onChange();
+            }, 9000);
+        }
+
+        scan();
+        return w;
+    }
+
+    // ---- Before a download: a look-alike you already have? ----------------
+    // Resolves { id, dist, thumb } of the closest downloaded look-alike, or null.
+    // Waits at most ~2.5 s for this post's picture; slower: no question.
+    async function lookAlikeDownloaded(id, thumbSrc) {
+        if (!CONFIG.lookAlikeWarn || !CONFIG.trackDownloads || !thumbSrc) return null;
+        const h = laLoad();
+        const dl = (downloaded || loadDownloaded());
+        const have = Object.keys(dl).filter(k => k !== String(id) && h[k] && h[k] !== '-');
+        if (!have.length) return null;
+        const mine = laParse(await Promise.race([laHashOf(id, thumbSrc, 2500), new Promise(r => setTimeout(() => r(null), 2600))]));
+        if (!mine) return null;
+        let best = null;
+        have.forEach(k => { const d = laSame(mine, laParse(h[k]), LA_WARN); if (d >= 0 && (!best || d < best.dist)) best = { id: k, dist: d }; });
+        if (best) { try { best.thumb = getDlThumbs()[best.id] || ''; } catch (e) { best.thumb = ''; } }
+        return best;
+    }
+
+    // A new download: keep its fingerprint for the question next time
+    function rememberLookAlike(id, thumb) {
+        if (!CONFIG.lookAlikeWarn || !id || !thumb || laLoad()[id]) return;
+        laHashOf(id, thumb).catch(() => {});
+    }
+
+    function confirmLookAlike(match, thumbSrc) {
+        return new Promise(resolve => {
+            const overlay = document.createElement('div');
+            overlay.className = 's34-overlay s34-confirm-overlay s34-la-confirm';
+            overlay.innerHTML = `
+                <div class="s34-confirm" role="dialog" aria-modal="true">
+                    <div class="s34-confirm-icon">${LA_ICON}</div>
+                    <div class="s34-confirm-title">You have this picture already</div>
+                    <div class="s34-confirm-text">It looks the same as <b></b>, which you downloaded before. Download this one too?</div>
+                    <div class="s34-la-pair"><figure><figcaption>This one</figcaption></figure><figure><figcaption>Downloaded</figcaption></figure></div>
+                    <label class="s34-confirm-check"><input type="checkbox"> Don't ask about look-alikes again</label>
+                    <div class="s34-confirm-foot">
+                        <button type="button" class="s34-btn" data-act="no">Cancel</button>
+                        <button type="button" class="s34-btn s34-primary" data-act="yes">Download anyway</button>
+                    </div>
+                </div>`;
+            overlay.querySelector('.s34-confirm-text b').textContent = 'post #' + match.id;
+            const figs = overlay.querySelectorAll('.s34-la-pair figure');
+            figs[0].prepend(thumbOrPlaceholder(laThumbUrl(thumbSrc), ''));
+            figs[1].prepend(thumbOrPlaceholder(match.thumb, match.id));
+            const check = overlay.querySelector('input[type="checkbox"]');
+            let done = false;
+            function finish(ok) {
+                if (done) return;
+                done = true;
+                document.removeEventListener('keydown', onKey, true);
+                overlay.remove();
+                if (check.checked) {
+                    saveSettingsNow({ lookAlikeWarn: false });
+                    showToast('Won\'t ask about look-alikes again – turn it back on in Settings → Download.');
+                }
+                resolve(ok);
+            }
+            function onKey(e) {
+                if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+                else if (e.code === CONFIG.downloadKey) { e.preventDefault(); e.stopPropagation(); }
+            }
+            overlay.addEventListener('click', e => {
+                const act = e.target.closest('[data-act]');
+                if (act) finish(act.dataset.act === 'yes');
+                else if (e.target === overlay) finish(false);
+            });
+            document.addEventListener('keydown', onKey, true);
+            document.body.appendChild(overlay);
+            overlay.querySelector('[data-act="yes"]').focus();
+        });
+    }
+
+    // Both together: true = go on with the download
+    async function lookAlikeOk(id, thumbSrc) {
+        if (document.querySelector('.s34-la-confirm')) return false;
+        let m = null;
+        try { m = await lookAlikeDownloaded(id, thumbSrc); } catch (e) { m = null; }
+        return m ? confirmLookAlike(m, thumbSrc) : true;
+    }
+
+    const LA_CSS = `
+        .s34-la-prog { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 4px; }
+        .s34-la-prog-text { font-size: 13px; min-width: 240px; }
+        .s34-la-bar { flex: 1 1 160px; height: 6px; border-radius: 3px; overflow: hidden; background-color: rgba(127,127,127,.25) !important; }
+        .s34-la-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff5f8f, #8b3dff) !important; transition: width .2s; }
+        .s34-la-head { font-size: 13.5px; margin: 2px 0 12px; }
+        .s34-la-head small { opacity: .7; }
+        .s34-la-group { margin: 0 0 14px; padding: 10px 12px 12px; border-radius: 12px; background-color: var(--s34-panel-2, #26262c) !important; border: 1px solid var(--s34-border, rgba(255,255,255,.1)); }
+        .s34-la-group.s34-la-settled { opacity: .45; }
+        .s34-la-gtop { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+        .s34-la-gtop b { flex: 1; }
+        .s34-la-keep { font-size: 12px !important; padding: 5px 10px !important; }
+        .s34-la-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px; }
+        .s34-la-card { position: relative; flex: 0 0 150px; display: flex; flex-direction: column; gap: 5px; border-radius: 9px; padding: 5px; }
+        html body .s34-la-card { border: 2px solid transparent !important; }
+        html body .s34-la-card.s34-la-best { border-color: #ff5f8f !important; }
+        html body .s34-la-best .s34-la-id { color: #ff5f8f !important; }
+        .s34-la-card.s34-la-gone { opacity: .3; pointer-events: none; }
+        .s34-la-card .s34-tile-img { height: 150px; display: flex; align-items: center; justify-content: center; border-radius: 6px; overflow: hidden; background-color: rgba(0,0,0,.25) !important; font-size: 12px; }
+        .s34-la-card .s34-tile-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .s34-la-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11.5px; line-height: 1.35; }
+        .s34-la-id { width: 100%; font-weight: 600; }
+        .s34-la-cols { width: 100%; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .s34-la-out { position: absolute; top: 9px; right: 9px; width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; font-size: 12px; line-height: 24px; padding: 0;
+            color: #fff !important; background-color: rgba(0,0,0,.6) !important; opacity: 0; transition: opacity .15s; }
+        .s34-la-card:hover .s34-la-out, .s34-la-out:focus-visible { opacity: 1; }
+        @media (hover: none) { .s34-la-out { opacity: .85; } }
+        .s34-la-pair { display: flex; gap: 12px; justify-content: center; margin: 4px 0 10px; }
+        .s34-la-pair figure { margin: 0; text-align: center; font-size: 11.5px; opacity: .9; }
+        .s34-la-pair .s34-tile-img { width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; border-radius: 8px; overflow: hidden; background-color: rgba(0,0,0,.25) !important; }
+        .s34-la-pair .s34-tile-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .s34-la-pair figcaption { margin-top: 4px; }
+        .s34-coll-la { margin: 4px 0 10px; }
+    `;
+    { const st = document.createElement('style'); st.id = 's34-look-alikes'; st.textContent = LA_CSS; (document.head || document.documentElement).appendChild(st); }
     // ---- Quick tips: the most important keys & clicks at a glance ----
     // Shown once after installing (or updating to a version with new tips);
     // reopen it any time with the "?" in the popup or in the settings.
@@ -19235,7 +19662,7 @@
             [`${k('Hide viewed')} / ${k('Hide downloaded')}`, `${nu}Only show posts you haven't seen / saved yet – ones you open now grey out instead of vanishing. Settings → Downloads can grey them all out instead of hiding`],
             [`${k('Size')} slider`, 'Make the thumbnails bigger or smaller'],
             [`${k('⬇ Batch download')}`, 'Tick posts (or "Select all new"), then download them – a panel shows progress with Pause / Cancel – or add them to a collection'],
-            [`${k('Collections')} · ${k('Stats')}`, 'Your own folders · your top artists, characters & series'],
+            [`${k('Collections')} · ${k('Stats')}`, `Your own folders · your top artists, characters & series. ${nu}⋯ → "Find look-alikes": the same picture saved twice, keep the best-tagged one`],
             [`${k(BELL_SVG.replace('width="16" height="16"', 'width="13" height="13"') + ' Following')}`, `${nu}Everything you follow, each with a count of its new posts – click one for their newest posts in the Following window. The bell next to an artist in a post follows them`],
             [`${k('Blacklist')}`, 'See, sort and edit everything you blacklisted – click a tag to blur its posts instead of hiding them'],
             [`${k('Solve')}`, `${nu}A Cloudflare check came up (the pulsing notice at the bottom): Solve, tick the box – nothing new loads until it's done`],
@@ -19411,6 +19838,18 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.25.2', date: '2026-12-06', notify: false, items: [
+            'Settings → Help is tidier: the "steamy34 on other sites?" card is gone – steamy34 is made for rule34.xxx.'
+        ] },
+        { v: 'Beta 3.25.1', date: '2026-12-06', notify: false, items: [
+            'When rule34 asks for its Cloudflare check again (the CAPTCHA page), steamy34 now sees it: background loading pauses and the corner note says to open rule34 once – instead of empty results while scrolling.',
+            'Video previews try the most reliable video servers first.'
+        ] },
+        { v: 'Beta 3.25', date: '2026-12-05', notify: true, items: [
+            'Look-alikes: the same picture saved more than once – also when it was uploaded again under another post number. In a collection: ⋯ → "Find look-alikes", or "Find look-alikes in all collections" on the Collections page. Each look-alike shows its tag count and score, ★ marks the best-tagged one – "Keep ★, take the others out" tidies up (with Undo).',
+            'Downloading a picture you already have under another post number? steamy34 asks first and shows both (Settings → Download → "Ask before downloading a look-alike"). It works for what you download from now on.',
+            'steamy34 compares the thumbnails on your computer only – nothing is sent anywhere.'
+        ] },
         { v: 'Beta 3.24', date: '2026-12-01', notify: true, items: [
             'Type tags normally: Settings → Search → "Space in the search box…" → "Is a normal space". Then "lara croft, tomb raider" becomes the bubbles lara_croft and tomb_raider – spaces turn into _ for you, a comma or Enter makes the bubble. Suggestions work the same way.',
             'The start page has "steamy34 Settings" at the right end of its top bar, like every other page.',
@@ -19544,9 +19983,6 @@
         { v: 'Beta 3.12', date: '2026-11-27', notify: true, items: [
             'New colour mode: Steamy – clean and black, with the magenta of the Steamycorner logo as the accent. Settings → Look → Colour mode, or in the welcome guide.',
             'The end of a search is a proper card now – "End of results", how many posts you saw, Save this search, Back to the top.'
-        ] },
-        { v: 'Beta 3.11.2', date: '2026-11-24', items: [
-            'Settings → Help → "steamy34 on other sites?": would you like steamy34 on other, similar sites too? Type which ones – the button copies your answer and opens Discord or Sleazy Fork feedback to paste it.'
         ] },
         { v: 'Beta 3.11.1', date: '2026-11-24', items: [
             'Blacklist: muted tags, rating:e and tags with an apostrophe no longer come back on screen when you blacklist another tag with ⊘.',

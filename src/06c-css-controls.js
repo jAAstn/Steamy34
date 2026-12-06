@@ -239,11 +239,6 @@
         .s34-set-plain a { color: #8ab4f8 !important; }
         .s34-set-ver { opacity: .45 !important; font-size: 11.5px !important; }
         .s34-set-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-        /* (Beta 3.11.2) steamy34 on other sites? */
-        .s34-set input.s34-moresites-other { width: 100%; box-sizing: border-box; height: 34px; padding: 0 12px; border-radius: 9px; margin-bottom: 8px;
-            border: 1px solid rgba(255,255,255,0.12) !important; background: rgba(255,255,255,0.03) !important; color: inherit !important; font: 13px system-ui, sans-serif; }
-        .s34-set .s34-moresites { margin-top: 12px; }
-        .s34-set .s34-moresites .s34-set-hint { font-size: 12px; opacity: .65; }
         .s34-set .s34-set-btn, .s34-set .s34-btn {
             display: inline-flex;
             align-items: center;

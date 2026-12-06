@@ -218,6 +218,7 @@
         if (!id || !CONFIG.trackDownloads) return;
         addDlHistory(id, info);
         if (info && info.thumb) rememberDlThumb(id, info.thumb); // (the Downloads window shows it)
+        if (info && info.thumb) rememberLookAlike(id, info.thumb); // (3.25) its fingerprint, for the look-alike question
         loadDownloaded(); // fresh copy (another tab may have added some)
         downloaded[id] = Date.now();
         const ids = Object.keys(downloaded);
@@ -843,6 +844,8 @@
             if (document.querySelector('.s34-confirm-overlay')) return; // already asking
             if (!(await confirmRedownload())) return;
         }
+        // (3.25) the same picture under another number, already downloaded?
+        if (!confirmed && !isDownloaded(id) && !(await lookAlikeOk(id, thumbSrc != null ? thumbSrc : givenUrl ? popupThumbSrc(popupState) : ((document.querySelector('#image') || {}).src || '')))) return;
         if (!givenUrl) size = readPostSize(document); // post page: from its own info list
         const filename = buildFilename(url, givenUrl ? tagsByType : undefined, size, id);
         // Tags of the download (for Stats)

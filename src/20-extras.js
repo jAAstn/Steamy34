@@ -218,6 +218,7 @@
         if (btn.classList.contains('s34-busy')) return;
         const id = thumbPostId(thumb);
         if (CONFIG.confirmRedownload && CONFIG.trackDownloads && isDownloaded(id) && !(await confirmRedownload())) return;
+        if (!isDownloaded(id)) { const im = thumb.querySelector('img'); if (!(await lookAlikeOk(id, im && (im.currentSrc || im.src)))) return; } // (3.25)
         // Ask for the download folder now, while the click still counts
         const folder = await getFolderHandle().catch(() => null);
         if (folder) await folderAllowed(folder, true);
