@@ -549,7 +549,9 @@
             <p>${sync ? (cols.length
             ? '♥ = in your favourites · the folder shows which collection a post is in. Open a collection:'
             : 'Your favourites – and your collections, once you make some (on any device, they\'re favourited too).')
-            : 'Select posts to download them, put them into a collection or unfavourite several at once.'}</p><div class="s34-favcoll-list"></div>`;
+            : 'Select posts to download them, put them into a collection or unfavourite several at once.'}</p><div class="s34-favcoll-list"></div>
+            <div class="s34-favcoll-view">${hideSwitchesHtml()}</div>`;
+        wireHideSwitches(bar.querySelector('.s34-favcoll-view'));
         bar.querySelector('.s34-favcoll-acts').addEventListener('click', e => {
             const b = e.target.closest('[data-fa]');
             if (!b) return;

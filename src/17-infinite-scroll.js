@@ -365,5 +365,6 @@
         markNoteThumbs(thumbs);       // (3.18) the pin on posts with your notes
         markCollectionThumbs(thumbs); // (Beta 3.13) for "Hide posts in collections\"
         groupVariants(thumbs).catch(() => {});
+        scanPageLookAlikes(thumbs);   // (3.26) ≈ look-alikes
     }
 

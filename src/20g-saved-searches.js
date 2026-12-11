@@ -202,7 +202,11 @@
             const s = findSavedSearch(queries[i], list);
             if (!s) continue;
             if (!s.seen) { s.seen = max; s.count = 0; } // first look: "new" starts after what's there now
-            else s.count = ids.filter(id => id > s.seen).length;
+            else {
+                s.count = ids.filter(id => id > s.seen).length;
+                // (3.26) re-uploads of older posts don't count as new - checked afterwards
+                if (s.count) laFixCountLater('search', queries[i], got.posts.filter(p => p.id > s.seen), got.posts);
+            }
             s.more = s.count > 0 && s.count === ids.length && got.full;
             s.latest = Math.max(s.latest || 0, max);
             if (got.posts.length) s.pic = got.posts[0].pic || s.pic;

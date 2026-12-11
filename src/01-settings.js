@@ -25,6 +25,9 @@
         trackViewed: true,       // remember opened posts and mark them with 👁
         confirmRedownload: true, // ask before downloading a post you already downloaded
         lookAlikeWarn: true,     // (3.25) ask before downloading the same picture under another post number
+        lookAlikeMarks: true,    // (3.26) posts page / Following: find look-alikes of the posts shown (a ≈ mark, View look-alikes)
+        dimLookAlikes: false,    // (3.26) the View switch: grey out look-alikes (never hidden - it can be wrong)
+        tagSort: 'az',           // (3.26) tags in each kind: 'az' = A–Z, 'count' = most posts first
         batchDelay: 1200,        // ms between files when downloading several posts at once
         hideViewed: false,       // posts page: hide posts you already viewed (sidebar switch)
         hideDownloaded: false,   // posts page: hide posts you already downloaded (sidebar switch)
@@ -273,12 +276,13 @@
         { id: 'downloads', title: 'Downloads', icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg>', rows: [
             ['downloadKey', 'Download hotkey', { hotkey: true, hint: 'Click the box, then press a key' }],
             ['dlArtistFolders', 'A subfolder per artist', { hint: 'Only with your own download folder: files go into folder / artist / … (posts without an artist: "unknown artist")' }],
-            ['dlFolder', 'Download folder', { folder: true, hint: 'Save straight into any folder – e.g. Eagle\'s watch folder. The browser asks once per session whether steamy34 may write there' }],
+            ['dlFolder', 'Download folder', { folder: true, hint: 'Save straight into any folder you pick. The browser asks once per session whether steamy34 may write there' }],
             ['showDownloadButton', 'Show the Download button'],
             ['trackDownloads', 'Remember downloaded posts', { hint: 'Download mark on thumbnails, green Download button' }],
             ['trackViewed', 'Remember viewed posts', { hint: 'Small eye on thumbnails' }],
             ['hideStyle', 'The Hide switches in the sidebar', { options: { hide: 'Hide those posts', dim: 'Grey them out (they stay in place)' }, hint: 'For Hide viewed / downloaded / collected. Posts you open on this page never jump away – they grey out with "Viewed" or "Downloaded" on them' }],
             ['confirmRedownload', 'Ask before downloading a post again'],
+            ['lookAlikeMarks', 'Find look-alikes of the posts you see', { hint: 'The same picture uploaded again under another number: those get a ≈ mark (click it: View look-alikes), "Grey out look-alikes" in the View panel greys them out, and the Following window doesn\'t count them as new. steamy34 compares the thumbnails – only on this device' }],
             ['lookAlikeWarn', 'Ask before downloading a look-alike', { hint: 'The same picture uploaded again under another post number, and you downloaded the other one. steamy34 compares the thumbnails – only on this device. Works for what you download from now on' }],
             ['collectOneClick', 'Collection button: add right away', { options: { one: 'When you have just one collection', last: 'Always to the collection used last', off: 'No – always show the list' }, hint: 'Shift + click (or right click) on the button still shows all your collections' }],
             ['collectionsSync', 'Collections on all your devices', { hint: 'Posts you put into a collection are favourited too, so they\'re on your phone as well (favourites page). Un-favourite one anywhere and it leaves its collections. Needs a rule34 login' }],

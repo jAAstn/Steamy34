@@ -3,7 +3,7 @@
     // pick the folder, steamy34 reads only the FILE NAMES (nothing is opened,
     // nothing leaves the PC) and finds rule34 post numbers in them:
     //   rule34.xxx-1234567.jpg  (also r34.xxx- / rule34xxx_)   and steamy34's own   … #1234567.jpg
-    // Other names - other sites' numbers (safebooru.org-…) included - are
+    // Other names - numbers from other sites included - are
     // skipped: their numbers aren't rule34 posts. Subfolders count. The mark
     // gets the file's date, so the Downloads window keeps your real order.
     // A Discord wish (2026-11-30).

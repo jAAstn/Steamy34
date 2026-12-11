@@ -284,6 +284,8 @@
         .s34-favcoll-acts .s34-favcoll-primary { background: #ff5f8f !important; border-color: #ff5f8f !important; color: #fff !important; }
         .s34-batch button.s34-armed { background: #c0392b !important; color: #fff !important; }
         .s34-favcoll-bar p { margin: 0 0 10px; opacity: .7; font-size: 13px; }
+        .s34-favcoll-view { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 4px; }
+        .s34-favcoll-view .s34-q-switch { margin: 0; }
         .s34-favcoll-list { display: flex; flex-wrap: wrap; gap: 6px; }
         .s34-favcoll-list button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
         .s34-favcoll-list button:hover { border-color: #ff5f8f; }

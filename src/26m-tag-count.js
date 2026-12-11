@@ -82,21 +82,89 @@
         return counts;
     }
 
+    // (3.25.3, F7 - MarieMooMoo) The post number and score on top of the card:
+    // "#9418207  ★ 412  ▲". A click on the number copies it; ▲ votes up
+    // (post page - the popup has its own ▲ in the info row). score: text or null.
+    function tagSumIdRow(id, score, vote) {
+        const row = document.createElement('div');
+        row.className = 's34-tagsum-id';
+        const num = document.createElement('button');
+        num.type = 'button';
+        num.className = 's34-tagsum-num';
+        num.textContent = '#' + id;
+        num.title = 'Post number – click to copy';
+        num.addEventListener('click', async e => {
+            e.stopPropagation();
+            const ok = await copyText(String(id));
+            showToast(ok ? 'Copied the post number ' + id + '.' : 'Couldn\'t copy.');
+        });
+        const sc = document.createElement('span');
+        sc.className = 's34-tagsum-score';
+        sc.title = 'Score';
+        sc.textContent = '★ ' + (score != null && score !== '' ? score : '…');
+        row.append(num, sc);
+        if (vote) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 's34-tagsum-vote';
+            btn.textContent = '▲';
+            const setOn = on => { btn.classList.toggle('s34-on', on); btn.title = on ? 'You voted for this post' : 'Vote up'; };
+            setOn(hasVoted(id));
+            btn.addEventListener('click', async e => {
+                e.stopPropagation();
+                if (btn.classList.contains('s34-on')) { showToast('You already voted for this post.'); return; }
+                if (btn.classList.contains('s34-busy')) return;
+                setBusy(btn, true);
+                const res = await vote();
+                setBusy(btn, false);
+                if (res === null) return;
+                setOn(true);
+                if (res) setTagSumScore(row, res);
+                showToast('Voted ▲');
+            });
+            row.appendChild(btn);
+        }
+        return row;
+    }
+    function setTagSumScore(scope, score) {
+        if (!scope || score == null || score === '') return;
+        scope.querySelectorAll('.s34-tagsum-score').forEach(s => { s.textContent = '★ ' + score; });
+    }
+
     function setupPostTagSummary() {
         if (!CONFIG.tagCount || CONFIG.tagCount === 'off' || !isPostView) return;
         const list = document.querySelector('#tag-sidebar');
         if (!list || list.querySelector(':scope > .s34-tagsum')) return;
         const el = tagSummaryEl(postPageTagCounts(document), 'li');
-        if (el) list.insertBefore(el, list.firstChild);
+        if (!el) return;
+        const id = params.get('id');
+        if (id && /^\d+$/.test(id)) {
+            const info = readPostInfo(document);
+            el.insertBefore(tagSumIdRow(id, info.score, async () => {
+                const res = await voteUp(id, info.voteType);
+                if (res === null) return null;
+                const n = res !== '' ? res : (info.score != null ? String(parseInt(info.score, 10) + 1) : '');
+                if (n) {
+                    info.score = n;
+                    const own = document.getElementById('psc' + id); // (rule34's own score in Statistics)
+                    if (own) own.textContent = n;
+                }
+                return n;
+            }), el.firstChild);
+        }
+        list.insertBefore(el, list.firstChild);
     }
 
     // the popup: on top of its tags (counts from what the popup knows)
-    function addPopupTagSummary(box, groups) {
+    function addPopupTagSummary(box, groups, postUrl, score) {
         if (!CONFIG.tagCount || CONFIG.tagCount === 'off' || !box) return;
         const counts = {};
         Object.keys(groups || {}).forEach(k => { if (groups[k] && groups[k].length) counts[k] = groups[k].length; });
         const el = tagSummaryEl(counts);
-        if (el) box.insertBefore(el, box.firstChild);
+        if (!el) return;
+        const id = postUrl ? postIdFrom(postUrl) : '';
+        if (id && /^\d+$/.test(String(id))) el.insertBefore(tagSumIdRow(id, score, null), el.firstChild);
+        box.insertBefore(el, box.firstChild);
     }
 
     const TC_CSS = `
@@ -137,6 +205,18 @@
         html body .s34-tagsum .s34-tagsum-general { color: var(--s34-t-gen, #8ab4f8) !important; }
         html body .s34-tagsum .s34-tagsum-metadata { color: var(--s34-t-meta, #ffb86b) !important; }
         html body .s34-pv-tags > .s34-tagsum { margin: 2px 0 10px !important; }
+        /* (3.25.3, F7) post number + score on top of the card */
+        html body .s34-tagsum .s34-tagsum-id { display: flex; align-items: center; gap: 12px; margin: 0 0 7px; padding: 0 0 7px;
+            border-bottom: 1px solid var(--s34-border, rgba(255,255,255,.1)); font: 600 12px/1.3 system-ui, -apple-system, Segoe UI, sans-serif !important; }
+        html body .s34-tagsum .s34-tagsum-num { all: unset; cursor: copy; font: 700 12.5px/1.3 system-ui, -apple-system, Segoe UI, sans-serif !important;
+            color: var(--s34-fg, #e8e8ee) !important; font-variant-numeric: tabular-nums; }
+        html body .s34-tagsum .s34-tagsum-num:hover, html body .s34-tagsum .s34-tagsum-num:focus-visible { color: var(--s34-accent, #ff5f8f) !important; }
+        html body .s34-tagsum .s34-tagsum-score { color: #ffd166 !important; font-variant-numeric: tabular-nums; }
+        html.s34-theme-white body .s34-tagsum .s34-tagsum-score { color: #8a6100 !important; }
+        html body .s34-tagsum .s34-tagsum-vote { all: unset; margin-left: auto; padding: 0 7px; border-radius: 7px; cursor: pointer; line-height: 20px; font-size: 11px;
+            border: 1px solid var(--s34-border, rgba(255,255,255,.14)) !important; color: var(--s34-fg, #e8e8ee) !important; }
+        html body .s34-tagsum .s34-tagsum-vote:hover, html body .s34-tagsum .s34-tagsum-vote:focus-visible { border-color: var(--s34-accent, #ff5f8f) !important; }
+        html body .s34-tagsum .s34-tagsum-vote.s34-on { color: var(--s34-accent, #ff5f8f) !important; border-color: var(--s34-accent, #ff5f8f) !important; cursor: default; }
         html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
         html.s34-theme-white body .s34-tagsum.s34-tc-low .s34-tagsum-word { color: #a35400 !important; }
         html.s34-theme-white body .s34-tagsum.s34-tc-good .s34-tagsum-word { color: #1e7b34 !important; }

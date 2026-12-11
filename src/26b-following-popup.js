@@ -623,6 +623,7 @@
             t.appendChild(b);
         });
         showDownloadedState(tiles); // ⬇ / 👁 in the corner
+        scanPageLookAlikes(tiles);  // (3.26) a re-upload of an older post: REPOST instead of NEW
         // All: whose post it is, at the bottom of the tile
         if (view.key === FW_ALL) {
             const tags = view.sources.reduce((all, s) => all.concat(s.tags), []);

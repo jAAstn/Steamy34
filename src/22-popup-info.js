@@ -128,6 +128,7 @@
         if (!box) return;
         box.replaceChildren();
         const id = postIdFrom(state.postUrl);
+        setTagSumScore(state.overlay, info.score); // ((3.25.3) the tag counter card's score too)
 
         // Row 1: score + vote, size, rating
         const row = document.createElement('div');
@@ -156,6 +157,7 @@
             if (n) {
                 info.score = n;
                 score.textContent = '★ ' + n;
+                setTagSumScore(state.overlay, n);
                 if (state.thumb) state.thumb.dataset.s34Score = n;
             }
             showToast('Voted ▲');

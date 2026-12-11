@@ -240,6 +240,8 @@
         const blockedSet = new Set(readBlocklist().map(t => t.toLowerCase()));
         const following = CONFIG.followButtons ? getFollowing() : null;
         box.replaceChildren();
+        box.appendChild(makeTagSortButton(renderPopupTags)); // (3.26) A–Z or most posts first
+        laForPopup(box, popupState);                         // (3.26) View look-alikes
 
         TYPE_ORDER.concat(Object.keys(popupState.tags).filter(t => !TYPE_ORDER.includes(t)))
             .forEach(type => {
@@ -250,7 +252,7 @@
                 box.appendChild(h);
                 const wrap = document.createElement('div');
                 wrap.className = 's34-pv-chips';
-                list.forEach(({ tag, count }) => {
+                sortTagList(list).forEach(({ tag, count }) => {
                     const chip = makeChip(tag, type, blockedSet);
                     if (count) {
                         const c = document.createElement('span');
@@ -264,7 +266,10 @@
                 });
                 box.appendChild(wrap);
             });
-        addPopupTagSummary(box, popupState.tags); // (3.22) how well tagged
+        // (3.22) how well tagged · (3.25.3) with the post number and score (the thumbnail knows the score)
+        const thumbImg = popupState.thumb && popupState.thumb.querySelector('img');
+        const thumbScore = popupState.thumb && popupState.thumb.dataset.s34Score || (thumbImg && (thumbTags(thumbImg).match(/(?:^|\s)score:(-?\d+)/) || [])[1]) || null;
+        addPopupTagSummary(box, popupState.tags, popupState.postUrl, thumbScore);
         coverIfBlocked(blockedSet);
         try { stylePopupExtras(); } catch (e) {}
         if (!popupState.tagsFromPost) {

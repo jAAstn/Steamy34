@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steamy34
 // @namespace    https://linktr.ee/steamycorner
-// @version      3.25.2-beta
+// @version      3.26-beta
 // @license      CC-BY-NC-SA-4.0
 // @author       steamycorner
 // @homepageURL  https://sleazyfork.org/en/scripts/606445-steamy34
@@ -83,7 +83,7 @@
  *    maximum resolution as [character] [series] [artist] #post.ext,
  *    e.g. [amelie lacroix] [overwatch] [someartist] #1234567.jpg (classic
  *    style in the settings). Costume versions and company names are left out.
- *  - Optional own download folder – any folder, e.g. Eagle's watch folder
+ *  - Optional own download folder – any folder you pick
  *    (Settings → Downloads → Choose folder…; Chrome / Edge / Brave).
  *  - Asks before downloading a post a second time (can be switched off).
  *
@@ -145,6 +145,9 @@
         trackViewed: true,       // remember opened posts and mark them with 👁
         confirmRedownload: true, // ask before downloading a post you already downloaded
         lookAlikeWarn: true,     // (3.25) ask before downloading the same picture under another post number
+        lookAlikeMarks: true,    // (3.26) posts page / Following: find look-alikes of the posts shown (a ≈ mark, View look-alikes)
+        dimLookAlikes: false,    // (3.26) the View switch: grey out look-alikes (never hidden - it can be wrong)
+        tagSort: 'az',           // (3.26) tags in each kind: 'az' = A–Z, 'count' = most posts first
         batchDelay: 1200,        // ms between files when downloading several posts at once
         hideViewed: false,       // posts page: hide posts you already viewed (sidebar switch)
         hideDownloaded: false,   // posts page: hide posts you already downloaded (sidebar switch)
@@ -393,12 +396,13 @@
         { id: 'downloads', title: 'Downloads', icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg>', rows: [
             ['downloadKey', 'Download hotkey', { hotkey: true, hint: 'Click the box, then press a key' }],
             ['dlArtistFolders', 'A subfolder per artist', { hint: 'Only with your own download folder: files go into folder / artist / … (posts without an artist: "unknown artist")' }],
-            ['dlFolder', 'Download folder', { folder: true, hint: 'Save straight into any folder – e.g. Eagle\'s watch folder. The browser asks once per session whether steamy34 may write there' }],
+            ['dlFolder', 'Download folder', { folder: true, hint: 'Save straight into any folder you pick. The browser asks once per session whether steamy34 may write there' }],
             ['showDownloadButton', 'Show the Download button'],
             ['trackDownloads', 'Remember downloaded posts', { hint: 'Download mark on thumbnails, green Download button' }],
             ['trackViewed', 'Remember viewed posts', { hint: 'Small eye on thumbnails' }],
             ['hideStyle', 'The Hide switches in the sidebar', { options: { hide: 'Hide those posts', dim: 'Grey them out (they stay in place)' }, hint: 'For Hide viewed / downloaded / collected. Posts you open on this page never jump away – they grey out with "Viewed" or "Downloaded" on them' }],
             ['confirmRedownload', 'Ask before downloading a post again'],
+            ['lookAlikeMarks', 'Find look-alikes of the posts you see', { hint: 'The same picture uploaded again under another number: those get a ≈ mark (click it: View look-alikes), "Grey out look-alikes" in the View panel greys them out, and the Following window doesn\'t count them as new. steamy34 compares the thumbnails – only on this device' }],
             ['lookAlikeWarn', 'Ask before downloading a look-alike', { hint: 'The same picture uploaded again under another post number, and you downloaded the other one. steamy34 compares the thumbnails – only on this device. Works for what you download from now on' }],
             ['collectOneClick', 'Collection button: add right away', { options: { one: 'When you have just one collection', last: 'Always to the collection used last', off: 'No – always show the list' }, hint: 'Shift + click (or right click) on the button still shows all your collections' }],
             ['collectionsSync', 'Collections on all your devices', { hint: 'Posts you put into a collection are favourited too, so they\'re on your phone as well (favourites page). Un-favourite one anywhere and it leaves its collections. Needs a rule34 login' }],
@@ -3410,6 +3414,8 @@
         .s34-favcoll-acts .s34-favcoll-primary { background: #ff5f8f !important; border-color: #ff5f8f !important; color: #fff !important; }
         .s34-batch button.s34-armed { background: #c0392b !important; color: #fff !important; }
         .s34-favcoll-bar p { margin: 0 0 10px; opacity: .7; font-size: 13px; }
+        .s34-favcoll-view { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 4px; }
+        .s34-favcoll-view .s34-q-switch { margin: 0; }
         .s34-favcoll-list { display: flex; flex-wrap: wrap; gap: 6px; }
         .s34-favcoll-list button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
         .s34-favcoll-list button:hover { border-color: #ff5f8f; }
@@ -7355,7 +7361,7 @@
 
     // ---- Own download folder (Settings → Downloads → "Choose folder…") ----
     // The browser's folder picker (File System Access) lets steamy34 write
-    // straight into any folder you pick – e.g. Eagle's watch folder. Works in
+    // straight into any folder you pick. Works in
     // Chrome / Edge / Brave on computers (Brave: brave://flags/#file-system-access-api).
     // The folder itself is kept in this site's IndexedDB (the browser can't
     // store it anywhere else); its name in Tampermonkey (FOLDER_NAME_KEY).
@@ -11875,6 +11881,7 @@
         markNoteThumbs(thumbs);       // (3.18) the pin on posts with your notes
         markCollectionThumbs(thumbs); // (Beta 3.13) for "Hide posts in collections\"
         groupVariants(thumbs).catch(() => {});
+        scanPageLookAlikes(thumbs);   // (3.26) ≈ look-alikes
     }
 
     // =====================================================================
@@ -13761,6 +13768,8 @@
                         a.count = 0;
                     } else {
                         a.count = ids.filter(id => id > a.seen).length;
+                        // (3.26) re-uploads of older posts don't count as new - checked afterwards, then the count goes down
+                        if (a.count) laFixCountLater('artist', tag, theirs.filter(p => p.id > a.seen), posts);
                     }
                     a.more = a.count > 0 && a.count === ids.length && got.full;
                     a.latest = Math.max(a.latest || 0, max);
@@ -14735,10 +14744,36 @@
         document.documentElement.classList.toggle('s34-hide-downloaded', HIDE_HERE && !!CONFIG.hideDownloaded);
         document.documentElement.classList.toggle('s34-hide-coll', HIDE_HERE && !!CONFIG.hideInCollections);
         document.documentElement.classList.toggle('s34-hide-dim', CONFIG.hideStyle === 'dim'); // (3.19)
+        document.documentElement.classList.toggle('s34-dim-la', HIDE_HERE && !!CONFIG.dimLookAlikes && !!CONFIG.lookAlikeMarks); // (3.26)
         setTimeout(() => markCollectionThumbs(), 0); // (after the whole script has started - the collections part comes later)
         window.dispatchEvent(new CustomEvent('s34-layout-changed')); // infinite scroll may need more
     }
     applyHideClasses();
+
+    // The Hide switches (the View panel, and (3.26, a Discord bug report) the
+    // favourites page, which has no View panel but still hid what they say)
+    function hideSwitchesHtml() {
+        return `<label class="s34-q-switch"><input type="checkbox" data-k="hideViewed"><span class="s34-q-track"></span>Hide viewed</label>
+            <label class="s34-q-switch"><input type="checkbox" data-k="hideDownloaded"><span class="s34-q-track"></span>Hide downloaded</label>
+            <label class="s34-q-switch" title="Hide posts that are in one of your collections (Watch later too)"><input type="checkbox" data-k="hideInCollections"><span class="s34-q-track"></span>Hide collected</label>
+            <label class="s34-q-switch" title="Grey out posts that look the same as an older post or one you already have – it can be wrong, so they're only greyed out, never hidden"><input type="checkbox" data-k="dimLookAlikes"><span class="s34-q-track"></span>Grey out look-alikes</label>`;
+    }
+    function wireHideSwitches(root) {
+        root.querySelectorAll('input[type="checkbox"][data-k]').forEach(cb => {
+            const k = cb.dataset.k;
+            cb.checked = !!CONFIG[k];
+            cb.addEventListener('change', () => {
+                saveSettingsNow({ [k]: cb.checked });
+                document.querySelectorAll(`input[type="checkbox"][data-k="${k}"]`).forEach(o => { if (o !== cb) o.checked = cb.checked; });
+                applyHideClasses();
+                if (k === 'dimLookAlikes' && cb.checked && typeof scanPageLookAlikes === 'function') scanPageLookAlikes();
+            });
+        });
+        const drop = k => { const el = root.querySelector(`[data-k="${k}"]`); if (el) el.closest('label').remove(); };
+        if (!CONFIG.trackViewed) drop('hideViewed');
+        if (!CONFIG.trackDownloads) drop('hideDownloaded');
+        if (!CONFIG.lookAlikeMarks) drop('dimLookAlikes');
+    }
 
     function setupQuickPanel() {
         if (isPostView || !document.querySelector('.image-list')) return;
@@ -14753,25 +14788,14 @@
         // Settings → Look and the welcome tour now: you set it once.)
         panel.innerHTML = `
             <div class="s34-q-head">View</div>
-            <label class="s34-q-switch"><input type="checkbox" data-k="hideViewed"><span class="s34-q-track"></span>Hide viewed</label>
-            <label class="s34-q-switch"><input type="checkbox" data-k="hideDownloaded"><span class="s34-q-track"></span>Hide downloaded</label>
-            <label class="s34-q-switch" title="Hide posts that are in one of your collections (Watch later too)"><input type="checkbox" data-k="hideInCollections"><span class="s34-q-track"></span>Hide collected</label>
+            ${hideSwitchesHtml()}
             <label class="s34-q-size" title="Thumbnail size">
                 <span>Size</span>
                 <input type="range" min="100" max="500" step="10">
             </label>
             <button type="button" class="s34-q-select" title="Pick posts, then download them all at once">⬇ Batch download</button>`;
 
-        panel.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-            const k = cb.dataset.k;
-            cb.checked = !!CONFIG[k];
-            cb.addEventListener('change', () => {
-                saveSettingsNow({ [k]: cb.checked });
-                applyHideClasses();
-            });
-        });
-        if (!CONFIG.trackViewed) panel.querySelector('[data-k="hideViewed"]').closest('label').remove();
-        if (!CONFIG.trackDownloads) panel.querySelector('[data-k="hideDownloaded"]').closest('label').remove();
+        wireHideSwitches(panel);
 
         const range = panel.querySelector('input[type="range"]');
         range.value = CONFIG[sizeKey];
@@ -15144,7 +15168,11 @@
             const s = findSavedSearch(queries[i], list);
             if (!s) continue;
             if (!s.seen) { s.seen = max; s.count = 0; } // first look: "new" starts after what's there now
-            else s.count = ids.filter(id => id > s.seen).length;
+            else {
+                s.count = ids.filter(id => id > s.seen).length;
+                // (3.26) re-uploads of older posts don't count as new - checked afterwards
+                if (s.count) laFixCountLater('search', queries[i], got.posts.filter(p => p.id > s.seen), got.posts);
+            }
             s.more = s.count > 0 && s.count === ids.length && got.full;
             s.latest = Math.max(s.latest || 0, max);
             if (got.posts.length) s.pic = got.posts[0].pic || s.pic;
@@ -16536,6 +16564,7 @@
         if (!box) return;
         box.replaceChildren();
         const id = postIdFrom(state.postUrl);
+        setTagSumScore(state.overlay, info.score); // ((3.25.3) the tag counter card's score too)
 
         // Row 1: score + vote, size, rating
         const row = document.createElement('div');
@@ -16564,6 +16593,7 @@
             if (n) {
                 info.score = n;
                 score.textContent = '★ ' + n;
+                setTagSumScore(state.overlay, n);
                 if (state.thumb) state.thumb.dataset.s34Score = n;
             }
             showToast('Voted ▲');
@@ -17500,7 +17530,9 @@
             <p>${sync ? (cols.length
             ? '♥ = in your favourites · the folder shows which collection a post is in. Open a collection:'
             : 'Your favourites – and your collections, once you make some (on any device, they\'re favourited too).')
-            : 'Select posts to download them, put them into a collection or unfavourite several at once.'}</p><div class="s34-favcoll-list"></div>`;
+            : 'Select posts to download them, put them into a collection or unfavourite several at once.'}</p><div class="s34-favcoll-list"></div>
+            <div class="s34-favcoll-view">${hideSwitchesHtml()}</div>`;
+        wireHideSwitches(bar.querySelector('.s34-favcoll-view'));
         bar.querySelector('.s34-favcoll-acts').addEventListener('click', e => {
             const b = e.target.closest('[data-fa]');
             if (!b) return;
@@ -18420,6 +18452,14 @@
                 la.addEventListener('click', () => { const lw = openLookAlikes({ all: true }); if (lw) lw.onChange = () => { if (!current) renderList(); }; });
                 w.body.appendChild(la);
             }
+            // (3.26) saved posts from another app or site → a new collection
+            const imp = document.createElement('button');
+            imp.type = 'button';
+            imp.className = 's34-btn s34-coll-la s34-coll-import';
+            imp.textContent = '⇪ Import saved posts…';
+            imp.title = 'A list of saved posts from another app or site (a .json export, or a .txt with one link or post number per line) becomes a new collection. Only rule34.xxx posts – others are skipped';
+            imp.addEventListener('click', () => pickImportFile(id => { if (!current) renderList(); }));
+            w.body.appendChild(imp);
             if (!list.length) {
                 const hint = document.createElement('div');
                 hint.className = 's34-win-note';
@@ -19045,7 +19085,7 @@
     // pick the folder, steamy34 reads only the FILE NAMES (nothing is opened,
     // nothing leaves the PC) and finds rule34 post numbers in them:
     //   rule34.xxx-1234567.jpg  (also r34.xxx- / rule34xxx_)   and steamy34's own   … #1234567.jpg
-    // Other names - other sites' numbers (safebooru.org-…) included - are
+    // Other names - numbers from other sites included - are
     // skipped: their numbers aren't rule34 posts. Subfolders count. The mark
     // gets the file's date, so the Downloads window keeps your real order.
     // A Discord wish (2026-11-30).
@@ -19620,8 +19660,419 @@
         .s34-la-pair .s34-tile-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
         .s34-la-pair figcaption { margin-top: 4px; }
         .s34-coll-la { margin: 4px 0 10px; }
+        .s34-coll-import { margin-left: 8px; }
     `;
     { const st = document.createElement('style'); st.id = 's34-look-alikes'; st.textContent = LA_CSS; (document.head || document.documentElement).appendChild(st); }
+    // ======================================================================
+    //  (3.26, Discord wishes) Look-alikes of the posts you see
+    //  - Every post on a results page (and in the Following window) gets its
+    //    fingerprint (23e) - quietly, two at a time, kept on this device.
+    //  - A post that looks the same as another known post gets a "≈ N" mark;
+    //    click it: "View look-alikes" - every upload of that picture, oldest
+    //    first, with "Not the same" for a wrong match. The popup and the post
+    //    page have the button too.
+    //  - "Grey out look-alikes" (View panel): newer uploads of an older post,
+    //    and look-alikes of posts you downloaded or collected, are greyed out -
+    //    never hidden, since a match can be wrong.
+    //  - Following / saved searches: a new post that's a re-upload of an older
+    //    one isn't counted as new, and says REPOST instead of NEW.
+    // ======================================================================
+    const LA_THUMB_KEY = 'steamy34_la_thumbs';   // post → its thumbnail address (for the window)
+    const LA_NOT_KEY = 'steamy34_la_not';        // "a|b" pairs you said aren't the same
+    let laThumbs = null, laThumbTimer = null, laNot = null;
+    const LA_PAGE_ON = () => CONFIG.lookAlikeMarks && params.get('page') !== 'pool';
+
+    function laThumbsLoad() {
+        if (!laThumbs) { try { const v = GM_getValue(LA_THUMB_KEY, {}); laThumbs = v && typeof v === 'object' ? v : {}; } catch (e) { laThumbs = {}; } }
+        return laThumbs;
+    }
+    function laRememberThumb(id, url) {
+        if (!id || !url) return;
+        const m = laThumbsLoad();
+        if (m[id] === url) return;
+        m[id] = url;
+        clearTimeout(laThumbTimer);
+        laThumbTimer = setTimeout(() => {
+            const ids = Object.keys(m);
+            if (ids.length > LA_LIMIT) ids.slice(0, ids.length - LA_LIMIT).forEach(k => delete m[k]);
+            try { GM_setValue(LA_THUMB_KEY, m); } catch (e) {}
+        }, 800);
+    }
+    function laNotLoad() {
+        if (!laNot) { try { const v = GM_getValue(LA_NOT_KEY, {}); laNot = v && typeof v === 'object' ? v : {}; } catch (e) { laNot = {}; } }
+        return laNot;
+    }
+    const laPairKey = (a, b) => (+a < +b ? a + '|' + b : b + '|' + a);
+    function laMarkNotSame(a, b) { laNotLoad()[laPairKey(a, b)] = 1; try { GM_setValue(LA_NOT_KEY, laNot); } catch (e) {} }
+
+    // Every known fingerprint, parsed once (grows as new ones come in)
+    const laIdx = { ids: [], p: [], seen: new Set() };
+    function laIndex() {
+        const h = laLoad();
+        for (const k in h) {
+            if (laIdx.seen.has(k)) continue;
+            laIdx.seen.add(k);
+            const p = laParse(h[k]);
+            if (p) { laIdx.ids.push(k); laIdx.p.push(p); }
+        }
+        return laIdx;
+    }
+
+    // The other known posts that look the same as this one: [{ id, dist }], oldest first
+    function laMatchesOf(id) {
+        id = String(id);
+        const mine = laParse(laLoad()[id]);
+        if (!mine) return [];
+        const idx = laIndex(), not = laNotLoad(), out = [];
+        for (let i = 0; i < idx.ids.length; i++) {
+            const k = idx.ids[i];
+            if (k === id) continue;
+            const d = laSame(mine, idx.p[i], LA_GROUP);
+            if (d >= 0 && !not[laPairKey(id, k)]) out.push({ id: k, dist: d });
+        }
+        return out.sort((a, b) => a.id - b.id);
+    }
+
+    // Posts you have: downloaded, or in a collection
+    function laHaveSet() {
+        const s = new Set();
+        try { Object.keys(downloaded || loadDownloaded()).forEach(k => s.add(String(k))); } catch (e) {}
+        try { getCollections().forEach(c => c.posts.forEach(p => s.add(String(p.id)))); } catch (e) {}
+        return s;
+    }
+
+    // A thumbnail's ≈ mark, grey-out class and REPOST label
+    function laMarkThumb(t, have) {
+        const id = String(t._s34Id || thumbPostId(t) || '');
+        if (!id) return;
+        const m = laMatchesOf(id);
+        let badge = t.querySelector(':scope > .s34-la-badge');
+        const older = m.filter(x => +x.id < +id), mine = m.filter(x => have.has(x.id));
+        const repost = older.length > 0 || mine.length > 0;
+        t.classList.toggle('s34-la-repost', repost);
+        t._s34La = m;
+        if (!m.length) { if (badge) badge.remove(); return; }
+        if (!badge) {
+            badge = document.createElement('button');
+            badge.type = 'button';
+            badge.className = 's34-la-badge';
+            badge.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openLookAlikesOf(id); });
+            badge.addEventListener('mousedown', e => e.stopPropagation());
+            t.appendChild(badge);
+        }
+        badge.textContent = '≈ ' + m.length;
+        badge.title = (older.length ? 'The same picture was uploaded before, as #' + older[0].id : 'Uploaded again later, as #' + m[m.length - 1].id)
+            + (mine.length ? ' · you have it as #' + mine[0].id : '') + ' – click: View look-alikes';
+        const nb = t.querySelector('.s34-new-badge');
+        if (nb && older.length && !nb.classList.contains('s34-new-repost')) {
+            nb.textContent = 'REPOST';
+            nb.classList.add('s34-new-repost');
+            nb.title = 'The same picture as the older #' + older[0].id + ' – not counted as new';
+        }
+    }
+
+    let laRepaintTimer = null;
+    function laRepaint() {
+        if (!CONFIG.lookAlikeMarks) return;
+        const have = laHaveSet();
+        document.querySelectorAll('.image-list span.thumb, .s34-fw-grid span.thumb').forEach(t => laMarkThumb(t, have));
+        laRefreshButtons();
+    }
+    function laRepaintSoon() { clearTimeout(laRepaintTimer); laRepaintTimer = setTimeout(laRepaint, 400); }
+
+    // ---- Fingerprints for the posts on the page: quietly, two at a time ----
+    const laQueue = [], laQueued = new Set();
+    let laWorkers = 0;
+    function scanPageLookAlikes(thumbs) {
+        if (!LA_PAGE_ON()) return;
+        if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => scanPageLookAlikes(thumbs), { once: true }); return; }
+        const list = Array.from(thumbs || document.querySelectorAll('.image-list span.thumb'));
+        const h = laLoad();
+        list.forEach(t => {
+            const id = String(t._s34Id || thumbPostId(t) || '');
+            const pic = thumbPicOf(t);
+            if (!id || !pic) return;
+            laRememberThumb(id, laThumbUrl(pic));
+            if (h[id] || laQueued.has(id)) return;
+            laQueued.add(id);
+            laQueue.push({ id, pic });
+        });
+        laRepaintSoon();
+        while (laWorkers < 2 && laQueue.length) laWorker();
+    }
+    async function laWorker() {
+        laWorkers++;
+        try {
+            while (laQueue.length) {
+                while (typeof cloudflarePaused === 'function' && cloudflarePaused()) await new Promise(r => setTimeout(r, 2000));
+                const j = laQueue.shift();
+                try { await laHashOf(j.id, j.pic); } catch (e) {}
+                laRepaintSoon();
+                await new Promise(r => setTimeout(r, 60));
+            }
+        } finally { laWorkers--; }
+    }
+
+    // ---- Following / saved searches: which new posts are re-uploads ----
+    // fresh: the new posts [{ id, pic }], all: every post the check read (older
+    // ones too - the first upload is often among them). Resolves a Set of ids.
+    async function laRepostIds(fresh, all) {
+        const out = new Set();
+        if (!CONFIG.lookAlikeMarks || !fresh.length) return out;
+        const h = laLoad();
+        for (const p of all) {
+            if (!p.id || !p.pic) continue;
+            const id = String(p.id);
+            laRememberThumb(id, laThumbUrl(p.pic));
+            if (h[id]) continue;
+            if (typeof cloudflarePaused === 'function' && cloudflarePaused()) break;
+            try { await laHashOf(id, p.pic, 10000); } catch (e) {}
+            await new Promise(r => setTimeout(r, 80));
+        }
+        const have = laHaveSet();
+        fresh.forEach(p => { const m = laMatchesOf(p.id); if (m.some(x => +x.id < +p.id || have.has(x.id))) out.add(+p.id); });
+        return out;
+    }
+
+    // After a Following / saved-search round: the new posts that are re-uploads
+    // come off the count (one after another, in the background - the count
+    // itself shows right away)
+    let laFixChain = Promise.resolve();
+    function laFixCountLater(kind, key, fresh, all) {
+        if (!CONFIG.lookAlikeMarks || !fresh.length) return;
+        laFixChain = laFixChain.then(async () => {
+            const reps = await laRepostIds(fresh, all);
+            if (!reps.size) return;
+            if (kind === 'artist') {
+                const d = getFollowing(), a = findArtist(key, d);
+                if (!a || !a.seen) return;
+                a.count = fresh.filter(p => p.id > a.seen && !reps.has(+p.id)).length;
+                a.reposts = fresh.filter(p => p.id > a.seen && reps.has(+p.id)).length;
+                if (!a.count) a.more = false;
+                saveFollowing(d);
+                renderFollowBox(d);
+                try { fwRefresh(); } catch (e) {}
+            } else {
+                const list = getSavedSearches(), s = findSavedSearch(key, list);
+                if (!s || !s.seen) return;
+                s.count = fresh.filter(p => p.id > s.seen && !reps.has(+p.id)).length;
+                if (!s.count) s.more = false;
+                saveSavedSearches(list);
+                renderSavedBox();
+            }
+            try { updateTabBadge(); } catch (e) {}
+        }).catch(() => {});
+    }
+
+    // ---- "View look-alikes" ----
+    function openLookAlikesOf(id) {
+        id = String(id);
+        document.querySelectorAll('.s34-la-of-overlay').forEach(o => o.remove());
+        const w = openWindow({ cls: 's34-la-overlay s34-la-of-overlay', icon: LA_ICON, title: 'Look-alikes', width: 760 });
+        const under = document.querySelector('.s34-pv-overlay');
+        if (under) under.classList.add('s34-under-popup');
+        w.onClose = () => { if (under) under.classList.remove('s34-under-popup'); };
+        function render() {
+            const m = laMatchesOf(id);
+            const all = [id].concat(m.map(x => x.id)).sort((a, b) => a - b);
+            const have = laHaveSet(), thumbs = laThumbsLoad();
+            w.setSub(all.length > 1 ? `${all.length} uploads of the same picture · oldest first` : 'No look-alikes left');
+            w.body.replaceChildren();
+            const row = document.createElement('div');
+            row.className = 's34-la-row s34-la-of-row';
+            all.forEach((k, i) => {
+                const card = document.createElement('div');
+                card.className = 's34-la-card' + (k === id ? ' s34-la-best' : '');
+                card.dataset.id = k;
+                const link = document.createElement('a');
+                link.href = postPageUrl(k);
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.appendChild(thumbOrPlaceholder(thumbs[k] || '', k));
+                const meta = document.createElement('div');
+                meta.className = 's34-la-meta';
+                const idEl = document.createElement('span');
+                idEl.className = 's34-la-id';
+                idEl.textContent = '#' + k + (k === id ? ' · this one' : '');
+                const what = document.createElement('span');
+                what.textContent = [i === 0 ? 'first upload' : '', isDownloaded(k) ? '⬇ downloaded' : '', have.has(k) && !isDownloaded(k) ? 'collected' : ''].filter(Boolean).join(' · ');
+                meta.append(idEl, what);
+                card.append(link, meta);
+                if (k !== id) {
+                    const out = document.createElement('button');
+                    out.type = 'button';
+                    out.className = 's34-la-out';
+                    out.textContent = '✕';
+                    out.title = 'Not the same picture – don\'t match these two again';
+                    out.addEventListener('click', () => { laMarkNotSame(id, k); render(); laRepaint(); });
+                    card.appendChild(out);
+                }
+                row.appendChild(card);
+            });
+            w.body.appendChild(row);
+            const note = document.createElement('div');
+            note.className = 's34-win-note';
+            note.textContent = 'Compared by their thumbnails, only on this device – it can be wrong: ✕ on a picture says "not the same". Click a picture to open the post.';
+            w.body.appendChild(note);
+        }
+        render();
+        return w;
+    }
+
+    // The button in the popup and on the post page
+    function makeLookAlikeButton(id) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 's34-tagsort s34-la-view';
+        b.dataset.id = id;
+        b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openLookAlikesOf(id); });
+        laShowButton(b);
+        return b;
+    }
+    function laShowButton(b) {
+        const n = CONFIG.lookAlikeMarks ? laMatchesOf(b.dataset.id).length : 0;
+        b.hidden = !n;
+        b.innerHTML = LA_ICON + '<b></b>';
+        b.querySelector('b').textContent = 'View look-alikes (' + n + ')';
+        b.title = 'The same picture uploaded under other post numbers';
+    }
+    function laRefreshButtons() { document.querySelectorAll('.s34-la-view').forEach(laShowButton); }
+
+    // Popup: its post's fingerprint (when it's new), then the button
+    function laForPopup(box, st) {
+        if (!CONFIG.lookAlikeMarks || !st) return;
+        const id = String(postIdFrom(st.postUrl) || '');
+        if (!id) return;
+        box.appendChild(makeLookAlikeButton(id));
+        if (!laLoad()[id]) {
+            const pic = st.thumb ? thumbPicOf(st.thumb) : '';
+            if (pic) laHashOf(id, pic).then(() => laRepaintSoon()).catch(() => {});
+        }
+    }
+
+    // Post page: this post's fingerprint, then the button under "Sort tags"
+    function setupPostLookAlikes() {
+        if (!isPostView || !CONFIG.lookAlikeMarks) return;
+        const id = String(params.get('id') || '');
+        const ul = document.getElementById('tag-sidebar');
+        if (!id || !ul || document.querySelector('.s34-la-view-post')) return;
+        const b = makeLookAlikeButton(id);
+        b.classList.add('s34-la-view-post');
+        ul.before(b);
+        const media = document.querySelector('#image, #gelcomVideoPlayer source, video source, video');
+        const src = media && (media.getAttribute('src') || media.getAttribute('poster') || '');
+        if (!laLoad()[id] && src) laHashOf(id, src).then(() => laShowButton(b)).catch(() => {});
+    }
+
+    const LA_MARK_CSS = `
+        .s34-la-badge { position: absolute; left: 6px; bottom: 6px; z-index: 5; padding: 2px 8px; border-radius: 99px; border: none !important; cursor: pointer;
+            background: rgba(139,61,255,.92) !important; color: #fff !important; font: 700 11px/1.35 system-ui, sans-serif; }
+        .s34-la-badge:hover { background: #ff5f8f !important; }
+        span.thumb:has(.s34-tagbar) .s34-la-badge { bottom: auto; top: 34px; }
+        span.thumb:has(.s34-var-badge) .s34-la-badge { left: auto; right: 6px; }
+        html.s34-tx-on span.thumb:has(.s34-tagbar):has(.s34-note-mark) .s34-la-badge { top: 58px; }
+        html.s34-dim-la:not(.s34-sfw) span.thumb.s34-la-repost img { filter: grayscale(1) brightness(.45) !important; transition: filter .2s; }
+        html.s34-dim-la:not(.s34-sfw) span.thumb.s34-la-repost:hover img { filter: grayscale(.5) brightness(.85) !important; }
+        html.s34-dim-la span.thumb.s34-la-repost .s34-la-badge { background: #ff5f8f !important; }
+        .s34-new-badge.s34-new-repost { background: #6b6b78 !important; }
+        .s34-la-view { margin: 0 0 8px 6px; }
+        .s34-la-view svg { width: 14px; height: 14px; }
+        .s34-la-view[hidden] { display: none !important; }
+        .s34-la-of-row { flex-wrap: wrap; }
+    `;
+    { const st = document.createElement('style'); st.id = 's34-look-alike-marks'; st.textContent = LA_MARK_CSS; (document.head || document.documentElement).appendChild(st); }
+    // ---- (3.26, a Discord wish) Import saved posts into a collection ----
+    // A list of saved posts from another app or site - a JSON export (with
+    // each post's site, number, tags, score, thumbnail and save date) or plain
+    // text with one link or post number per line - becomes a new collection.
+    // Only rule34.xxx posts: other sites' numbers aren't rule34 posts, they're
+    // skipped and counted. The file is read here, nothing is sent anywhere;
+    // posts aren't favourited (even with "Collections on all your devices").
+
+    // text → { posts: [{ id, thumb, tags, time }], other, bad }
+    function parseImportText(text) {
+        const out = new Map();
+        let other = 0, bad = 0;
+        const isR34 = s => /(^|\.)rule34\.xxx$/i.test(String(s || '').replace(/^https?:\/\//, '').split('/')[0]);
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) { data = null; }
+        const list = data && (Array.isArray(data) ? data : Array.isArray(data.posts) ? data.posts : null);
+        if (list) {
+            list.forEach(p => {
+                if (!p || typeof p !== 'object') { bad++; return; }
+                const url = p.original_post_url || p.post_url || p.url || '';
+                const domain = p.original_domain || p.domain || (url ? url : 'rule34.xxx');
+                if (!isR34(domain)) { other++; return; }
+                const id = String(parseInt(p.original_id || p.id || (String(url).match(/[?&]id=(\d+)/) || [])[1], 10) || '');
+                if (!id || id === 'NaN') { bad++; return; }
+                const f = p.files || {};
+                const thumb = (f.preview && f.preview.url) || p.preview_url || p.thumb || '';
+                let tags = '';
+                if (p.tags && typeof p.tags === 'object' && !Array.isArray(p.tags)) tags = [].concat(...Object.values(p.tags).filter(Array.isArray)).join(' ');
+                else if (Array.isArray(p.tags)) tags = p.tags.join(' ');
+                else if (typeof p.tags === 'string') tags = p.tags;
+                if (p.score != null && !/\bscore:/.test(tags)) tags = (tags + ' score:' + p.score).trim();
+                const t = Date.parse(String(p.saved_at || p.created_at || '').replace(' ', 'T')) || 0;
+                if (!out.has(id)) out.set(id, { id, thumb: /^https:\/\/[^/]*rule34\.xxx\//i.test(thumb) ? thumb : '', tags: tags.slice(0, 1500), time: t });
+            });
+        } else {
+            String(text || '').split(/[\r\n]+/).map(l => l.trim()).filter(Boolean).forEach(l => {
+                const m = l.match(/^https?:\/\/([^/\s]+)\/\S*?[?&]id=(\d+)/i);
+                if (m) { if (isR34(m[1])) { if (!out.has(m[2])) out.set(m[2], { id: m[2], thumb: '', tags: '', time: 0 }); } else other++; return; }
+                if (/^\d{1,9}$/.test(l)) { if (!out.has(l)) out.set(l, { id: l, thumb: '', tags: '', time: 0 }); return; }
+                bad++;
+            });
+        }
+        return { posts: Array.from(out.values()), other, bad };
+    }
+
+    // Writes the new collection. Resolves its id (null = nothing to import).
+    function importIntoNewCollection(name, found) {
+        if (!found.posts.length) return null;
+        const c = createCollection(name);
+        const all = getCollections();
+        const col = all.find(x => x.id === c.id);
+        const now = Date.now();
+        // (newest saved first in the collection, like posts you add by hand)
+        col.posts = found.posts.map((p, i) => Object.assign({ id: p.id, thumb: p.thumb || '', time: p.time || now - i }, p.tags ? { tags: p.tags } : {}))
+            .sort((a, b) => b.time - a.time);
+        saveCollections(all);
+        try { markCollectionThumbs(); } catch (e) {}
+        return c.id;
+    }
+
+    function pickImportFile(done) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,.txt,.csv,application/json,text/plain';
+        input.style.display = 'none';
+        input.addEventListener('change', () => {
+            const f = input.files && input.files[0];
+            input.remove();
+            if (!f) return;
+            if (f.size > 60 * 1024 * 1024) { showToast('That file is too big to import (over 60 MB).'); return; }
+            const r = new FileReader();
+            r.onload = () => {
+                const found = parseImportText(String(r.result || ''));
+                if (!found.posts.length) {
+                    showToast('No rule34.xxx posts found in that file' + (found.other ? ` (${found.other} from other sites).` : '.'));
+                    return;
+                }
+                const base = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 40) || 'Imported';
+                const id = importIntoNewCollection('Imported – ' + base, found);
+                const skipped = [found.other ? `${found.other} from other sites skipped` : '', found.bad ? `${found.bad} line${found.bad === 1 ? '' : 's'} not understood` : ''].filter(Boolean).join(', ');
+                showToast(`Imported ${found.posts.length} post${found.posts.length === 1 ? '' : 's'} into a new collection` + (skipped ? ` (${skipped}).` : '.'), 'Undo', () => {
+                    saveCollections(getCollections().filter(c => c.id !== id));
+                    if (done) done(null);
+                }, 12000);
+                if (done) done(id);
+            };
+            r.onerror = () => showToast('Couldn\'t read that file.');
+            r.readAsText(f);
+        });
+        document.body.appendChild(input);
+        input.click();
+    }
     // ---- Quick tips: the most important keys & clicks at a glance ----
     // Shown once after installing (or updating to a version with new tips);
     // reopen it any time with the "?" in the popup or in the settings.
@@ -19667,7 +20118,7 @@
             [`${k('Blacklist')}`, 'See, sort and edit everything you blacklisted – click a tag to blur its posts instead of hiding them'],
             [`${k('Solve')}`, `${nu}A Cloudflare check came up (the pulsing notice at the bottom): Solve, tick the box – nothing new loads until it's done`],
             [`${k('⚙ Settings')}`, 'Every option, plus backup and what is stored on your device'],
-            [`${k('Choose folder…')}`, `${nu}Settings → Downloads: save straight into any folder, e.g. Eagle's watch folder (computer)`]
+            [`${k('Choose folder…')}`, `${nu}Settings → Downloads: save straight into any folder you pick (computer)`]
         ]];
 
         const MODES = {
@@ -19838,6 +20289,18 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.26', date: '2026-12-11', notify: true, items: [
+            'Look-alikes everywhere: a post that looks the same as another one you\'ve seen gets a ≈ mark on its thumbnail – click it for "View look-alikes": every upload of that picture, oldest first. The popup and the post page have the button too. A wrong match? ✕ says "not the same".',
+            'View panel → "Grey out look-alikes": re-uploads of older posts, and look-alikes of posts you downloaded or collected, are greyed out – never hidden, since a match can be wrong.',
+            'Following and saved searches: an old picture uploaded again doesn\'t count as new any more – it says REPOST instead of NEW.',
+            'Sort tags: a small switch above the tags (post page and popup) puts the tags of each kind with the most posts first, instead of A–Z.',
+            'Collections → "Import saved posts…": a list of saved posts from another app or site (a .json export, or one link or post number per line) becomes a new collection, with tags and thumbnails when the file has them. Only rule34.xxx posts – the others are skipped and counted.',
+            'Your favourites page has the Hide viewed / downloaded / collected switches too – before, a switch you\'d turned on elsewhere hid posts there with no way to turn it off.',
+            'Also from 3.25.3: the tag counter card shows the post number and the score on top.'
+        ] },
+        { v: 'Beta 3.25.3', date: '2026-12-07', notify: false, items: [
+            'The tag counter card on the post page (and in the popup) shows the post number and the score on top: click the number to copy it, ▲ votes up.'
+        ] },
         { v: 'Beta 3.25.2', date: '2026-12-06', notify: false, items: [
             'Settings → Help is tidier: the "steamy34 on other sites?" card is gone – steamy34 is made for rule34.xxx.'
         ] },
@@ -20224,14 +20687,14 @@
             'File names end with the post number, e.g. "[tracer] [overwatch] [someartist] #1234567.jpg" – so you can always find the post again. Switch it off under Settings → Downloads → "Add the post number to file names".'
         ] },
         { v: 'Beta 1.6', date: '2026-11-19', notify: true, items: [
-            'Own download folder: Settings → Downloads → "Choose folder…" – pick any folder (e.g. Eagle\'s watch folder) and downloads are written straight into it, with their names. Works in Chrome, Edge and Brave on computers (Brave: turn on brave://flags/#file-system-access-api first). The browser asks once per session whether steamy34 may write there.',
+            'Own download folder: Settings → Downloads → "Choose folder…" – pick any folder and downloads are written straight into it, with their names. Works in Chrome, Edge and Brave on computers (Brave: turn on brave://flags/#file-system-access-api first). The browser asks once per session whether steamy34 may write there.',
             'The download folder attempt of Beta 1.4 / 1.5 (via Tampermonkey\'s downloader) is gone – it lost the file names.'
         ] },
         { v: 'Beta 1.4', date: '2026-11-19', notify: true, items: [
             'Browse posts with WASD: Settings → Viewing posts → "Keys for previous / next post" – arrow keys, A / D, or both.'
         ] },
         { v: 'Beta 1.3', date: '2026-11-19', notify: true, items: [
-            'New file names: [character] [series] [artist] – e.g. "[judy alvarez, panam palmer] [cyberpunk 2077] [someartist].jpg". Readable, with spaces, and ready for Eagle.',
+            'New file names: [character] [series] [artist] – e.g. "[judy alvarez, panam palmer] [cyberpunk 2077] [someartist].jpg". Readable, with spaces, and easy to sort.',
             'Prefer the old names? Settings → Downloads → File names → Character_Series_Artist_Resolution.'
         ] },
         { v: 'Beta 1.2', date: '2026-11-18', items: [
@@ -22176,6 +22639,7 @@
             t.appendChild(b);
         });
         showDownloadedState(tiles); // ⬇ / 👁 in the corner
+        scanPageLookAlikes(tiles);  // (3.26) a re-upload of an older post: REPOST instead of NEW
         // All: whose post it is, at the bottom of the tile
         if (view.key === FW_ALL) {
             const tags = view.sources.reduce((all, s) => all.concat(s.tags), []);
@@ -24684,21 +25148,89 @@
         return counts;
     }
 
+    // (3.25.3, F7 - MarieMooMoo) The post number and score on top of the card:
+    // "#9418207  ★ 412  ▲". A click on the number copies it; ▲ votes up
+    // (post page - the popup has its own ▲ in the info row). score: text or null.
+    function tagSumIdRow(id, score, vote) {
+        const row = document.createElement('div');
+        row.className = 's34-tagsum-id';
+        const num = document.createElement('button');
+        num.type = 'button';
+        num.className = 's34-tagsum-num';
+        num.textContent = '#' + id;
+        num.title = 'Post number – click to copy';
+        num.addEventListener('click', async e => {
+            e.stopPropagation();
+            const ok = await copyText(String(id));
+            showToast(ok ? 'Copied the post number ' + id + '.' : 'Couldn\'t copy.');
+        });
+        const sc = document.createElement('span');
+        sc.className = 's34-tagsum-score';
+        sc.title = 'Score';
+        sc.textContent = '★ ' + (score != null && score !== '' ? score : '…');
+        row.append(num, sc);
+        if (vote) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 's34-tagsum-vote';
+            btn.textContent = '▲';
+            const setOn = on => { btn.classList.toggle('s34-on', on); btn.title = on ? 'You voted for this post' : 'Vote up'; };
+            setOn(hasVoted(id));
+            btn.addEventListener('click', async e => {
+                e.stopPropagation();
+                if (btn.classList.contains('s34-on')) { showToast('You already voted for this post.'); return; }
+                if (btn.classList.contains('s34-busy')) return;
+                setBusy(btn, true);
+                const res = await vote();
+                setBusy(btn, false);
+                if (res === null) return;
+                setOn(true);
+                if (res) setTagSumScore(row, res);
+                showToast('Voted ▲');
+            });
+            row.appendChild(btn);
+        }
+        return row;
+    }
+    function setTagSumScore(scope, score) {
+        if (!scope || score == null || score === '') return;
+        scope.querySelectorAll('.s34-tagsum-score').forEach(s => { s.textContent = '★ ' + score; });
+    }
+
     function setupPostTagSummary() {
         if (!CONFIG.tagCount || CONFIG.tagCount === 'off' || !isPostView) return;
         const list = document.querySelector('#tag-sidebar');
         if (!list || list.querySelector(':scope > .s34-tagsum')) return;
         const el = tagSummaryEl(postPageTagCounts(document), 'li');
-        if (el) list.insertBefore(el, list.firstChild);
+        if (!el) return;
+        const id = params.get('id');
+        if (id && /^\d+$/.test(id)) {
+            const info = readPostInfo(document);
+            el.insertBefore(tagSumIdRow(id, info.score, async () => {
+                const res = await voteUp(id, info.voteType);
+                if (res === null) return null;
+                const n = res !== '' ? res : (info.score != null ? String(parseInt(info.score, 10) + 1) : '');
+                if (n) {
+                    info.score = n;
+                    const own = document.getElementById('psc' + id); // (rule34's own score in Statistics)
+                    if (own) own.textContent = n;
+                }
+                return n;
+            }), el.firstChild);
+        }
+        list.insertBefore(el, list.firstChild);
     }
 
     // the popup: on top of its tags (counts from what the popup knows)
-    function addPopupTagSummary(box, groups) {
+    function addPopupTagSummary(box, groups, postUrl, score) {
         if (!CONFIG.tagCount || CONFIG.tagCount === 'off' || !box) return;
         const counts = {};
         Object.keys(groups || {}).forEach(k => { if (groups[k] && groups[k].length) counts[k] = groups[k].length; });
         const el = tagSummaryEl(counts);
-        if (el) box.insertBefore(el, box.firstChild);
+        if (!el) return;
+        const id = postUrl ? postIdFrom(postUrl) : '';
+        if (id && /^\d+$/.test(String(id))) el.insertBefore(tagSumIdRow(id, score, null), el.firstChild);
+        box.insertBefore(el, box.firstChild);
     }
 
     const TC_CSS = `
@@ -24739,6 +25271,18 @@
         html body .s34-tagsum .s34-tagsum-general { color: var(--s34-t-gen, #8ab4f8) !important; }
         html body .s34-tagsum .s34-tagsum-metadata { color: var(--s34-t-meta, #ffb86b) !important; }
         html body .s34-pv-tags > .s34-tagsum { margin: 2px 0 10px !important; }
+        /* (3.25.3, F7) post number + score on top of the card */
+        html body .s34-tagsum .s34-tagsum-id { display: flex; align-items: center; gap: 12px; margin: 0 0 7px; padding: 0 0 7px;
+            border-bottom: 1px solid var(--s34-border, rgba(255,255,255,.1)); font: 600 12px/1.3 system-ui, -apple-system, Segoe UI, sans-serif !important; }
+        html body .s34-tagsum .s34-tagsum-num { all: unset; cursor: copy; font: 700 12.5px/1.3 system-ui, -apple-system, Segoe UI, sans-serif !important;
+            color: var(--s34-fg, #e8e8ee) !important; font-variant-numeric: tabular-nums; }
+        html body .s34-tagsum .s34-tagsum-num:hover, html body .s34-tagsum .s34-tagsum-num:focus-visible { color: var(--s34-accent, #ff5f8f) !important; }
+        html body .s34-tagsum .s34-tagsum-score { color: #ffd166 !important; font-variant-numeric: tabular-nums; }
+        html.s34-theme-white body .s34-tagsum .s34-tagsum-score { color: #8a6100 !important; }
+        html body .s34-tagsum .s34-tagsum-vote { all: unset; margin-left: auto; padding: 0 7px; border-radius: 7px; cursor: pointer; line-height: 20px; font-size: 11px;
+            border: 1px solid var(--s34-border, rgba(255,255,255,.14)) !important; color: var(--s34-fg, #e8e8ee) !important; }
+        html body .s34-tagsum .s34-tagsum-vote:hover, html body .s34-tagsum .s34-tagsum-vote:focus-visible { border-color: var(--s34-accent, #ff5f8f) !important; }
+        html body .s34-tagsum .s34-tagsum-vote.s34-on { color: var(--s34-accent, #ff5f8f) !important; border-color: var(--s34-accent, #ff5f8f) !important; cursor: default; }
         html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
         html.s34-theme-white body .s34-tagsum.s34-tc-low .s34-tagsum-word { color: #a35400 !important; }
         html.s34-theme-white body .s34-tagsum.s34-tc-good .s34-tagsum-word { color: #1e7b34 !important; }
@@ -24753,6 +25297,85 @@
     onReady(() => setTimeout(() => {
         try { setupPostTagSummary(); addTagCounts(); } catch (e) { console.warn('[steamy34] Tag counter:', e); }
     }, 0));
+    // ---- (3.26, a Discord wish) Tags in each kind: A–Z or most posts first ----
+    // rule34 lists the tags of each kind (Copyright, Character, Artist,
+    // General, Meta) A–Z. A small switch above the tags - on post pages and in
+    // the popup - sorts them by how many posts use each tag instead. Kept in
+    // the setting tagSort ('az' / 'count'); the first order is remembered, so
+    // A–Z is always exactly rule34's own.
+
+    const TAG_SORT_LABEL = { az: 'A–Z', count: 'Most posts' };
+    function tagCountNum(v) { const n = parseInt(String(v || '').replace(/\D/g, ''), 10); return isNaN(n) ? -1 : n; }
+
+    // a popup list [{ tag, count }] in the order the setting wants (a copy)
+    function sortTagList(list) {
+        if (CONFIG.tagSort !== 'count') return list;
+        return list.map((x, i) => ({ x, i })).sort((a, b) => tagCountNum(b.x.count) - tagCountNum(a.x.count) || a.i - b.i).map(o => o.x);
+    }
+
+    function makeTagSortButton(onChange) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 's34-tagsort';
+        const show = () => {
+            b.innerHTML = '<span>Sort tags</span><b></b>';
+            b.querySelector('b').textContent = TAG_SORT_LABEL[CONFIG.tagSort === 'count' ? 'count' : 'az'];
+            b.title = CONFIG.tagSort === 'count' ? 'Most posts first – click for A–Z' : 'A–Z – click to put the tags with the most posts first';
+        };
+        show();
+        b.addEventListener('click', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            saveSettingsNow({ tagSort: CONFIG.tagSort === 'count' ? 'az' : 'count' });
+            document.querySelectorAll('.s34-tagsort').forEach(o => { if (o._s34Show) o._s34Show(); });
+            onChange();
+        });
+        b._s34Show = show;
+        return b;
+    }
+
+    // The post page's tag list: each run of tags under a heading sorted
+    function sortTagSidebar() {
+        const ul = document.getElementById('tag-sidebar');
+        if (!ul) return;
+        const rows = Array.from(ul.children);
+        rows.forEach((li, i) => { if (li.dataset.s34Ord == null) li.dataset.s34Ord = i; });
+        let run = [];
+        const flush = () => {
+            if (run.length > 1) {
+                const anchor = run[run.length - 1].nextSibling;
+                const sorted = run.slice().sort(CONFIG.tagSort === 'count'
+                    ? (a, b) => tagCountNum((b.querySelector('.tag-count') || {}).textContent) - tagCountNum((a.querySelector('.tag-count') || {}).textContent) || a.dataset.s34Ord - b.dataset.s34Ord
+                    : (a, b) => a.dataset.s34Ord - b.dataset.s34Ord);
+                sorted.forEach(li => ul.insertBefore(li, anchor));
+            }
+            run = [];
+        };
+        Array.from(ul.children).forEach(li => {
+            if (/\btag-type-/.test(li.className)) run.push(li); else flush();
+        });
+        flush();
+    }
+
+    function setupTagSort() {
+        if (!isPostView) return;
+        const ul = document.getElementById('tag-sidebar');
+        if (!ul || document.querySelector('.s34-tagsort-post')) return;
+        const b = makeTagSortButton(sortTagSidebar);
+        b.classList.add('s34-tagsort-post');
+        ul.before(b);
+        sortTagSidebar();
+    }
+
+    const TAG_SORT_CSS = `
+        .s34-tagsort { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+            font: 600 11.5px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color: inherit !important;
+            background-color: rgba(127,127,127,.12) !important; border: 1px solid rgba(127,127,127,.3) !important; }
+        .s34-tagsort span { opacity: .7; font-weight: 500; }
+        .s34-tagsort:hover { border-color: #ff5f8f !important; }
+        .s34-pv-tags .s34-tagsort { margin: 0 0 4px; }
+    `;
+    { const st = document.createElement('style'); st.id = 's34-tag-sort'; st.textContent = TAG_SORT_CSS; (document.head || document.documentElement).appendChild(st); }
     // =====================================================================
     //  11. POPUP VIEWER (posts page)
     //  Clicking a thumbnail opens the post on top of the list: large media
@@ -24995,6 +25618,8 @@
         const blockedSet = new Set(readBlocklist().map(t => t.toLowerCase()));
         const following = CONFIG.followButtons ? getFollowing() : null;
         box.replaceChildren();
+        box.appendChild(makeTagSortButton(renderPopupTags)); // (3.26) A–Z or most posts first
+        laForPopup(box, popupState);                         // (3.26) View look-alikes
 
         TYPE_ORDER.concat(Object.keys(popupState.tags).filter(t => !TYPE_ORDER.includes(t)))
             .forEach(type => {
@@ -25005,7 +25630,7 @@
                 box.appendChild(h);
                 const wrap = document.createElement('div');
                 wrap.className = 's34-pv-chips';
-                list.forEach(({ tag, count }) => {
+                sortTagList(list).forEach(({ tag, count }) => {
                     const chip = makeChip(tag, type, blockedSet);
                     if (count) {
                         const c = document.createElement('span');
@@ -25019,7 +25644,10 @@
                 });
                 box.appendChild(wrap);
             });
-        addPopupTagSummary(box, popupState.tags); // (3.22) how well tagged
+        // (3.22) how well tagged · (3.25.3) with the post number and score (the thumbnail knows the score)
+        const thumbImg = popupState.thumb && popupState.thumb.querySelector('img');
+        const thumbScore = popupState.thumb && popupState.thumb.dataset.s34Score || (thumbImg && (thumbTags(thumbImg).match(/(?:^|\s)score:(-?\d+)/) || [])[1]) || null;
+        addPopupTagSummary(box, popupState.tags, popupState.postUrl, thumbScore);
         coverIfBlocked(blockedSet);
         try { stylePopupExtras(); } catch (e) {}
         if (!popupState.tagsFromPost) {
@@ -25683,6 +26311,9 @@
         setupThumbLongPress();  // phones: hold a thumbnail for its buttons (Beta 3.9.4)
         setupHoverInfo();
         learnTagTypes(document); // remember tag types from this page's tag list
+        setupTagSort();          // (3.26) post page: tags A–Z or most posts first
+        if (isPostView) setupPostLookAlikes(); // (3.26) "View look-alikes" on the post page
+        else scanPageLookAlikes();             // (3.26) ≈ marks on posts that look the same as another
         if (isPostView) {
             // Remember which server holds the media, for hover previews later
             const orig = getOriginalUrl();
@@ -25695,7 +26326,7 @@
     console.log('[steamy34] ' + CURRENT_VERSION + ' loaded (steamycorner - https://linktr.ee/steamycorner).' +
         (isPostView ? ` Press ${keyLabel(CONFIG.downloadKey)} to download.` : ''));
 
-    // steamy34 icon: the steaming cup from the family CI (Steamy_Design_Guide/Brand/icons/steamy34.svg - mark C3 since 3.20.1), embedded so no extra download is needed
+    // steamy34 icon: the steaming cup (mark C3 since 3.20.1), embedded so no extra download is needed
     function logoData() {
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><rect width="64" height="64" fill="#050407"/><g transform="translate(-0.9 0)"><g fill="none" stroke="#39f3ff" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30h28v8a12 12 0 0 1-12 12h-4a12 12 0 0 1-12-12z"/><path d="M44 33h3a5 5 0 0 1 0 10h-3"/><path d="M26 24c-2.6-2.6 2.6-4.6 0-7.2s2.6-4.4 0-6.8"/><path d="M35 24c-2.6-2.6 2.6-4.6 0-7.2s2.6-4.4 0-6.8"/></g></g><g transform="translate(0.9 0.27)"><g fill="none" stroke="#ff3df2" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30h28v8a12 12 0 0 1-12 12h-4a12 12 0 0 1-12-12z"/><path d="M44 33h3a5 5 0 0 1 0 10h-3"/><path d="M26 24c-2.6-2.6 2.6-4.6 0-7.2s2.6-4.4 0-6.8"/><path d="M35 24c-2.6-2.6 2.6-4.6 0-7.2s2.6-4.4 0-6.8"/></g></g><g fill="none" stroke="#ffffff" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30h28v8a12 12 0 0 1-12 12h-4a12 12 0 0 1-12-12z"/><path d="M44 33h3a5 5 0 0 1 0 10h-3"/><path d="M26 24c-2.6-2.6 2.6-4.6 0-7.2s2.6-4.4 0-6.8"/><path d="M35 24c-2.6-2.6 2.6-4.6 0-7.2s2.6-4.4 0-6.8"/></g></svg>';
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);

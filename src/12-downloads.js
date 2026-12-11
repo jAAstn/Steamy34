@@ -492,7 +492,7 @@
 
     // ---- Own download folder (Settings → Downloads → "Choose folder…") ----
     // The browser's folder picker (File System Access) lets steamy34 write
-    // straight into any folder you pick – e.g. Eagle's watch folder. Works in
+    // straight into any folder you pick. Works in
     // Chrome / Edge / Brave on computers (Brave: brave://flags/#file-system-access-api).
     // The folder itself is kept in this site's IndexedDB (the browser can't
     // store it anywhere else); its name in Tampermonkey (FOLDER_NAME_KEY).

@@ -563,6 +563,8 @@
                         a.count = 0;
                     } else {
                         a.count = ids.filter(id => id > a.seen).length;
+                        // (3.26) re-uploads of older posts don't count as new - checked afterwards, then the count goes down
+                        if (a.count) laFixCountLater('artist', tag, theirs.filter(p => p.id > a.seen), posts);
                     }
                     a.more = a.count > 0 && a.count === ids.length && got.full;
                     a.latest = Math.max(a.latest || 0, max);

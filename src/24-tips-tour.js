@@ -43,7 +43,7 @@
             [`${k('Blacklist')}`, 'See, sort and edit everything you blacklisted – click a tag to blur its posts instead of hiding them'],
             [`${k('Solve')}`, `${nu}A Cloudflare check came up (the pulsing notice at the bottom): Solve, tick the box – nothing new loads until it's done`],
             [`${k('⚙ Settings')}`, 'Every option, plus backup and what is stored on your device'],
-            [`${k('Choose folder…')}`, `${nu}Settings → Downloads: save straight into any folder, e.g. Eagle's watch folder (computer)`]
+            [`${k('Choose folder…')}`, `${nu}Settings → Downloads: save straight into any folder you pick (computer)`]
         ]];
 
         const MODES = {
@@ -214,6 +214,18 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.26', date: '2026-12-11', notify: true, items: [
+            'Look-alikes everywhere: a post that looks the same as another one you\'ve seen gets a ≈ mark on its thumbnail – click it for "View look-alikes": every upload of that picture, oldest first. The popup and the post page have the button too. A wrong match? ✕ says "not the same".',
+            'View panel → "Grey out look-alikes": re-uploads of older posts, and look-alikes of posts you downloaded or collected, are greyed out – never hidden, since a match can be wrong.',
+            'Following and saved searches: an old picture uploaded again doesn\'t count as new any more – it says REPOST instead of NEW.',
+            'Sort tags: a small switch above the tags (post page and popup) puts the tags of each kind with the most posts first, instead of A–Z.',
+            'Collections → "Import saved posts…": a list of saved posts from another app or site (a .json export, or one link or post number per line) becomes a new collection, with tags and thumbnails when the file has them. Only rule34.xxx posts – the others are skipped and counted.',
+            'Your favourites page has the Hide viewed / downloaded / collected switches too – before, a switch you\'d turned on elsewhere hid posts there with no way to turn it off.',
+            'Also from 3.25.3: the tag counter card shows the post number and the score on top.'
+        ] },
+        { v: 'Beta 3.25.3', date: '2026-12-07', notify: false, items: [
+            'The tag counter card on the post page (and in the popup) shows the post number and the score on top: click the number to copy it, ▲ votes up.'
+        ] },
         { v: 'Beta 3.25.2', date: '2026-12-06', notify: false, items: [
             'Settings → Help is tidier: the "steamy34 on other sites?" card is gone – steamy34 is made for rule34.xxx.'
         ] },
@@ -600,14 +612,14 @@
             'File names end with the post number, e.g. "[tracer] [overwatch] [someartist] #1234567.jpg" – so you can always find the post again. Switch it off under Settings → Downloads → "Add the post number to file names".'
         ] },
         { v: 'Beta 1.6', date: '2026-11-19', notify: true, items: [
-            'Own download folder: Settings → Downloads → "Choose folder…" – pick any folder (e.g. Eagle\'s watch folder) and downloads are written straight into it, with their names. Works in Chrome, Edge and Brave on computers (Brave: turn on brave://flags/#file-system-access-api first). The browser asks once per session whether steamy34 may write there.',
+            'Own download folder: Settings → Downloads → "Choose folder…" – pick any folder and downloads are written straight into it, with their names. Works in Chrome, Edge and Brave on computers (Brave: turn on brave://flags/#file-system-access-api first). The browser asks once per session whether steamy34 may write there.',
             'The download folder attempt of Beta 1.4 / 1.5 (via Tampermonkey\'s downloader) is gone – it lost the file names.'
         ] },
         { v: 'Beta 1.4', date: '2026-11-19', notify: true, items: [
             'Browse posts with WASD: Settings → Viewing posts → "Keys for previous / next post" – arrow keys, A / D, or both.'
         ] },
         { v: 'Beta 1.3', date: '2026-11-19', notify: true, items: [
-            'New file names: [character] [series] [artist] – e.g. "[judy alvarez, panam palmer] [cyberpunk 2077] [someartist].jpg". Readable, with spaces, and ready for Eagle.',
+            'New file names: [character] [series] [artist] – e.g. "[judy alvarez, panam palmer] [cyberpunk 2077] [someartist].jpg". Readable, with spaces, and easy to sort.',
             'Prefer the old names? Settings → Downloads → File names → Character_Series_Artist_Resolution.'
         ] },
         { v: 'Beta 1.2', date: '2026-11-18', items: [

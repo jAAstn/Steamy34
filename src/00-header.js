@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steamy34
 // @namespace    https://linktr.ee/steamycorner
-// @version      3.25.2-beta
+// @version      3.26-beta
 // @license      CC-BY-NC-SA-4.0
 // @author       steamycorner
 // @homepageURL  https://sleazyfork.org/en/scripts/606445-steamy34
@@ -83,7 +83,7 @@
  *    maximum resolution as [character] [series] [artist] #post.ext,
  *    e.g. [amelie lacroix] [overwatch] [someartist] #1234567.jpg (classic
  *    style in the settings). Costume versions and company names are left out.
- *  - Optional own download folder – any folder, e.g. Eagle's watch folder
+ *  - Optional own download folder – any folder you pick
  *    (Settings → Downloads → Choose folder…; Chrome / Edge / Brave).
  *  - Asks before downloading a post a second time (can be switched off).
  *

@@ -562,6 +562,14 @@
                 la.addEventListener('click', () => { const lw = openLookAlikes({ all: true }); if (lw) lw.onChange = () => { if (!current) renderList(); }; });
                 w.body.appendChild(la);
             }
+            // (3.26) saved posts from another app or site → a new collection
+            const imp = document.createElement('button');
+            imp.type = 'button';
+            imp.className = 's34-btn s34-coll-la s34-coll-import';
+            imp.textContent = '⇪ Import saved posts…';
+            imp.title = 'A list of saved posts from another app or site (a .json export, or a .txt with one link or post number per line) becomes a new collection. Only rule34.xxx posts – others are skipped';
+            imp.addEventListener('click', () => pickImportFile(id => { if (!current) renderList(); }));
+            w.body.appendChild(imp);
             if (!list.length) {
                 const hint = document.createElement('div');
                 hint.className = 's34-win-note';

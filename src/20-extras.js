@@ -479,10 +479,36 @@
         document.documentElement.classList.toggle('s34-hide-downloaded', HIDE_HERE && !!CONFIG.hideDownloaded);
         document.documentElement.classList.toggle('s34-hide-coll', HIDE_HERE && !!CONFIG.hideInCollections);
         document.documentElement.classList.toggle('s34-hide-dim', CONFIG.hideStyle === 'dim'); // (3.19)
+        document.documentElement.classList.toggle('s34-dim-la', HIDE_HERE && !!CONFIG.dimLookAlikes && !!CONFIG.lookAlikeMarks); // (3.26)
         setTimeout(() => markCollectionThumbs(), 0); // (after the whole script has started - the collections part comes later)
         window.dispatchEvent(new CustomEvent('s34-layout-changed')); // infinite scroll may need more
     }
     applyHideClasses();
+
+    // The Hide switches (the View panel, and (3.26, a Discord bug report) the
+    // favourites page, which has no View panel but still hid what they say)
+    function hideSwitchesHtml() {
+        return `<label class="s34-q-switch"><input type="checkbox" data-k="hideViewed"><span class="s34-q-track"></span>Hide viewed</label>
+            <label class="s34-q-switch"><input type="checkbox" data-k="hideDownloaded"><span class="s34-q-track"></span>Hide downloaded</label>
+            <label class="s34-q-switch" title="Hide posts that are in one of your collections (Watch later too)"><input type="checkbox" data-k="hideInCollections"><span class="s34-q-track"></span>Hide collected</label>
+            <label class="s34-q-switch" title="Grey out posts that look the same as an older post or one you already have – it can be wrong, so they're only greyed out, never hidden"><input type="checkbox" data-k="dimLookAlikes"><span class="s34-q-track"></span>Grey out look-alikes</label>`;
+    }
+    function wireHideSwitches(root) {
+        root.querySelectorAll('input[type="checkbox"][data-k]').forEach(cb => {
+            const k = cb.dataset.k;
+            cb.checked = !!CONFIG[k];
+            cb.addEventListener('change', () => {
+                saveSettingsNow({ [k]: cb.checked });
+                document.querySelectorAll(`input[type="checkbox"][data-k="${k}"]`).forEach(o => { if (o !== cb) o.checked = cb.checked; });
+                applyHideClasses();
+                if (k === 'dimLookAlikes' && cb.checked && typeof scanPageLookAlikes === 'function') scanPageLookAlikes();
+            });
+        });
+        const drop = k => { const el = root.querySelector(`[data-k="${k}"]`); if (el) el.closest('label').remove(); };
+        if (!CONFIG.trackViewed) drop('hideViewed');
+        if (!CONFIG.trackDownloads) drop('hideDownloaded');
+        if (!CONFIG.lookAlikeMarks) drop('dimLookAlikes');
+    }
 
     function setupQuickPanel() {
         if (isPostView || !document.querySelector('.image-list')) return;
@@ -497,25 +523,14 @@
         // Settings → Look and the welcome tour now: you set it once.)
         panel.innerHTML = `
             <div class="s34-q-head">View</div>
-            <label class="s34-q-switch"><input type="checkbox" data-k="hideViewed"><span class="s34-q-track"></span>Hide viewed</label>
-            <label class="s34-q-switch"><input type="checkbox" data-k="hideDownloaded"><span class="s34-q-track"></span>Hide downloaded</label>
-            <label class="s34-q-switch" title="Hide posts that are in one of your collections (Watch later too)"><input type="checkbox" data-k="hideInCollections"><span class="s34-q-track"></span>Hide collected</label>
+            ${hideSwitchesHtml()}
             <label class="s34-q-size" title="Thumbnail size">
                 <span>Size</span>
                 <input type="range" min="100" max="500" step="10">
             </label>
             <button type="button" class="s34-q-select" title="Pick posts, then download them all at once">⬇ Batch download</button>`;
 
-        panel.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-            const k = cb.dataset.k;
-            cb.checked = !!CONFIG[k];
-            cb.addEventListener('change', () => {
-                saveSettingsNow({ [k]: cb.checked });
-                applyHideClasses();
-            });
-        });
-        if (!CONFIG.trackViewed) panel.querySelector('[data-k="hideViewed"]').closest('label').remove();
-        if (!CONFIG.trackDownloads) panel.querySelector('[data-k="hideDownloaded"]').closest('label').remove();
+        wireHideSwitches(panel);
 
         const range = panel.querySelector('input[type="range"]');
         range.value = CONFIG[sizeKey];

@@ -436,5 +436,6 @@
         .s34-la-pair .s34-tile-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
         .s34-la-pair figcaption { margin-top: 4px; }
         .s34-coll-la { margin: 4px 0 10px; }
+        .s34-coll-import { margin-left: 8px; }
     `;
     { const st = document.createElement('style'); st.id = 's34-look-alikes'; st.textContent = LA_CSS; (document.head || document.documentElement).appendChild(st); }
