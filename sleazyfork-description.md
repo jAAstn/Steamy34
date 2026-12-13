@@ -6,7 +6,9 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 
 > **About the code.** steamy34 is designed by steamycorner, a designer (web design, corporate identity, 3D) rather than a programmer. The code is written with AI (Claude), and bug fixes are made the same way, so mistakes are possible. Each version is tested before release. Problems can be reported on Discord or in the Feedback tab.
 
-> **New in Beta 3.26: look-alikes while you browse.** A post that looks the same as another one gets a ≈ mark – click it for every upload of that picture, oldest first (also in the popup and on the post page). "Grey out look-alikes" in the View panel greys out re-uploads (never hides them – a match can be wrong), and in Following an old picture uploaded again says REPOST instead of counting as new. Plus: **sort tags** by how many posts use them, **import saved posts** from another app or site into a collection (a .json export or a list of links), and the Hide switches on your favourites page.
+> **New in Beta 3.27: search and shuffle your collections and favourites.** Type tags or a post number – in one collection, in all of them, or in your favourites. rule34 has no search for favourites, so steamy34 reads your list once (gently, page by page – a long list takes a few minutes the first time) and remembers it on your device. "🔀 Shuffle" shows them in random order, and the popup follows it – your own order stays as it is.
+
+> **Since Beta 3.26: look-alikes while you browse.** A post that looks the same as another one gets a ≈ mark – click it for every upload of that picture, oldest first (also in the popup and on the post page). "Grey out look-alikes" in the View panel greys out re-uploads (never hides them – a match can be wrong), and in Following an old picture uploaded again says REPOST instead of counting as new. Plus: **sort tags** by how many posts use them, **import saved posts** from another app or site into a collection (a .json export or a list of links), and the Hide switches on your favourites page.
 
 > **Since Beta 3.25: look-alikes.** The same picture saved more than once – also when it was uploaded again under another post number: a collection's ⋯ → "Find look-alikes" (or all collections at once) groups them with each one's tag count and score, ★ marks the best-tagged one, and "Keep ★, take the others out" tidies up (with Undo). Downloading a picture you already have under another number asks first. The thumbnails are compared on your computer – nothing is sent anywhere.
 >
@@ -77,7 +79,8 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 - Download and viewed buttons on the thumbnails: green = downloaded, blue = viewed. Hover the eye to mark a post as viewed – or as downloaded without downloading it. Every thumbnail item has its own switch
 - Hides viewed, downloaded or **collected** posts if you like – or greys them out in place; a post you open never jumps away
 - Collections: your own folders of posts – optionally on all your devices (their posts are favourited too, so they're on your phone). With one collection (or "the one used last") the button saves straight away. **Watch later** is ready-made; **"Out once downloaded"** takes posts out when you download them
-- Collection tools: pick a cover, sort the posts or drag them into your own order, add a note
+- Collection tools: search, shuffle, pick a cover, sort the posts or drag them into your own order, add a note
+- **Search and shuffle your favourites** – on your favourites page, by tags or post number
 - **Batch select** (Q): tick posts, then download them, put them into a collection or – on your favourites page – unfavourite them in one go. The ♥ / 👁 / ⬇ on a ticked thumbnail work for every ticked post
 - A Downloads window with every post you downloaded, newest first
 - Your stats: top artists, characters and series you've downloaded

@@ -552,6 +552,7 @@
             : 'Select posts to download them, put them into a collection or unfavourite several at once.'}</p><div class="s34-favcoll-list"></div>
             <div class="s34-favcoll-view">${hideSwitchesHtml()}</div>`;
         wireHideSwitches(bar.querySelector('.s34-favcoll-view'));
+        bar.querySelector('.s34-favcoll-top').after(buildFavFind()); // (3.27) search + shuffle
         bar.querySelector('.s34-favcoll-acts').addEventListener('click', e => {
             const b = e.target.closest('[data-fa]');
             if (!b) return;

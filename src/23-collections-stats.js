@@ -491,6 +491,10 @@
         let downloading = null; // { stop }
         let showBlocked = false;              // (Beta 3.9.1) "Show blacklisted (N)"
         const shownNow = new Set();           // single posts uncovered with "Show"
+        let allQuery = '', oneQuery = '';     // ((3.27) the search: in all collections / in the open one)
+        let favTags = null;
+        const tagsOf = p => p.tags || (favTags = favTags || favIndexTags())[p.id] || '';
+        const allCovered = { all: false, shown: new Set() };
         checkFavouritesElsewhere(15 * 60000); // posts un-favourited on another device leave their collections
 
         function renderList() {
@@ -501,6 +505,17 @@
             w.setSub(list.length ? `${list.length} collection${list.length === 1 ? '' : 's'} · ${where}` : 'Your own folders for posts – ' + where);
             w.body.replaceChildren();
             if (!collSyncAsked()) w.body.appendChild(buildCollSyncCard(renderList));
+            // (3.27) search the posts of all collections
+            if (list.some(c => c.posts.length)) {
+                w.body.appendChild(buildFindRow({ value: allQuery, placeholder: 'Search all collections: tags or a post number', onSearch: v => { allQuery = v; renderList(); } }));
+                if (postSearch(allQuery)) {
+                    const res = collectionResults(w, allQuery, allCovered, tagsOf);
+                    w.setSub(`${res.n} post${res.n === 1 ? '' : 's'} found in your collections`);
+                    if (res.noTags) w.body.appendChild(noTagsNote(res.noTags));
+                    w.body.appendChild(res.box);
+                    return;
+                }
+            }
             const grid = document.createElement('div');
             grid.className = 's34-coll-grid';
             list.forEach(c => {
@@ -529,7 +544,7 @@
                     note.textContent = c.note;
                     card.appendChild(note);
                 }
-                card.addEventListener('click', () => renderOne(c.id));
+                card.addEventListener('click', () => { oneQuery = ''; renderOne(c.id); });
                 grid.appendChild(card);
             });
             // New collection card
@@ -585,6 +600,7 @@
             w.setTitle(c.name);
             w.setSub(`${c.posts.length} post${c.posts.length === 1 ? '' : 's'} · collection`);
             w.body.replaceChildren();
+            let dlLabel = '⬇ Download all';
             const bar = document.createElement('div');
             bar.className = 's34-win-tools';
             bar.classList.add('s34-coll-bar');
@@ -592,6 +608,7 @@
                 <button type="button" data-a="back" class="s34-coll-back" title="All collections">←</button>
                 <select class="s34-coll-sort" title="Order of the posts">
                     <option value="mine">${thumbButtonsHidden() ? 'My order (hold a post, then drag)' : 'My order (drag to arrange)'}</option>
+                    <option value="shuffle">Shuffled</option>
                     <option value="new">Newest added first</option>
                     <option value="old">Oldest added first</option>
                     <option value="idhi">Post number, high → low</option>
@@ -646,7 +663,8 @@
                 } else if (act === 'dl') {
                     if (downloading) { downloading.stop = true; return; }
                     primeDownloadFolder();
-                    const posts = getCollections().find(x => x.id === id).posts.slice();
+                    const find = postSearch(oneQuery); // ((3.27) searching: only what you see)
+                    const posts = getCollections().find(x => x.id === id).posts.filter(p => !find || find(tagsOf(p), p.id));
                     if (!posts.length) return;
                     downloading = { stop: false };
                     const status = w.body.querySelector('.s34-win-status');
@@ -675,7 +693,7 @@
                     const sum = panel.finish(stopped);
                     downloading = null;
                     if (!w.overlay.isConnected) return;
-                    a.textContent = '⬇ Download all';
+                    a.textContent = dlLabel;
                     status.textContent = sum;
                 }
             });
@@ -696,13 +714,32 @@
             const sort = c.sort || 'mine';
             const sortSel = bar.querySelector('.s34-coll-sort');
             sortSel.value = sort;
-            sortSel.addEventListener('change', () => {
+            const setSort = v => {
+                if (v === 'shuffle') newShuffle(id);
                 const all = getCollections();
-                all.find(x => x.id === id).sort = sortSel.value;
+                all.find(x => x.id === id).sort = v;
                 saveCollections(all);
                 renderOne(id);
+            };
+            sortSel.addEventListener('change', () => setSort(sortSel.value));
+            // (3.27) search + shuffle: only what you see - the saved order stays
+            const test = postSearch(oneQuery);
+            let shown = c.posts.filter(p => !test || test(tagsOf(p), p.id));
+            const canDrag = sort === 'mine' && !test && shown.length > 1;
+            const findRow = buildFindRow({
+                value: oneQuery, placeholder: 'Search this collection: tags or a post number', shuffled: sort === 'shuffle',
+                onSearch: v => { oneQuery = v; renderOne(id); },
+                onShuffle: () => setSort('shuffle')
             });
-            const shown = c.posts.slice();
+            findRow.hidden = c.posts.length < 2 && !test;
+            if (test) {
+                w.setSub(`${shown.length} of ${c.posts.length} posts match`);
+                dlLabel = `⬇ Download these ${shown.length}`;
+                const dlBtn = bar.querySelector('[data-a="dl"]');
+                if (!downloading) dlBtn.textContent = dlLabel;
+                dlBtn.disabled = !shown.length;
+            }
+            if (sort === 'shuffle') shown = shuffledPosts(shown, id);
             if (sort === 'new') shown.sort((a, b) => (b.time || 0) - (a.time || 0));
             else if (sort === 'old') shown.sort((a, b) => (a.time || 0) - (b.time || 0));
             else if (sort === 'idhi') shown.sort((a, b) => b.id - a.id);
@@ -734,13 +771,13 @@
             status.className = 's34-win-status';
             status.hidden = true;
             const tiles = document.createElement('div');
-            tiles.className = 's34-tiles' + (sort === 'mine' && shown.length > 1 ? ' s34-tiles-drag' : '');
+            tiles.className = 's34-tiles' + (canDrag ? ' s34-tiles-drag' : '');
             if (!c.posts.length) {
                 const e = document.createElement('div');
                 e.className = 's34-win-empty';
                 e.textContent = 'Empty – save posts here with the Collection button.';
                 tiles.appendChild(e);
-            }
+            } else if (!shown.length) tiles.appendChild(findNothing(oneQuery));
             // A post opens in the popup viewer on top, ← / → go through this
             // collection (Beta 3.6 - before, the post page in a new tab; Ctrl /
             // middle click still does that). The popup gets a small stand-in
@@ -783,7 +820,7 @@
                 renderOne(id);
             };
             // (Beta 3.10.1) phones: hold a post for a moment, then drag it with the finger
-            if (sort === 'mine' && shown.length > 1) {
+            if (canDrag) {
                 let hold = null, drag = null, start = null;
                 const tileList = () => Array.from(tiles.querySelectorAll('.s34-tile'));
                 const clearMarks = () => tiles.querySelectorAll('.s34-drop-before, .s34-drop-after').forEach(x => x.classList.remove('s34-drop-before', 's34-drop-after'));
@@ -840,7 +877,7 @@
                 const tile = document.createElement('div');
                 tile.className = 's34-tile' + (String(c.cover) === String(p.id) ? ' s34-tile-iscover' : '');
                 // (Beta 3.10) drag to arrange (in "My order")
-                if (sort === 'mine' && shown.length > 1) {
+                if (canDrag) {
                     tile.draggable = true;
                     tile.addEventListener('dragstart', e => { dragFrom = n; tile.classList.add('s34-dragging'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(p.id)); } catch (err) {} });
                     tile.addEventListener('dragend', () => { tile.classList.remove('s34-dragging'); tiles.querySelectorAll('.s34-drop-before, .s34-drop-after').forEach(x => x.classList.remove('s34-drop-before', 's34-drop-after')); });
@@ -913,7 +950,10 @@
                 if (hit.length && !showBlocked && !shownNow.has(p.id)) coverBlockedTile(tile, link, hit, () => { shownNow.add(p.id); uncoverTile(tile); });
                 tiles.appendChild(tile);
             });
-            w.body.append(bar, note, status, tiles);
+            w.body.append(bar, findRow, note, status);
+            const noTags = test ? c.posts.filter(p => !tagsOf(p)).length : 0;
+            if (noTags) w.body.appendChild(noTagsNote(noTags));
+            w.body.appendChild(tiles);
         }
 
         w.onClose = () => { if (downloading) downloading.stop = true; };

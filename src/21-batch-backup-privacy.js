@@ -849,6 +849,7 @@
         ['steamy34_collections', 'Collections', 'Your own folders of saved posts', []],
         ['steamy34_viewed', 'Viewed posts', 'Post numbers you opened (for the eye mark)', {}],
         ['steamy34_favs', 'Favourite marks', 'Posts you added to favourites (the ♥ stays filled)', {}],
+        ['steamy34_favindex', 'Your favourites list', 'Post numbers, tags and thumbnail addresses of your favourites, so you can search and shuffle them – read again from rule34 when needed, never in a backup', {}],
         ['steamy34_votes', 'Votes', 'Posts you voted for (the ▲ stays green)', {}],
         ['steamy34_notes', 'Private notes', 'Your own notes on posts (the ✎ boxes on the picture) – only kept here and in your backup', {}],
         ['steamy34_bl_full', 'Full blacklist', 'Your whole blacklist – also the tags that don\'t fit into rule34\'s own list (its cookie holds about 4,000 characters)', []],
@@ -948,7 +949,7 @@
                 }, 0);
                 total += size;
                 const count = ['steamy34_sbmenu_open', 'steamy34_video', 'steamy34_settings', 'steamy34_lastsearch'].includes(key)
-                    ? null : key === 'steamy34_api' ? null : key === 'steamy34_bl_account' ? (v && Array.isArray(v.tags) ? v.tags.length : 0) : storedCount(v);
+                    ? null : key === 'steamy34_api' ? null : key === 'steamy34_favindex' ? (v && Array.isArray(v.posts) ? v.posts.length : 0) : key === 'steamy34_bl_account' ? (v && Array.isArray(v.tags) ? v.tags.length : 0) : storedCount(v);
 
                 const row = document.createElement('div');
                 row.className = 's34-privacy-row' + (size ? '' : ' s34-privacy-empty');

@@ -214,6 +214,12 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.27', date: '2026-12-12', notify: true, items: [
+            'Search your collections: type tags or a post number – in one collection, or in all of them at once on the Collections page. "-tag" leaves out, * and "a ~ b" work too.',
+            'Search your favourites: rule34 has no search for them, so steamy34 reads your favourites list once (gently, page by page – a long list takes a few minutes the first time), remembers it on this device, and later only reads what\'s new. You find it on your favourites page.',
+            'Shuffle: "🔀 Shuffle" shows a collection or all your favourites in random order, and the popup goes through them in that order. Your own order in a collection stays as it is – pick "My order" to go back.',
+            'While you search in a collection, the download button takes only the posts you found.'
+        ] },
         { v: 'Beta 3.26', date: '2026-12-11', notify: true, items: [
             'Look-alikes everywhere: a post that looks the same as another one you\'ve seen gets a ≈ mark on its thumbnail – click it for "View look-alikes": every upload of that picture, oldest first. The popup and the post page have the button too. A wrong match? ✕ says "not the same".',
             'View panel → "Grey out look-alikes": re-uploads of older posts, and look-alikes of posts you downloaded or collected, are greyed out – never hidden, since a match can be wrong.',
@@ -1071,7 +1077,8 @@
                 text: 'Collect posts in folders of your own' + (phone ? ' – 📁 in the popup or by holding a thumbnail.' : ` – ${k(keyLabel(CONFIG.collectKey))} in the popup or 📁 on a thumbnail.`),
                 cards: [
                     ['★', 'Cover', 'Pick the post that shows on the collection\'s card.'],
-                    ['⇅', 'Your order', phone ? 'Sort by date or post number – or hold a post and drag it.' : 'Sort by date or post number – or drag posts into your own order.'],
+                    ['⇅', 'Your order', phone ? 'Sort by date or post number, shuffle – or hold a post and drag it.' : 'Sort by date or post number, shuffle – or drag posts into your own order.'],
+                    ['🔎', 'Search', 'Find a post by its tags or number – in one collection, in all of them, and in your favourites (on your favourites page).'],
                     ['✎', 'A note', 'Write down what a collection is for.'],
                     [CLOCK_SVG, 'Watch later', 'A ready-made list for posts you want to see again.'],
                     ['🔄', 'On all devices', 'Optional: collections live in your rule34 favourites, so your phone has them too.'],

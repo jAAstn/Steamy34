@@ -57,6 +57,7 @@
         const f = getFavs();
         delete f[id];
         GM_setValue(FAVS_KEY, f);
+        favIndexDrop(id); // ((3.27) the searchable list)
     }
 
     // Beta 3.7: ♥ again = remove it (the site's own "Remove", from its
