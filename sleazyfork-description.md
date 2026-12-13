@@ -81,7 +81,7 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 - Collections: your own folders of posts – optionally on all your devices (their posts are favourited too, so they're on your phone). With one collection (or "the one used last") the button saves straight away. **Watch later** is ready-made; **"Out once downloaded"** takes posts out when you download them
 - Collection tools: search, shuffle, pick a cover, sort the posts or drag them into your own order, add a note
 - **Search and shuffle your favourites** – on your favourites page, by tags or post number
-- **Batch select** (Q): tick posts, then download them, put them into a collection or – on your favourites page – unfavourite them in one go. The ♥ / 👁 / ⬇ on a ticked thumbnail work for every ticked post
+- **Batch select** (Q): tick posts, then download them, put them into a collection or – on your favourites page – unfavourite them in one go. Also on other people's favourites pages (since 3.27.3). The ♥ / 👁 / ⬇ on a ticked thumbnail work for every ticked post
 - A Downloads window with every post you downloaded, newest first
 - Your stats: top artists, characters and series you've downloaded
 

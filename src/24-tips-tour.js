@@ -214,6 +214,10 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.27.3', date: '2026-12-13', notify: false, items: [
+            'Batch select works on other people\'s favourites pages too: "Select…" above the posts (or the Q key), then download them, put them into a collection or add them to your own favourites. The Hide switches are there as well.',
+            'Q also works on your own favourites page now.'
+        ] },
         { v: 'Beta 3.27.2', date: '2026-12-13', notify: false, items: [
             'Your favourites page: Search shows what it finds right on the page too, no window. Results follow your typing, "🔀 Shuffle" mixes just what you found, and you can sort by post number. "↩ Back to the list" brings your page back.'
         ] },
@@ -939,7 +943,7 @@
             ]],
             ['Anywhere', '#a77bff', [
                 [k(L(CONFIG.followingKey)), 'The Following window – your artists\' newest posts', [CONFIG.followingKey], 'Follow­ing'],
-                [k(L(CONFIG.selectKey)), 'Posts page: batch select on / off – pick posts, download them all', [CONFIG.selectKey], 'Select'],
+                [k(L(CONFIG.selectKey)), 'Posts page and favourites pages: batch select on / off – pick posts, download them all', [CONFIG.selectKey], 'Select'],
                 ...(ownKeys.includes('KeyX') ? [] : [[k('X'), 'Censored mode – blurs every picture and video (safe screenshots)', ['KeyX'], 'Censor']]),
                 [k('Esc'), 'Close any steamy34 window', ['Escape'], 'Close'],
                 [`${k('Ctrl')} + click`, 'A thumbnail: the post page in a new tab instead of the popup', ['ControlLeft'], 'New tab']

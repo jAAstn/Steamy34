@@ -496,6 +496,29 @@
         return params.get('page') === 'favorites' && params.get('s') === 'view' && !!(favMix || document.querySelector('.image-list a[onclick*="s=delete"], .image-list .s34-site-remove'));
     }
 
+    // (3.27.3, a Discord wish) Someone else's favourites list (no "Remove" links)
+    function onOthersFavourites() {
+        return params.get('page') === 'favorites' && params.get('s') === 'view' && !onOwnFavourites() && !!document.querySelector('.image-list span.thumb');
+    }
+
+    // Batch select there too: a small bar with Select… and the Hide switches
+    // (they work on this page as well). Nothing here touches what's remembered
+    // as your favourites - only a ♥ you click does.
+    function setupOthersFavourites() {
+        if (!onOthersFavourites() || document.querySelector('.s34-favcoll-bar')) return;
+        const bar = document.createElement('div');
+        bar.className = 's34-favcoll-bar s34-favcoll-others';
+        bar.innerHTML = `<div class="s34-favcoll-top"><h2>Favourites</h2>
+            <div class="s34-favcoll-acts">
+                <button type="button" data-fa="select" class="s34-favcoll-primary" title="Tick posts, then download them, put them into a collection or add them to your own favourites (${keyLabel(CONFIG.selectKey)})">☐ Select…</button>
+            </div></div>
+            <p>Select posts to download them, put them into a collection${CONFIG.favButtons ? ' or add them to your own favourites' : ''} – several at once.</p>
+            <div class="s34-favcoll-view">${hideSwitchesHtml()}</div>`;
+        wireHideSwitches(bar.querySelector('.s34-favcoll-view'));
+        bar.querySelector('[data-fa="select"]').addEventListener('click', () => setSelectMode(!selectMode));
+        document.querySelector('.image-list').before(bar);
+    }
+
     // (Beta 3.8) Every favourite - this page, and the other pages of the list
     // read gently when there are more. Resolves ids (null = cancelled / failed).
     async function allFavouriteIds() {
@@ -656,6 +679,7 @@
     // Runs once the page is ready
     function setupCollectionsSync() {
         setupFavsAndCollections();
+        setupOthersFavourites();
         if (!CONFIG.collectionsSync) return;
         setTimeout(() => {
             if (document.hidden) return;

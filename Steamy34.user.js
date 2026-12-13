@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steamy34
 // @namespace    https://linktr.ee/steamycorner
-// @version      3.27.2-beta
+// @version      3.27.3-beta
 // @license      CC-BY-NC-SA-4.0
 // @author       steamycorner
 // @homepageURL  https://sleazyfork.org/en/scripts/606445-steamy34
@@ -376,7 +376,7 @@
             ['padding', 'Gap to the window edges', { min: 0, max: 100, unit: 'px', adv: true }]
         ] },
         { id: 'following', title: 'Following', icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 0 0-12 0c0 6.5-3 8.5-3 8.5h18s-3-2-3-8.5"/><path d="M13.7 20.5a2 2 0 0 1-3.4 0"/></svg>', rows: [
-            ['selectKey', 'Batch select key', { hotkey: true, hint: 'On the posts page: "⬇ Batch download" (pick posts) on and off' }],
+            ['selectKey', 'Batch select key', { hotkey: true, hint: 'On the posts page and on favourites pages: picking posts ("⬇ Batch download", "Select…") on and off' }],
             ['savedSearchOpen', 'A saved search opens…', { options: { ask: 'Ask each time', page: 'Here, as the posts page', window: 'In the Following window' }, hint: 'When you click a saved search in the sidebar. Ctrl + click always opens the posts page in a new tab' }],
             ['followingKey', 'Following window key', { hotkey: true, hint: 'Opens and closes the Following window – your artists\' newest posts in a grid' }],
             ['followOrder', 'Order of your artists', { options: { new: 'New posts first', own: 'Your own order' }, hint: 'In the sidebar and the Following window. Drag an artist in the sidebar\'s Following list to sort them – that switches to your own order' }],
@@ -15446,12 +15446,13 @@
     const selected = new Set();
 
     // (Beta 3.13) Q (changeable): batch select on / off, on the posts page
+    // ((3.27.3) and on favourites pages, yours and other people's)
     document.addEventListener('keydown', e => {
         if (e.code !== CONFIG.selectKey || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
         const t = e.target;
         if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
         if (popupState || document.querySelector('.s34-overlay, .s34-cmenu, .s34-menu-overlay, .s34-fw-overlay')) return;
-        if (!document.querySelector('.s34-q-select')) return; // (only where the button is)
+        if (!document.querySelector('.s34-q-select, .s34-favcoll-bar [data-fa="select"]')) return; // (only where the button is)
         e.preventDefault();
         setSelectMode(!selectMode);
     }, true);
@@ -15534,10 +15535,15 @@
     }
 
     // ♥ for the selection: favourites the ones that aren't yet (Undo takes them
-    // out again). All of them already favourites: ♥ twice unfavourites them.
-    async function groupFavourite(list, btn) {
+    // out again). All of them already favourites: ♥ twice unfavourites them
+    // (opts.addOnly, the bar on someone else's favourites: it never takes any out).
+    async function groupFavourite(list, btn, opts = {}) {
         const ids = list.map(t => thumbPostId(t));
         const add = ids.filter(id => id && !isFav(id));
+        if (!add.length && opts.addOnly) {
+            showToast(ids.length === 1 ? 'Already in your favourites ♥' : `All ${ids.length} are in your favourites already ♥`);
+            return;
+        }
         if (!add.length) {
             if (!btn.classList.contains('s34-armed')) {
                 btn.classList.add('s34-armed');
@@ -15615,6 +15621,9 @@
                     }
                     const list = allThumbs().filter(t => selected.has(t));
                     if (list.length) batchUnfavourite(list);
+                } else if (a === 'fav') {
+                    const list = allThumbs().filter(t => selected.has(t));
+                    if (list.length) groupFavourite(list, act, { addOnly: true });
                 } else if (a === 'all') {
                     allThumbs().filter(t => t.offsetParent !== null && !t.classList.contains('s34-was-downloaded'))
                         .forEach(t => toggleSelected(t, true));
@@ -15635,15 +15644,17 @@
         }
         const n = selected.size;
         const favPage = onOwnFavourites();
+        const othersFavs = !favPage && onOthersFavourites(); // (3.27.3)
         bar.innerHTML = batchRunning
             ? `<span class="s34-batch-status"></span>
                <button type="button" data-act="stop">Stop</button>`
             : `<span class="s34-batch-status"><b>${n}</b> selected</span>
-               ${favPage ? '<button type="button" data-act="every" title="Select every loaded post">Select all</button>' : ''}
+               ${favPage || othersFavs ? '<button type="button" data-act="every" title="Select every loaded post">Select all</button>' : ''}
                <button type="button" data-act="all" title="Select every loaded post you haven't downloaded yet">Select all new</button>
                <button type="button" data-act="none">Clear</button>
                <button type="button" data-act="collect" ${n ? '' : 'disabled'} title="Save the selected posts in a collection" class="s34-batch-icon">${FOLDER_SVG} Add to collection</button>
                ${favPage ? `<button type="button" data-act="unfav" ${n ? '' : 'disabled'} title="Take the selected posts out of your favourites">♥ Unfavourite</button>` : ''}
+               ${othersFavs && CONFIG.favButtons ? `<button type="button" data-act="fav" ${n ? '' : 'disabled'} title="Add the selected posts to your own favourites">♥ Favourite</button>` : ''}
                <button type="button" data-act="go" class="s34-batch-go" ${n ? '' : 'disabled'}>⬇ Download ${n || ''}</button>
                <button type="button" data-act="done" title="Leave select mode">✕</button>`;
         if (batchRunning) bar.querySelector('.s34-batch-status').textContent = batchStatus;
@@ -17496,6 +17507,29 @@
         return params.get('page') === 'favorites' && params.get('s') === 'view' && !!(favMix || document.querySelector('.image-list a[onclick*="s=delete"], .image-list .s34-site-remove'));
     }
 
+    // (3.27.3, a Discord wish) Someone else's favourites list (no "Remove" links)
+    function onOthersFavourites() {
+        return params.get('page') === 'favorites' && params.get('s') === 'view' && !onOwnFavourites() && !!document.querySelector('.image-list span.thumb');
+    }
+
+    // Batch select there too: a small bar with Select… and the Hide switches
+    // (they work on this page as well). Nothing here touches what's remembered
+    // as your favourites - only a ♥ you click does.
+    function setupOthersFavourites() {
+        if (!onOthersFavourites() || document.querySelector('.s34-favcoll-bar')) return;
+        const bar = document.createElement('div');
+        bar.className = 's34-favcoll-bar s34-favcoll-others';
+        bar.innerHTML = `<div class="s34-favcoll-top"><h2>Favourites</h2>
+            <div class="s34-favcoll-acts">
+                <button type="button" data-fa="select" class="s34-favcoll-primary" title="Tick posts, then download them, put them into a collection or add them to your own favourites (${keyLabel(CONFIG.selectKey)})">☐ Select…</button>
+            </div></div>
+            <p>Select posts to download them, put them into a collection${CONFIG.favButtons ? ' or add them to your own favourites' : ''} – several at once.</p>
+            <div class="s34-favcoll-view">${hideSwitchesHtml()}</div>`;
+        wireHideSwitches(bar.querySelector('.s34-favcoll-view'));
+        bar.querySelector('[data-fa="select"]').addEventListener('click', () => setSelectMode(!selectMode));
+        document.querySelector('.image-list').before(bar);
+    }
+
     // (Beta 3.8) Every favourite - this page, and the other pages of the list
     // read gently when there are more. Resolves ids (null = cancelled / failed).
     async function allFavouriteIds() {
@@ -17656,6 +17690,7 @@
     // Runs once the page is ready
     function setupCollectionsSync() {
         setupFavsAndCollections();
+        setupOthersFavourites();
         if (!CONFIG.collectionsSync) return;
         setTimeout(() => {
             if (document.hidden) return;
@@ -20887,6 +20922,10 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.27.3', date: '2026-12-13', notify: false, items: [
+            'Batch select works on other people\'s favourites pages too: "Select…" above the posts (or the Q key), then download them, put them into a collection or add them to your own favourites. The Hide switches are there as well.',
+            'Q also works on your own favourites page now.'
+        ] },
         { v: 'Beta 3.27.2', date: '2026-12-13', notify: false, items: [
             'Your favourites page: Search shows what it finds right on the page too, no window. Results follow your typing, "🔀 Shuffle" mixes just what you found, and you can sort by post number. "↩ Back to the list" brings your page back.'
         ] },
@@ -21612,7 +21651,7 @@
             ]],
             ['Anywhere', '#a77bff', [
                 [k(L(CONFIG.followingKey)), 'The Following window – your artists\' newest posts', [CONFIG.followingKey], 'Follow­ing'],
-                [k(L(CONFIG.selectKey)), 'Posts page: batch select on / off – pick posts, download them all', [CONFIG.selectKey], 'Select'],
+                [k(L(CONFIG.selectKey)), 'Posts page and favourites pages: batch select on / off – pick posts, download them all', [CONFIG.selectKey], 'Select'],
                 ...(ownKeys.includes('KeyX') ? [] : [[k('X'), 'Censored mode – blurs every picture and video (safe screenshots)', ['KeyX'], 'Censor']]),
                 [k('Esc'), 'Close any steamy34 window', ['Escape'], 'Close'],
                 [`${k('Ctrl')} + click`, 'A thumbnail: the post page in a new tab instead of the popup', ['ControlLeft'], 'New tab']

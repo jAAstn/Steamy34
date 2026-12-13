@@ -107,7 +107,7 @@ Questions, bugs or ideas: join the **steamy34 channels (#feedback, #new-ideas) o
 - Collections (your own folders of posts) – with one collection (or "the one used last") the collection button saves straight away, no list. **Watch later** is ready-made, and **"Out once downloaded"** takes posts out of a collection when you download them. Collections – **optionally on all your devices**: their posts are favourited too, so they're on your phone, and your favourites page becomes "Favourites & Collections". Un-favourite a post anywhere and it leaves its collections
 - Collection tools: search, shuffle, pick a cover, sort the posts or drag them into your own order, add a note
 - **Private notes** (new in 3.18): click a spot of the picture and type – in the popup (More → ✎ Note) and on post pages. A numbered pin on the picture, hover to read, N hides them. Posts with your notes get a small ✎ mark on their thumbnail. Only you see them: kept in steamy34 and your backup, nothing goes to rule34
-- **Batch select** (Q, or the button in the sidebar): tick posts, then download them, put them into a collection or – on your favourites page – unfavourite them in one go. The ♥ / 👁 / ⬇ on a ticked thumbnail work for every ticked post (new in 3.19)
+- **Batch select** (Q, or the button in the sidebar): tick posts, then download them, put them into a collection or – on your favourites page – unfavourite them in one go. Works on other people's favourites pages too (new in 3.27.3): download, collect or add them to your own favourites. The ♥ / 👁 / ⬇ on a ticked thumbnail work for every ticked post (new in 3.19)
 - A Downloads window with every post you downloaded, newest first
 - Stats: your top artists, characters and series
 
@@ -175,7 +175,7 @@ Questions, bugs or ideas: join the **steamy34 channels (#feedback, #new-ideas) o
 | L | Follow (or unfollow) the post's artist |
 | X | Censored mode: blur every picture, video and comment (anywhere, not just the popup) |
 | G | Open / close the Following window (anywhere; ← / → switch artists there) |
-| Q | Batch select on / off (on the posts page) |
+| Q | Batch select on / off (on the posts page and favourites pages) |
 | Space or K · J / . | Videos: play / pause · 5 seconds back / on |
 | Ctrl + scroll | Zoom a picture where the mouse is; long comic strips: wider / narrower (Ctrl + 0 goes back) |
 

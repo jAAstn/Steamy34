@@ -6,12 +6,13 @@
     const selected = new Set();
 
     // (Beta 3.13) Q (changeable): batch select on / off, on the posts page
+    // ((3.27.3) and on favourites pages, yours and other people's)
     document.addEventListener('keydown', e => {
         if (e.code !== CONFIG.selectKey || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
         const t = e.target;
         if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
         if (popupState || document.querySelector('.s34-overlay, .s34-cmenu, .s34-menu-overlay, .s34-fw-overlay')) return;
-        if (!document.querySelector('.s34-q-select')) return; // (only where the button is)
+        if (!document.querySelector('.s34-q-select, .s34-favcoll-bar [data-fa="select"]')) return; // (only where the button is)
         e.preventDefault();
         setSelectMode(!selectMode);
     }, true);
@@ -94,10 +95,15 @@
     }
 
     // ♥ for the selection: favourites the ones that aren't yet (Undo takes them
-    // out again). All of them already favourites: ♥ twice unfavourites them.
-    async function groupFavourite(list, btn) {
+    // out again). All of them already favourites: ♥ twice unfavourites them
+    // (opts.addOnly, the bar on someone else's favourites: it never takes any out).
+    async function groupFavourite(list, btn, opts = {}) {
         const ids = list.map(t => thumbPostId(t));
         const add = ids.filter(id => id && !isFav(id));
+        if (!add.length && opts.addOnly) {
+            showToast(ids.length === 1 ? 'Already in your favourites ♥' : `All ${ids.length} are in your favourites already ♥`);
+            return;
+        }
         if (!add.length) {
             if (!btn.classList.contains('s34-armed')) {
                 btn.classList.add('s34-armed');
@@ -175,6 +181,9 @@
                     }
                     const list = allThumbs().filter(t => selected.has(t));
                     if (list.length) batchUnfavourite(list);
+                } else if (a === 'fav') {
+                    const list = allThumbs().filter(t => selected.has(t));
+                    if (list.length) groupFavourite(list, act, { addOnly: true });
                 } else if (a === 'all') {
                     allThumbs().filter(t => t.offsetParent !== null && !t.classList.contains('s34-was-downloaded'))
                         .forEach(t => toggleSelected(t, true));
@@ -195,15 +204,17 @@
         }
         const n = selected.size;
         const favPage = onOwnFavourites();
+        const othersFavs = !favPage && onOthersFavourites(); // (3.27.3)
         bar.innerHTML = batchRunning
             ? `<span class="s34-batch-status"></span>
                <button type="button" data-act="stop">Stop</button>`
             : `<span class="s34-batch-status"><b>${n}</b> selected</span>
-               ${favPage ? '<button type="button" data-act="every" title="Select every loaded post">Select all</button>' : ''}
+               ${favPage || othersFavs ? '<button type="button" data-act="every" title="Select every loaded post">Select all</button>' : ''}
                <button type="button" data-act="all" title="Select every loaded post you haven't downloaded yet">Select all new</button>
                <button type="button" data-act="none">Clear</button>
                <button type="button" data-act="collect" ${n ? '' : 'disabled'} title="Save the selected posts in a collection" class="s34-batch-icon">${FOLDER_SVG} Add to collection</button>
                ${favPage ? `<button type="button" data-act="unfav" ${n ? '' : 'disabled'} title="Take the selected posts out of your favourites">♥ Unfavourite</button>` : ''}
+               ${othersFavs && CONFIG.favButtons ? `<button type="button" data-act="fav" ${n ? '' : 'disabled'} title="Add the selected posts to your own favourites">♥ Favourite</button>` : ''}
                <button type="button" data-act="go" class="s34-batch-go" ${n ? '' : 'disabled'}>⬇ Download ${n || ''}</button>
                <button type="button" data-act="done" title="Leave select mode">✕</button>`;
         if (batchRunning) bar.querySelector('.s34-batch-status').textContent = batchStatus;
