@@ -226,13 +226,14 @@
     // the first one stays, the others fold into "+N versions". Only rule34's
     // API says which posts belong together, so this needs the API key.
     async function groupVariants(thumbs) {
-        if (!CONFIG.groupVariants || isPostView || !hasApiKey() || !thumbs.length) return;
+        if (!CONFIG.groupVariants || isPostView || !hasApiKey() || !thumbs.length || favMix) return; // (shuffled favourites stay in their mix)
         const ids = thumbs.map(t => parseInt(thumbPostId(t), 10)).filter(Boolean);
         if (ids.length < 2) return;
         const tags = (params.get('tags') || '').replace(/\+/g, ' ').trim();
         const q = (tags === 'all' ? '' : tags) + ' id:>=' + Math.min(...ids) + ' id:<=' + Math.max(...ids);
         let posts = [];
         try { posts = await apiPosts(q.trim(), 100); } catch (e) { return; }
+        if (favMix) return; // (shuffled meanwhile)
         if (CONFIG.verAll) setTimeout(() => addFilteredVersions(posts).catch(() => {}), 0);
         const parentOf = {};
         posts.forEach(p => { parentOf[p.id] = p.parent || 0; });

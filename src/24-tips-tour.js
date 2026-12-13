@@ -214,6 +214,12 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.27.2', date: '2026-12-13', notify: false, items: [
+            'Your favourites page: Search shows what it finds right on the page too, no window. Results follow your typing, "🔀 Shuffle" mixes just what you found, and you can sort by post number. "↩ Back to the list" brings your page back.'
+        ] },
+        { v: 'Beta 3.27.1', date: '2026-12-13', notify: false, items: [
+            'Your favourites page: "🔀 Shuffle" now mixes the page itself instead of opening a window – all your favourites, also the ones on the other pages. Scroll on for more, ← / → in the popup follow the mix, and "↩ Back to the list" brings the normal order back.'
+        ] },
         { v: 'Beta 3.27', date: '2026-12-12', notify: true, items: [
             'Search your collections: type tags or a post number – in one collection, or in all of them at once on the Collections page. "-tag" leaves out, * and "a ~ b" work too.',
             'Search your favourites: rule34 has no search for them, so steamy34 reads your favourites list once (gently, page by page – a long list takes a few minutes the first time), remembers it on this device, and later only reads what\'s new. You find it on your favourites page.',

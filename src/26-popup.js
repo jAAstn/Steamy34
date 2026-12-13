@@ -73,8 +73,8 @@
     const PAGE_LIST = {
         thumbs: () => Array.from(document.querySelectorAll('.image-list span.thumb'))
             .filter(t => t.isConnected && !t.classList.contains('s34-bl-hidden') && t.offsetParent !== null),
-        state: () => (infiniteState ? infiniteState() : null),
-        more: () => window.dispatchEvent(new CustomEvent('s34-load-more'))
+        state: () => (favMix ? favMix.state() : infiniteState ? infiniteState() : null), // ((3.27.1) favMix: your favourites shuffled)
+        more: () => { if (favMix) favMix.more(); else window.dispatchEvent(new CustomEvent('s34-load-more')); }
     };
     const popupList = () => (popupState && popupState.list) || PAGE_LIST;
     function visibleThumbs() { return popupList().thumbs(); }

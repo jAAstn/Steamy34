@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steamy34
 // @namespace    https://linktr.ee/steamycorner
-// @version      3.27-beta
+// @version      3.27.2-beta
 // @license      CC-BY-NC-SA-4.0
 // @author       steamycorner
 // @homepageURL  https://sleazyfork.org/en/scripts/606445-steamy34
@@ -3407,11 +3407,12 @@
         .s34-favcoll-find { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
         .s34-favcoll-find button { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
         .s34-favcoll-find button:hover { border-color: #ff5f8f; }
-        .s34-favw-overlay .s34-win-icon svg { fill: none; }
-        .s34-favw-top { display: flex; flex-direction: column; gap: 8px; }
-        .s34-favw-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
-        .s34-favw-status span { opacity: .7; }
-        .s34-win .s34-favw-act { border: none !important; background: transparent !important; color: inherit !important; font: 600 12px system-ui, sans-serif; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+        /* (3.27.1) your favourites shuffled on their page */
+        .s34-favcoll-find [hidden], .s34-favmix-status[hidden], .s34-favmix-more[hidden] { display: none !important; }
+        .s34-favmix-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 13px; }
+        .s34-favmix-status button { border: none; background: transparent; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+        .s34-favmix-status select { margin-left: auto; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14) !important; background: rgba(0,0,0,.25) !important; color: inherit !important; font: inherit; }
+        html.s34-favmix-on :is(#paginator, .s34-page-divider) { display: none !important; }
         .s34-shuffle { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14) !important; background: rgba(255,255,255,.05) !important; color: inherit !important; font: 600 13px system-ui, sans-serif; cursor: pointer; }
         .s34-shuffle:hover { border-color: #ff5f8f !important; }
         .s34-shuffle.s34-shuffle-sb { display: flex; width: 100%; justify-content: center; margin: 8px 0 0; box-sizing: border-box; }
@@ -11753,13 +11754,14 @@
     // the first one stays, the others fold into "+N versions". Only rule34's
     // API says which posts belong together, so this needs the API key.
     async function groupVariants(thumbs) {
-        if (!CONFIG.groupVariants || isPostView || !hasApiKey() || !thumbs.length) return;
+        if (!CONFIG.groupVariants || isPostView || !hasApiKey() || !thumbs.length || favMix) return; // (shuffled favourites stay in their mix)
         const ids = thumbs.map(t => parseInt(thumbPostId(t), 10)).filter(Boolean);
         if (ids.length < 2) return;
         const tags = (params.get('tags') || '').replace(/\+/g, ' ').trim();
         const q = (tags === 'all' ? '' : tags) + ' id:>=' + Math.min(...ids) + ' id:<=' + Math.max(...ids);
         let posts = [];
         try { posts = await apiPosts(q.trim(), 100); } catch (e) { return; }
+        if (favMix) return; // (shuffled meanwhile)
         if (CONFIG.verAll) setTimeout(() => addFilteredVersions(posts).catch(() => {}), 0);
         const parentOf = {};
         posts.forEach(p => { parentOf[p.id] = p.parent || 0; });
@@ -12407,6 +12409,9 @@
     // loaded (Beta 3.5.1): 'more' | 'loading' | 'done', null = no infinite
     // scroll on this page. Ask with the 's34-load-more' event.
     let infiniteState = null;
+    // (3.27.1) Your favourites shuffled on their page (23h-shuffle-search): the
+    // page's own posts are put aside and load nothing until you go back
+    let favMix = null;
 
     function setupInfiniteScroll() {
         const list = document.querySelector('.image-list');
@@ -12505,7 +12510,7 @@
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
         async function loadNext() {
-            if (loading || done) return;
+            if (loading || done || favMix) return;
             if (maxPid !== null && nextPid > maxPid) { finish('passed the last page (pid ' + maxPid + ')'); return; }
             loading = true;
             status.onclick = null;
@@ -12525,7 +12530,8 @@
                 learnTagTypes(doc); // its sidebar lists the types of that page's tags
                 // (Beta 3.9.2) the same post twice (random sort, or posts moving
                 // between pages while you scroll) is only shown once
-                const onPage = new Set(Array.from(document.querySelectorAll('.image-list span.thumb')).map(t => thumbPostId(t)));
+                // (list.parentNode: a page arriving while your favourites are shuffled joins the posts put aside)
+                const onPage = new Set(Array.from((list.parentNode || document).querySelectorAll('.image-list span.thumb')).map(t => thumbPostId(t)));
                 const newThumbs = Array.from(doc.querySelectorAll('.image-list span.thumb'))
                     .filter(t => !onPage.has(thumbPostId(t)))
                     .map(t => document.adoptNode(t));
@@ -17487,7 +17493,7 @@
 
     // Your own favourites list (the site shows "Remove" only there)
     function onOwnFavourites() {
-        return params.get('page') === 'favorites' && params.get('s') === 'view' && !!document.querySelector('.image-list a[onclick*="s=delete"], .image-list .s34-site-remove');
+        return params.get('page') === 'favorites' && params.get('s') === 'view' && !!(favMix || document.querySelector('.image-list a[onclick*="s=delete"], .image-list .s34-site-remove'));
     }
 
     // (Beta 3.8) Every favourite - this page, and the other pages of the list
@@ -20320,7 +20326,6 @@
         try { v = GM_getValue(FAVINDEX_KEY, null); } catch (e) {}
         return v && Array.isArray(v.posts) && (!uid || String(v.uid) === String(uid)) ? v : null;
     }
-    const favIndexPost = a => ({ id: a[0], tags: a[1], thumb: a[2], video: !!a[3] });
     // Un-favourited here: out of the remembered list too
     function favIndexDrop(id) {
         const v = getFavIndex();
@@ -20411,126 +20416,260 @@
         return { posts, full };
     }
 
-    // ---- The window: your favourites, searchable and shuffled ----
-    function openFavouritesWindow({ query = '', shuffle = false } = {}) {
-        if (document.querySelector('.s34-favw-overlay')) return;
-        const uid = (onOwnFavourites() && params.get('id')) || myUserId();
-        if (!uid) { showToast('Log in to rule34.xxx to see your favourites.'); return; }
-        const w = openWindow({ cls: 's34-favw-overlay', icon: HEART_SVG, title: 'Your favourites', width: 820 });
-        const covered = { all: false, shown: new Set() };
-        let order = shuffle ? 'shuffle' : 'list';
-        let posts = ((getFavIndex(uid) || {}).posts || []).map(favIndexPost);
-        let run = null; // { stop } while the list is being read
-        let note = '', shownIds = null;
-        if (shuffle) newShuffle('favs');
+    const favReadError = e => (e.cloudflare || e.paused ? 'rule34 wants a quick check first (see the note in the corner) – then try again.'
+        : 'Couldn\'t read the whole list (' + (e.message || e) + ').');
 
-        const top = document.createElement('div');
-        top.className = 's34-favw-top';
-        const status = document.createElement('div');
-        status.className = 's34-favw-status';
-        const results = document.createElement('div');
-        w.body.append(top, status, results);
+    // ---- Shuffle + search right on your favourites page (3.27.1 / 3.27.2) ----
+    // The posts come from all your favourites, a part at a time: in the list's
+    // order, by post number - or dealt like cards, each part drawn from the ones
+    // not shown yet. The page's own posts are put aside and come back with
+    // "Back to the list". Nothing changes on rule34.
+    const FAVMIX_PART = 50;
+    function favMixThumb([id, tags, thumb, video]) {
+        const t = document.createElement('span');
+        t.className = 'thumb s34-on-favpage';
+        t.id = 's' + id;
+        const a = document.createElement('a');
+        a.id = 'p' + id;
+        a.href = 'index.php?page=post&s=view&id=' + id;
+        const img = document.createElement('img');
+        img.className = video ? 'preview webm-thumb' : 'preview';
+        if (thumb) img.src = thumb;
+        img.alt = img.title = tags;
+        a.appendChild(img);
+        t.appendChild(a);
+        return t;
+    }
+    function startFavMix(ui, query, order) {
+        const first = document.querySelector('.image-list');
+        const uid = params.get('id') || myUserId();
+        if (!first || !uid) return;
 
-        function renderTop() {
-            const field = top.querySelector('.s34-find-in');
-            const had = field && document.activeElement === field;
-            if (field) query = field.value; // (typed a moment ago)
-            const bar = document.createElement('div');
-            bar.className = 's34-win-tools';
-            bar.innerHTML = `<select class="s34-coll-sort" title="Order of the posts">
-                    <option value="list">As in your favourites</option>
-                    <option value="shuffle">Shuffled</option>
-                    <option value="idhi">Post number, high → low</option>
-                    <option value="idlo">Post number, low → high</option>
-                </select><span class="s34-grow"></span>`;
-            const sel = bar.querySelector('select');
-            sel.value = order;
-            sel.addEventListener('change', () => { order = sel.value; if (order === 'shuffle') newShuffle('favs'); renderTop(); renderPosts(true); });
-            const blSet = blockedTagSet();
-            blacklistToggle(bar, posts.filter(p => p.tags && blockedTagsOf(p.tags, blSet).length).length, covered.all, v => { covered.all = v; renderTop(); renderPosts(true); });
-            const row = buildFindRow({
-                value: query, placeholder: 'Search your favourites: tags or a post number', shuffled: order === 'shuffle',
-                onSearch: v => { query = v; renderPosts(true); },
-                onShuffle: () => { order = 'shuffle'; newShuffle('favs'); renderTop(); renderPosts(true); w.body.scrollTop = 0; }
-            });
-            top.replaceChildren(row, bar);
-            if (had) row.querySelector('input').focus();
-        }
+        // what's known already: the remembered list - or, the very first time, this page
+        const index = getFavIndex(uid);
+        const firstRead = !(index && index.posts.length);
+        let full = !firstRead && !!index.full;
+        let known = !firstRead ? index.posts : allThumbs().map(t => {
+            const img = t.querySelector('img'), id = thumbPostId(t);
+            return id && img ? [String(id), thumbTags(img).trim(), img.getAttribute('src') || img.dataset.s34Src || '', isVideoThumb(img) ? 1 : 0] : null;
+        }).filter(Boolean);
+        if (!known.length) { showToast('No favourites here yet.'); return; }
 
-        function renderPosts(force) {
+        // the page's own posts (and what infinite scrolling added) step aside
+        const scrollWas = window.scrollY;
+        const marker = document.createComment('steamy34');
+        const stash = document.createElement('div');
+        const end = first.parentNode.querySelector(':scope > .s34-scroll-status');
+        const aside = [];
+        for (let n = first; n; n = n.nextSibling) { aside.push(n); if (!end || n === end) break; }
+        first.before(marker);
+        stash.append(...aside);
+        const grid = document.createElement('div');
+        grid.className = first.className;
+        if (first.getAttribute('style')) grid.setAttribute('style', first.getAttribute('style'));
+        grid.style.height = ''; // (a tidied-away page has a fixed one)
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 's34-win-more s34-favmix-more';
+        marker.after(grid, more);
+
+        let shown = new Set(), dealt = []; // (what's on the page, and in which order)
+        let match = [], run = null, note = '';
+        const left = () => match.filter(a => !shown.has(a[0]));
+        const mix = favMix = {
+            state: () => (left().length ? 'more' : run ? 'loading' : 'done'),
+            more: add, stop: () => { if (run) run.stop = true; }, read, leave,
+            get order() { return order; },
+            show: (q, o) => {
+                query = q; order = o;
+                // (♥ taken away meanwhile: not shown again)
+                const now = !run && getFavIndex(uid);
+                if (now && now.posts.length) { known = now.posts; full = !!now.full; }
+                deal();
+                if (!run && !full) read(); else status();
+            }
+        };
+
+        // The posts your search finds, in the order you picked
+        function find() {
             const test = postSearch(query);
-            let list = test ? posts.filter(p => test(p.tags, p.id)) : posts.slice();
-            if (order === 'shuffle') list = shuffledPosts(list, 'favs');
-            else if (order === 'idhi') list.sort((a, b) => b.id - a.id);
-            else if (order === 'idlo') list.sort((a, b) => a.id - b.id);
-            w.setSub(test ? `${list.length} of ${posts.length} favourites match` : `${posts.length} favourite${posts.length === 1 ? '' : 's'}`);
-            const ids = list.map(p => p.id).join();
-            if (!force && ids === shownIds) return; // (nothing new: what's under your mouse stays put)
-            shownIds = ids;
-            if (list.length) results.replaceChildren(buildPostTiles(w, list, { caption: p => collectionNamesOf(p.id).join(', '), covered }));
-            else if (test && posts.length) results.replaceChildren(findNothing(query));
-            else results.replaceChildren();
+            match = test ? known.filter(a => test(a[1], a[0])) : known.slice();
+            if (order === 'idhi') match.sort((a, b) => b[0] - a[0]);
+            else if (order === 'idlo') match.sort((a, b) => a[0] - b[0]);
         }
-
-        function renderStatus() {
-            const text = document.createElement('span');
-            text.textContent = run ? `Reading your favourites… ${posts.length} so far. You can search already.` : note;
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 's34-favw-act';
+        function add() {
+            const pool = left();
+            let part = [];
+            if (order !== 'shuffle') part = pool.splice(0, FAVMIX_PART);
+            else while (pool.length && part.length < FAVMIX_PART) {
+                const i = Math.floor(Math.random() * pool.length);
+                part.push(pool[i]);
+                pool[i] = pool[pool.length - 1];
+                pool.pop();
+            }
+            part.forEach(a => { shown.add(a[0]); dealt.push(a[0]); });
+            const thumbs = part.map(favMixThumb);
+            hideBlocklisted(thumbs); // before they're shown
+            grid.append(...thumbs);
+            if (thumbs.length) enhanceThumbs(thumbs);
+            moreButton(pool.length);
+        }
+        function moreButton(n) { more.hidden = !n; more.textContent = `Show more (${n} left)`; }
+        // Near the end of what's shown: the next part (also when hidden posts leave it short)
+        function fill() {
+            if (favMix !== mix) return;
+            const n = left().length;
+            moreButton(n);
+            if (!n || !CONFIG.infiniteScroll || more.getBoundingClientRect().top > window.innerHeight + CONFIG.infiniteScrollMargin) { status(); return; }
+            add();
+            requestAnimationFrame(fill);
+        }
+        function deal() {
+            shown = new Set();
+            dealt = [];
+            grid.replaceChildren();
+            find();
+            add();
+            fill();
+        }
+        // The list grew or changed: what's on the page stays put, unless posts
+        // belong in between - and you aren't in the middle of looking at them
+        const free = () => window.scrollY < 200 && !popupState && !selectMode;
+        function grown() {
+            find();
+            if (order !== 'shuffle' && free() && dealt.some((id, i) => !match[i] || match[i][0] !== id)) deal();
+            else fill();
+        }
+        function status() {
+            const searching = !!postSearch(query), n = match.length;
+            let text = searching ? (n ? `${n} of ${known.length} favourites match.` : `Nothing matches "${query.trim()}"${run && !full ? ' so far' : ''}.`)
+                : `${known.length} favourites${order === 'shuffle' ? ' in random order' : ''}.`;
+            // (found, but not to be seen: say why)
+            if (n && !left().length && !allThumbs().some(t => t.offsetParent !== null)) text += ' They\'re all hidden – by your blacklist or a Hide switch.';
+            if (run && !full) text += ` Reading your favourites… ${known.length} so far.`;
+            ui.status.querySelector('span').textContent = text + (note ? ' ' + note : '');
+            const b = ui.status.querySelector('button');
             b.textContent = run ? 'Stop' : '↻ Read the list again';
             b.title = run ? 'The rest follows next time' : 'All pages once more – e.g. after removing favourites on another device';
-            b.addEventListener('click', () => { if (run) run.stop = true; else read(true); });
-            status.replaceChildren(text, b);
+            ui.status.querySelector('select').value = order;
         }
-
         async function read(whole) {
             if (run) return;
             const job = run = { stop: false };
-            const first = !posts.length;
-            const had = posts.length;
-            renderStatus();
+            const had = known.length;
+            note = '';
+            if (whole) full = false;
+            status();
+            let through = false;
             try {
                 const res = await readFavourites(uid, {
-                    whole, stopped: () => job.stop || !w.overlay.isConnected,
-                    onPosts: l => {
-                        if (!w.overlay.isConnected) return;
-                        // (reading everything again: the list you had stays until the new one is through)
-                        if (whole && l.length < had) return;
-                        posts = l.map(favIndexPost);
-                        renderPosts(); renderStatus();
-                    }
+                    whole, stopped: () => job.stop || favMix !== mix,
+                    // (reading everything again: the list you had stays until the new one is through)
+                    onPosts: l => { if (favMix === mix && l.length && !(whole && l.length < had)) { known = l; grown(); } }
                 });
-                if (whole && res.full) posts = res.posts.map(favIndexPost);
-                note = res.full ? (posts.length ? 'Read from rule34, searched on this device.' : 'No favourites yet – ♥ a post and it shows up here.')
-                    : 'Not all pages are read yet – the rest follows next time you open this.';
-            } catch (e) {
-                note = e.cloudflare || e.paused ? 'rule34 wants a quick check first (see the note in the corner) – then read again.'
-                    : 'Couldn\'t read the whole list (' + (e.message || e) + ').';
-            }
+                through = full = res.full;
+                if (full && res.posts.length) known = res.posts;
+                if (!full) note = 'Not all pages are read yet – the rest follows next time.';
+            } catch (e) { note = favReadError(e); }
             run = null;
-            if (!w.overlay.isConnected) return;
-            // the first read is through: mix all of them, not page by page (unless you're in the middle of it)
-            if (first && order === 'shuffle' && w.body.scrollTop < 40 && !w.overlay.classList.contains('s34-under-popup')) newShuffle('favs');
-            renderTop(); renderPosts(); renderStatus();
+            if (favMix !== mix) return;
+            // the very first read is through: mix all of them - unless you're in the middle of it
+            if (firstRead && !whole && through && order === 'shuffle' && known.length > FAVMIX_PART && free()) {
+                deal();
+                showToast(`All ${known.length} favourites are read – mixed anew.`);
+            } else grown();
+            status();
         }
-
-        w.onClose = () => { if (run) run.stop = true; };
-        renderTop(); renderPosts(true);
-        read(false);
+        function leave() {
+            favMix = null;
+            if (run) run.stop = true;
+            seen.disconnect();
+            window.removeEventListener('s34-layout-changed', onLayout);
+            grid.remove();
+            more.remove();
+            marker.replaceWith(...stash.childNodes);
+            document.documentElement.classList.remove('s34-favmix-on');
+            ui.mixed(false);
+            // what you did in the mix shows on the page's own posts too
+            const favs = getFavs();
+            allThumbs().forEach(t => {
+                if (!t.classList.contains('s34-on-favpage')) return;
+                const on = !!favs[thumbPostId(t)];
+                styleFavButton(t.querySelector('.s34-fav-btn'), on, false);
+                t.classList.toggle('s34-unfaved', !on);
+            });
+            showDownloadedState();
+            showCollectionChips();
+            markCollectionThumbs();
+            window.scrollTo(0, scrollWas);
+        }
+        const onLayout = () => requestAnimationFrame(fill);
+        const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) fill(); }, { rootMargin: `0px 0px ${CONFIG.infiniteScrollMargin}px 0px` });
+        more.addEventListener('click', () => { add(); status(); });
+        window.addEventListener('s34-layout-changed', onLayout);
+        document.documentElement.classList.add('s34-favmix-on');
+        ui.mixed(true);
+        deal();
+        seen.observe(more);
+        read();
     }
 
     // The search field and Shuffle on your favourites page
     function buildFavFind() {
-        const form = document.createElement('form');
-        form.className = 's34-favcoll-find';
-        form.innerHTML = `<input type="search" class="s34-dlw-filter" placeholder="Search your favourites: tags or a post number" aria-label="Search your favourites" autocomplete="off" spellcheck="false">
-            <button type="submit">Search</button><button type="button" data-find="shuffle" title="All your favourites in random order">🔀 Shuffle</button>`;
+        const box = document.createElement('div');
+        box.innerHTML = `<form class="s34-favcoll-find"><input type="search" class="s34-dlw-filter" placeholder="Search your favourites: tags or a post number" aria-label="Search your favourites" autocomplete="off" spellcheck="false">
+            <button type="submit">Search</button><button type="button" data-find="shuffle"></button><button type="button" data-find="back" title="Your favourites page as it was" hidden>↩ Back to the list</button></form>
+            <div class="s34-favmix-status" hidden><span role="status"></span><button type="button"></button><select class="s34-coll-sort" title="Order of the posts" aria-label="Order of the posts">
+                <option value="list">As in your favourites</option>
+                <option value="shuffle">Shuffled</option>
+                <option value="idhi">Post number, high → low</option>
+                <option value="idlo">Post number, low → high</option></select></div>`;
+        const form = box.querySelector('form');
         const input = form.querySelector('input');
+        const shuffle = form.querySelector('[data-find="shuffle"]');
+        const ui = {
+            status: box.querySelector('.s34-favmix-status'),
+            mixed: on => { form.querySelector('[data-find="back"]').hidden = ui.status.hidden = !on; if (!on) input.value = ''; label(); }
+        };
+        function label() {
+            const on = !!favMix && favMix.order === 'shuffle';
+            shuffle.textContent = on ? '🔀 Shuffle again' : '🔀 Shuffle';
+            shuffle.title = on ? 'A new mix' : 'All your favourites – or the ones your search finds – in random order, right here on the page';
+        }
+        label();
+        // (ticked posts: the selection belongs to what's on the page)
+        const free = () => {
+            if (batchRunning) { showToast('One moment – the selected posts aren\'t done yet.'); return false; }
+            if (selectMode) setSelectMode(false);
+            return true;
+        };
+        let timer = null, last = '';
+        function show(order) {
+            clearTimeout(timer);
+            if (!free()) return;
+            last = input.value;
+            if (favMix) favMix.show(input.value, order); else startFavMix(ui, input.value, order);
+            label();
+        }
+        // An emptied field in the normal order = the page as it was
+        function search() {
+            const order = favMix ? favMix.order : 'list';
+            if (input.value.trim() || (favMix && order !== 'list')) show(order);
+            else if (favMix && free()) { last = ''; favMix.leave(); }
+        }
         input.addEventListener('keydown', e => e.stopPropagation());
-        form.addEventListener('submit', e => { e.preventDefault(); if (input.value.trim()) openFavouritesWindow({ query: input.value }); else input.focus(); });
-        form.querySelector('[data-find="shuffle"]').addEventListener('click', () => openFavouritesWindow({ shuffle: true }));
-        return form;
+        form.addEventListener('submit', e => { e.preventDefault(); if (input.value.trim() || favMix) search(); else input.focus(); });
+        // (once the results are on the page, they follow your typing)
+        input.addEventListener('input', e => {
+            clearTimeout(timer);
+            if (!favMix || e.isComposing) return;
+            timer = setTimeout(() => { if (favMix && input.value !== last) search(); }, 300);
+        });
+        shuffle.addEventListener('click', () => show('shuffle'));
+        ui.status.querySelector('select').addEventListener('change', e => show(e.target.value));
+        ui.status.querySelector('button').addEventListener('click', e => { if (favMix) { if (e.target.textContent === 'Stop') favMix.stop(); else favMix.read(true); } });
+        form.querySelector('[data-find="back"]').addEventListener('click', () => { clearTimeout(timer); if (favMix && free()) favMix.leave(); });
+        return box;
     }
     // ---- Quick tips: the most important keys & clicks at a glance ----
     // Shown once after installing (or updating to a version with new tips);
@@ -20748,6 +20887,12 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.27.2', date: '2026-12-13', notify: false, items: [
+            'Your favourites page: Search shows what it finds right on the page too, no window. Results follow your typing, "🔀 Shuffle" mixes just what you found, and you can sort by post number. "↩ Back to the list" brings your page back.'
+        ] },
+        { v: 'Beta 3.27.1', date: '2026-12-13', notify: false, items: [
+            'Your favourites page: "🔀 Shuffle" now mixes the page itself instead of opening a window – all your favourites, also the ones on the other pages. Scroll on for more, ← / → in the popup follow the mix, and "↩ Back to the list" brings the normal order back.'
+        ] },
         { v: 'Beta 3.27', date: '2026-12-12', notify: true, items: [
             'Search your collections: type tags or a post number – in one collection, or in all of them at once on the Collections page. "-tag" leaves out, * and "a ~ b" work too.',
             'Search your favourites: rule34 has no search for them, so steamy34 reads your favourites list once (gently, page by page – a long list takes a few minutes the first time), remembers it on this device, and later only reads what\'s new. You find it on your favourites page.',
@@ -25917,8 +26062,8 @@
     const PAGE_LIST = {
         thumbs: () => Array.from(document.querySelectorAll('.image-list span.thumb'))
             .filter(t => t.isConnected && !t.classList.contains('s34-bl-hidden') && t.offsetParent !== null),
-        state: () => (infiniteState ? infiniteState() : null),
-        more: () => window.dispatchEvent(new CustomEvent('s34-load-more'))
+        state: () => (favMix ? favMix.state() : infiniteState ? infiniteState() : null), // ((3.27.1) favMix: your favourites shuffled)
+        more: () => { if (favMix) favMix.more(); else window.dispatchEvent(new CustomEvent('s34-load-more')); }
     };
     const popupList = () => (popupState && popupState.list) || PAGE_LIST;
     function visibleThumbs() { return popupList().thumbs(); }

@@ -493,7 +493,7 @@
 
     // Your own favourites list (the site shows "Remove" only there)
     function onOwnFavourites() {
-        return params.get('page') === 'favorites' && params.get('s') === 'view' && !!document.querySelector('.image-list a[onclick*="s=delete"], .image-list .s34-site-remove');
+        return params.get('page') === 'favorites' && params.get('s') === 'view' && !!(favMix || document.querySelector('.image-list a[onclick*="s=delete"], .image-list .s34-site-remove'));
     }
 
     // (Beta 3.8) Every favourite - this page, and the other pages of the list

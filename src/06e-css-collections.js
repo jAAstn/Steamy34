@@ -277,11 +277,12 @@
         .s34-favcoll-find { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
         .s34-favcoll-find button { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
         .s34-favcoll-find button:hover { border-color: #ff5f8f; }
-        .s34-favw-overlay .s34-win-icon svg { fill: none; }
-        .s34-favw-top { display: flex; flex-direction: column; gap: 8px; }
-        .s34-favw-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
-        .s34-favw-status span { opacity: .7; }
-        .s34-win .s34-favw-act { border: none !important; background: transparent !important; color: inherit !important; font: 600 12px system-ui, sans-serif; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+        /* (3.27.1) your favourites shuffled on their page */
+        .s34-favcoll-find [hidden], .s34-favmix-status[hidden], .s34-favmix-more[hidden] { display: none !important; }
+        .s34-favmix-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 13px; }
+        .s34-favmix-status button { border: none; background: transparent; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+        .s34-favmix-status select { margin-left: auto; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14) !important; background: rgba(0,0,0,.25) !important; color: inherit !important; font: inherit; }
+        html.s34-favmix-on :is(#paginator, .s34-page-divider) { display: none !important; }
         .s34-shuffle { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14) !important; background: rgba(255,255,255,.05) !important; color: inherit !important; font: 600 13px system-ui, sans-serif; cursor: pointer; }
         .s34-shuffle:hover { border-color: #ff5f8f !important; }
         .s34-shuffle.s34-shuffle-sb { display: flex; width: 100%; justify-content: center; margin: 8px 0 0; box-sizing: border-box; }

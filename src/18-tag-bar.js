@@ -510,6 +510,9 @@
     // loaded (Beta 3.5.1): 'more' | 'loading' | 'done', null = no infinite
     // scroll on this page. Ask with the 's34-load-more' event.
     let infiniteState = null;
+    // (3.27.1) Your favourites shuffled on their page (23h-shuffle-search): the
+    // page's own posts are put aside and load nothing until you go back
+    let favMix = null;
 
     function setupInfiniteScroll() {
         const list = document.querySelector('.image-list');
@@ -608,7 +611,7 @@
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
         async function loadNext() {
-            if (loading || done) return;
+            if (loading || done || favMix) return;
             if (maxPid !== null && nextPid > maxPid) { finish('passed the last page (pid ' + maxPid + ')'); return; }
             loading = true;
             status.onclick = null;
@@ -628,7 +631,8 @@
                 learnTagTypes(doc); // its sidebar lists the types of that page's tags
                 // (Beta 3.9.2) the same post twice (random sort, or posts moving
                 // between pages while you scroll) is only shown once
-                const onPage = new Set(Array.from(document.querySelectorAll('.image-list span.thumb')).map(t => thumbPostId(t)));
+                // (list.parentNode: a page arriving while your favourites are shuffled joins the posts put aside)
+                const onPage = new Set(Array.from((list.parentNode || document).querySelectorAll('.image-list span.thumb')).map(t => thumbPostId(t)));
                 const newThumbs = Array.from(doc.querySelectorAll('.image-list span.thumb'))
                     .filter(t => !onPage.has(thumbPostId(t)))
                     .map(t => document.adoptNode(t));
