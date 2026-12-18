@@ -6,7 +6,9 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 
 > **About the code.** steamy34 is designed by steamycorner, a designer (web design, corporate identity, 3D) rather than a programmer. The code is written with AI (Claude), and bug fixes are made the same way, so mistakes are possible. Each version is tested before release. Problems can be reported on Discord or in the Feedback tab.
 
-> **New in Beta 3.27: search and shuffle your collections and favourites.** Type tags or a post number – in one collection, in all of them, or in your favourites. rule34 has no search for favourites, so steamy34 reads your list once (gently, page by page – a long list takes a few minutes the first time) and remembers it on your device. "🔀 Shuffle" shows them in random order – on your favourites page, search and shuffle both work right on the page (3.27.2) – and the popup follows it. Your own order stays as it is.
+> **New in Beta 3.28: a TikTok-style feed on phones, video lengths, and look-alikes for videos.** "▶ Feed" on a posts page shows one post per screen – swipe up for the next; videos play on their own, double tap = ♥. Videos show their length on the ▶ VID label. Look-alikes now find re-uploaded videos too (steamy34 compares a few frames from their start), and "View look-alikes" shows each upload's tags, score, rating and size. Variants (the same drawing with another outfit) no longer count as the same picture. The Following window has two tabs: who you follow, and your saved searches.
+
+> **Since Beta 3.27: search and shuffle your collections and favourites.** Type tags or a post number – in one collection, in all of them, or in your favourites. rule34 has no search for favourites, so steamy34 reads your list once (gently, page by page – a long list takes a few minutes the first time) and remembers it on your device. "🔀 Shuffle" shows them in random order – on your favourites page, search and shuffle both work right on the page (3.27.2) – and the popup follows it. Your own order stays as it is.
 
 > **Since Beta 3.26: look-alikes while you browse.** A post that looks the same as another one gets a ≈ mark – click it for every upload of that picture, oldest first (also in the popup and on the post page). "Grey out look-alikes" in the View panel greys out re-uploads (never hides them – a match can be wrong), and in Following an old picture uploaded again says REPOST instead of counting as new. Plus: **sort tags** by how many posts use them, **import saved posts** from another app or site into a collection (a .json export or a list of links), and the Hide switches on your favourites page.
 
@@ -94,6 +96,7 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 - If the server doesn't answer, you get a message with a Retry button instead of a hanging download – and a clear message with what to do when Tampermonkey blocks downloads
 
 **On your phone (Android)**
+- **▶ Feed:** one post per screen, swipe up for the next, videos play on their own, double tap = ♥ favourite
 - Phone layout: in the popup the picture is on top, with info, tags and comments below
 - Swipe left / right to browse, swipe down or press Back to close
 - One ☰ Menu with steamy34's tools (switches, Collections, Stats, Blacklist, Downloads, Settings, tips) and all of rule34's pages

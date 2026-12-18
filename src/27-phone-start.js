@@ -238,7 +238,7 @@
         learnTagTypes(document); // remember tag types from this page's tag list
         setupTagSort();          // (3.26) post page: tags A–Z or most posts first
         if (isPostView) setupPostLookAlikes(); // (3.26) "View look-alikes" on the post page
-        else scanPageLookAlikes();             // (3.26) ≈ marks on posts that look the same as another
+        else { scanPageLookAlikes(); scanVideoThumbs(); } // (3.26) ≈ marks on posts that look the same as another · (3.28) video length
         if (isPostView) {
             // Remember which server holds the media, for hover previews later
             const orig = getOriginalUrl();

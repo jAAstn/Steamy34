@@ -367,5 +367,6 @@
         markCollectionThumbs(thumbs); // (Beta 3.13) for "Hide posts in collections\"
         groupVariants(thumbs).catch(() => {});
         scanPageLookAlikes(thumbs);   // (3.26) ≈ look-alikes
+        scanVideoThumbs(thumbs);      // (3.28) video length + video frames for look-alikes
     }
 

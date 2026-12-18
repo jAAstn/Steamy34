@@ -122,6 +122,7 @@
                     <button type="button" class="s34-fw-btn" data-fw="manage" title="Follow by name, unfollow, check now">Manage</button>
                     <button type="button" class="s34-fw-btn s34-fw-x" data-fw="close" aria-label="Close" title="Close (Esc)">✕</button>
                 </div>
+                <div class="s34-fw-tabs" role="tablist" aria-label="Followed or saved searches" hidden></div>
                 <div class="s34-fw-circles" role="tablist" aria-label="What you follow"></div>
                 <div class="s34-fw-scroll">
                     <div class="s34-fw-head"></div>
@@ -135,7 +136,7 @@
         const own = CONFIG.followOrder === 'own'; // ((3.19) your order: new posts don't move them)
         const rank = i => (i.kind === 'all' ? 0 : i.kind === 'artist' ? (i.count && !own ? 1 : 2) : (i.count && !own ? 3 : 4));
         const order = items.map((it, n) => [it, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0].key);
-        fwState = { overlay, key: '', order, seen: {}, views: new Map(), items: new Map(), pushedHistory: false, filters: {} };
+        fwState = { overlay, key: '', order, seen: {}, views: new Map(), items: new Map(), pushedHistory: false, filters: {}, lastOf: {} };
         const keys = CONFIG.browseKeys === 'wasd' ? '<kbd>A</kbd> <kbd>D</kbd>' : '<kbd>←</kbd> <kbd>→</kbd>';
         overlay.querySelector('.s34-fw-foot').innerHTML =
             `<span><kbd>${escapeHtml(keyLabel(CONFIG.followingKey))}</kbd> open / close</span><span>${keys} previous / next</span><span><kbd>Esc</kbd> close</span><span>Scroll down for older posts</span>` +
@@ -162,6 +163,7 @@
                 }
                 else if (what === 'rename') { const s = fwSearchOf(fwState.key); if (s) renameSavedSearch(s.query); }
                 else if (what === 'pin') fwTogglePin(b.dataset.ff);
+                else if (what === 'tab') fwShowTab(b.dataset.tab);
                 return;
             }
             const c = e.target.closest('.s34-fw-c');
@@ -226,8 +228,34 @@
         if (dir) { e.preventDefault(); fwStep(dir); }
     }, true);
 
+    // (3.28, a Discord wish) Followed and saved searches are two tabs: the
+    // circles show one of them, ← / → stay inside it
+    const fwTabOf = k => fwIsSearch(k) ? 'search' : 'follow';
+    function fwShowTab(tab) {
+        const st = fwState;
+        if (!st || fwTabOf(st.key) === tab) return;
+        const items = fwOrderedItems().filter(i => fwTabOf(i.key) === tab);
+        const last = st.lastOf[tab];
+        const key = items.some(i => i.key === last) ? last : items.length ? items[0].key : '';
+        if (key) fwShow(key);
+    }
+    function fwRenderTabs(all) {
+        const box = fwEl('.s34-fw-tabs');
+        if (!box) return;
+        const f = all.filter(i => fwTabOf(i.key) === 'follow'), s = all.filter(i => fwTabOf(i.key) === 'search');
+        box.hidden = !f.length || !s.length;
+        if (box.hidden) { box.innerHTML = ''; return; }
+        const tab = fwTabOf(fwState.key);
+        const nNew = list => { const it = list.find(i => i.kind === 'all'); return it ? it.count : list.reduce((n, i) => n + (i.count || 0), 0); };
+        const one = (id, label, list) => {
+            const n = nNew(list), on = tab === id;
+            return `<button type="button" class="s34-fw-tab${on ? ' s34-on' : ''}" data-fw="tab" data-tab="${id}" role="tab" aria-selected="${on}">${label} <span class="s34-fw-tabn">${list.filter(i => i.kind !== 'all').length}</span>${n ? ` <span class="s34-fw-tabnew">${n} new</span>` : ''}</button>`;
+        };
+        box.innerHTML = one('follow', 'Followed', f) + one('search', 'Saved searches', s);
+    }
+
     function fwStep(dir) {
-        const keys = fwOrderedItems().map(i => i.key);
+        const keys = fwOrderedItems().filter(i => fwTabOf(i.key) === fwTabOf(fwState.key)).map(i => i.key);
         const i = keys.indexOf(fwState.key);
         const next = keys[i + dir];
         if (next) fwShow(next);
@@ -240,6 +268,7 @@
         const before = fwView();
         if (before) before.scrollTop = fwEl('.s34-fw-scroll').scrollTop;
         st.key = key;
+        if (key) st.lastOf[fwTabOf(key)] = key;
         let view = st.views.get(key);
         if (!view) {
             view = fwNewView(key);
@@ -385,7 +414,10 @@
     function fwRenderCircles() {
         const st = fwState;
         const box = fwEl('.s34-fw-circles');
-        const items = fwOrderedItems();
+        const all = fwOrderedItems();
+        fwRenderTabs(all);
+        const split = !fwEl('.s34-fw-tabs').hidden;
+        const items = split ? all.filter(i => fwTabOf(i.key) === fwTabOf(st.key)) : all;
         box.hidden = !items.length;
         let firstSearch = true;
         box.innerHTML = items.map(it => {
@@ -624,6 +656,7 @@
         });
         showDownloadedState(tiles); // ⬇ / 👁 in the corner
         scanPageLookAlikes(tiles);  // (3.26) a re-upload of an older post: REPOST instead of NEW
+        scanVideoThumbs(tiles);     // (3.28) video length + frames
         // All: whose post it is, at the bottom of the tile
         if (view.key === FW_ALL) {
             const tags = view.sources.reduce((all, s) => all.concat(s.tags), []);

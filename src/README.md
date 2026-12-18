@@ -38,6 +38,8 @@ All parts share one scope (the script is one big function), so a part can use an
 | `26-popup` | The popup viewer itself |
 | `26b-following-popup` | The Following window: circles, header, grid of the newest posts (G) |
 | `26c-home` | Home: rule34's start page in two columns (search, continue, recent, following) |
+| `23i-video-probe` | (3.28) Videos: length on the ▶ VID label and frames for look-alikes, read from the start of the file (a range) once per video |
+| `26o-phone-feed` | (3.28) Phones: the ▶ Feed – one post per screen, swipe up |
 | `26d-account` | My Account as tiles, Options in groups; rule34's theme / video server / suggestion settings |
 | `27-phone-start` | Phone menu, start-up (`init`), the logo, end of the main function |
 

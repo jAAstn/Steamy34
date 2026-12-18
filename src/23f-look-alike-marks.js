@@ -50,22 +50,39 @@
             const p = laParse(h[k]);
             if (p) { laIdx.ids.push(k); laIdx.p.push(p); }
         }
+        // (3.28) videos: a few frames each (23i), any of them can match
+        const v = typeof vpLoad === 'function' ? vpLoad() : {};
+        for (const k in v) {
+            const f = v[k] && v[k].f;
+            if (!f || !f.length || laIdx.seen.has('v' + k)) continue;
+            laIdx.seen.add('v' + k);
+            f.forEach(x => { const p = laParse(x); if (p) { laIdx.ids.push(k); laIdx.p.push(p); } });
+        }
         return laIdx;
+    }
+    // A post's own fingerprints: its thumbnail, plus a video's frames
+    function laOwnPrints(id) {
+        return [laLoad()[id]].concat(typeof videoFramesOf === 'function' ? videoFramesOf(id) : []).map(laParse).filter(Boolean);
     }
 
     // The other known posts that look the same as this one: [{ id, dist }], oldest first
-    function laMatchesOf(id) {
+    function laMatchesOf(id, raw) {
         id = String(id);
-        const mine = laParse(laLoad()[id]);
-        if (!mine) return [];
-        const idx = laIndex(), not = laNotLoad(), out = [];
+        const mine = laOwnPrints(id);
+        if (!mine.length) return [];
+        const idx = laIndex(), not = laNotLoad(), best = new Map();
         for (let i = 0; i < idx.ids.length; i++) {
             const k = idx.ids[i];
-            if (k === id) continue;
-            const d = laSame(mine, idx.p[i], LA_GROUP);
-            if (d >= 0 && !not[laPairKey(id, k)]) out.push({ id: k, dist: d });
+            if (k === id || not[laPairKey(id, k)]) continue;
+            for (const p of mine) {
+                const d = laSame(p, idx.p[i], LA_GROUP);
+                if (d >= 0 && (!best.has(k) || d < best.get(k))) best.set(k, d);
+            }
         }
-        return out.sort((a, b) => a.id - b.id);
+        // (3.28) a variant (futa version, other clothes …) isn't the same picture:
+        // the finer colour check (23j) decides; until it has, no mark
+        const list = Array.from(best, ([k, d]) => ({ id: k, dist: d }));
+        return (raw ? list : list.filter(x => laPairKnown(id, x.id) === true)).sort((a, b) => a.id - b.id);
     }
 
     // Posts you have: downloaded, or in a collection
@@ -164,6 +181,11 @@
             try { await laHashOf(id, p.pic, 10000); } catch (e) {}
             await new Promise(r => setTimeout(r, 80));
         }
+        const hints = {};
+        all.forEach(p => { if (p.id && p.pic) hints[String(p.id)] = p.pic; });
+        const pairs = [];
+        fresh.forEach(p => laMatchesOf(p.id, true).forEach(x => pairs.push([String(p.id), x.id])));
+        await laVerdictsFor(pairs, hints, () => typeof cloudflarePaused === 'function' && cloudflarePaused());
         const have = laHaveSet();
         fresh.forEach(p => { const m = laMatchesOf(p.id); if (m.some(x => +x.id < +p.id || have.has(x.id))) out.add(+p.id); });
         return out;
@@ -199,6 +221,55 @@
         }).catch(() => {});
     }
 
+    // (3.28, F15 - a Discord wish) What each upload is, to pick the one to
+    // keep: tags, score, rating, size, picture or video. The API with a key,
+    // else the post page (read gently, kept while the page is open)
+    const laDetailCache = new Map();
+    const laRatingName = r => { r = String(r || '').trim(); return r ? r.charAt(0).toUpperCase() + r.slice(1).toLowerCase() : ''; };
+    function laDetailsOf(id) {
+        id = String(id);
+        if (laDetailCache.has(id)) return laDetailCache.get(id);
+        const p = (async () => {
+            if (typeof hasApiKey === 'function' && hasApiKey()) {
+                try {
+                    const r = (await apiPosts('id:' + id, 1))[0];
+                    if (r) return { tags: laTagCount(r.tags), score: r.score, rating: laRatingName(r.rating), size: r.width && r.height ? r.width + '×' + r.height : '', px: r.width * r.height, video: /\.(mp4|webm)(\?|$)/i.test(r.file) };
+                } catch (e) {}
+            }
+            const doc = await fetchPostDoc(postPageUrl(id), 'popup');
+            if (!doc) return null;
+            const info = readPostInfo(doc), counts = postPageTagCounts(doc);
+            const m = String(info.size || '').match(/(\d+)\D+(\d+)/);
+            return { tags: Object.values(counts).reduce((a, b) => a + b, 0), score: info.score != null ? parseInt(info.score, 10) : null, rating: laRatingName(info.rating),
+                size: info.size || '', px: m ? m[1] * m[2] : 0, video: !!doc.querySelector('#gelcomVideoPlayer, video') };
+        })().catch(() => null);
+        laDetailCache.set(id, p);
+        p.then(v => { if (!v) laDetailCache.delete(id); });
+        return p;
+    }
+    function laFillFacts(el, f) {
+        el.replaceChildren();
+        if (!f) { el.textContent = 'details not available'; return; }
+        const part = (cls, text, title) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; if (title) s.title = title; el.appendChild(s); return s; };
+        part('s34-la-f-tags s34-tc-' + tagTier(f.tags), '🏷 ' + f.tags + ' tag' + (f.tags === 1 ? '' : 's'));
+        if (f.score != null) part('s34-la-f-score', '▲ ' + f.score, 'Score');
+        if (f.rating) part('s34-la-f-rating', f.rating, 'Rating');
+        if (f.size) part('s34-la-f-size', f.size, 'Size in pixels');
+        if (f.video) part('s34-la-f-video', '▶ video' + (f.dur ? ' ' + f.dur : ''));
+    }
+    // the most tags and the biggest size among the uploads get a mark
+    function laMarkTops(row, facts) {
+        const best = key => { let top = 0; facts.forEach(f => { if (f && f[key] > top) top = f[key]; }); return top; };
+        const tags = best('tags'), px = best('px'), several = facts.filter(Boolean).length > 1;
+        row.querySelectorAll('.s34-la-card').forEach((card, i) => {
+            const f = facts[i];
+            if (!several || !f) return;
+            const t = card.querySelector('.s34-la-f-tags'), s = card.querySelector('.s34-la-f-size');
+            if (t && f.tags === tags && tags) { t.classList.add('s34-la-top'); t.title = 'The most tags'; }
+            if (s && f.px === px && px) { s.classList.add('s34-la-top'); s.title = 'The biggest'; }
+        });
+    }
+
     // ---- "View look-alikes" ----
     function openLookAlikesOf(id) {
         id = String(id);
@@ -231,7 +302,10 @@
                 idEl.textContent = '#' + k + (k === id ? ' · this one' : '');
                 const what = document.createElement('span');
                 what.textContent = [i === 0 ? 'first upload' : '', isDownloaded(k) ? '⬇ downloaded' : '', have.has(k) && !isDownloaded(k) ? 'collected' : ''].filter(Boolean).join(' · ');
-                meta.append(idEl, what);
+                const facts = document.createElement('span');
+                facts.className = 's34-la-facts';
+                facts.textContent = '…';
+                meta.append(idEl, what, facts);
                 card.append(link, meta);
                 if (k !== id) {
                     const out = document.createElement('button');
@@ -245,6 +319,13 @@
                 row.appendChild(card);
             });
             w.body.appendChild(row);
+            const got = [];
+            Promise.all(all.map((k, i) => laDetailsOf(k).then(f => {
+                const card = row.querySelector(`.s34-la-card[data-id="${k}"]`);
+                if (f && f.video && typeof videoLengthOf === 'function') f.dur = videoLengthText(videoLengthOf(k));
+                if (card) laFillFacts(card.querySelector('.s34-la-facts'), f);
+                got[i] = f;
+            }))).then(() => { if (row.isConnected) laMarkTops(row, got); });
             const note = document.createElement('div');
             note.className = 's34-win-note';
             note.textContent = 'Compared by their thumbnails, only on this device – it can be wrong: ✕ on a picture says "not the same". Click a picture to open the post.';
@@ -314,5 +395,9 @@
         .s34-la-view svg { width: 14px; height: 14px; }
         .s34-la-view[hidden] { display: none !important; }
         .s34-la-of-row { flex-wrap: wrap; }
+        .s34-la-facts { width: 100%; display: flex; flex-wrap: wrap; gap: 1px 8px; color: #8e8e9a !important; }
+        .s34-la-facts span { white-space: nowrap; }
+        .s34-la-facts .s34-tc-low { color: #ffb347 !important; }
+        .s34-la-facts .s34-la-top { color: #7ee2a8 !important; font-weight: 700; }
     `;
     { const st = document.createElement('style'); st.id = 's34-look-alike-marks'; st.textContent = LA_MARK_CSS; (document.head || document.documentElement).appendChild(st); }

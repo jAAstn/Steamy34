@@ -214,6 +214,14 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.28', date: '2026-12-18', notify: true, items: [
+            'Phones: "▶ Feed" on a posts page shows one post per screen – swipe up for the next, like TikTok or Shorts. Videos play on their own, a tap pauses, double tap = ♥ favourite. Download, collection and the popup are on the side, and the next pages load as you go.',
+            'Videos show their length on the ▶ VID label ("▶ VID 0:42"). Settings → Posts page: always, while hovering, or off.',
+            'Look-alikes now work for videos too: besides the thumbnail, steamy34 compares a few frames from the start of each video, so a re-upload of a video, or a still from it, is found.',
+            'Look-alikes are stricter: a variant – the same drawing with one part changed, like another outfit – no longer counts as the same picture. steamy34 takes a second, finer look at the colours of every pair that looks alike.',
+            'View look-alikes: each upload shows its tags, score, rating, size and whether it is a video – the one with the most tags and the biggest one are marked.',
+            'The Following window has two tabs: who you follow, and your saved searches – each with its new posts.'
+        ] },
         { v: 'Beta 3.27.3', date: '2026-12-13', notify: false, items: [
             'Batch select works on other people\'s favourites pages too: "Select…" above the posts (or the Q key), then download them, put them into a collection or add them to your own favourites. The Hide switches are there as well.',
             'Q also works on your own favourites page now.'

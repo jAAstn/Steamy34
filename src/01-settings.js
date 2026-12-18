@@ -46,6 +46,8 @@
         thumbCollButton: true,   // collection button on thumbnails (hover; lit when in a collection)
         groupVariants: true,     // versions of one picture (parent / child) as one thumbnail - needs the API key
         verAll: false,
+        phoneFeed: true,         // (3.28) phones: the ▶ Feed button (one post per screen, swipe up)
+        videoLength: 'always',   // (3.28) video length on the ▶ VID label: 'always' / 'hover' / 'off' (read from the start of the file, once per video)
         tagCount: 'always',      // (3.22) tag counter: 'always' / 'hover' / 'off' - on thumbnails, the post page and the popup           // (3.21) versions: also the ones your search / filters leave out (looked up per group, API key)
         verStrip: true,          // (3.21) the versions strip in the popup - its › hides it, the small tab brings it back
         dlArtistFolders: false,  // own download folder: a subfolder per artist
@@ -219,6 +221,8 @@
             ['thumbSeenButton', '"Viewed" button on thumbnails', { hint: 'While hovering: mark a post as viewed / not viewed. Computers only' }],
             ['groupVariants', 'Group versions of the same picture', { hint: 'Posts that are versions of each other (parent / child) show as one thumbnail with "+N versions". Needs your API key (Settings → API key) – rule34 only says which posts belong together there' }],
             ['tagCount', 'Tag counter', { options: { always: 'Always on thumbnails', hover: 'On thumbnails while hovering', off: 'Off' }, hint: 'How well tagged a post is: "🏷 42" in the corner of thumbnails (amber under 10 tags, green from 25), and "42 tags" with the types on top of the tag list on the post page and in the popup – pick the best-tagged of several dupes or versions at a glance' }],
+            ['phoneFeed', 'Phones: the ▶ Feed button', { hint: 'Bottom right on a posts page: one post per screen, swipe up for the next – videos play on their own, double tap = ♥ favourite. The next pages load as you go' }],
+            ['videoLength', 'Video length on thumbnails', { options: { always: 'Always', hover: 'While hovering', off: 'Off' }, hint: 'The length next to ▶ VID ("▶ VID 0:42"). rule34 doesn\'t list it, so steamy34 reads the start of each video on screen once – a small part of the file, never the whole video – and remembers it on this device' }],
             ['verAll', 'Versions: also the ones your filters hide', { hint: 'A post that has versions your search or filters leave out (score, size, type …) still gets "+N versions" – the fan and the popup strip show the hidden ones too, marked "filtered out". One quiet lookup per group. Needs your API key; blacklisted versions stay out' }],
             ['thumbCollButton', 'Collection button on thumbnails', { hint: 'While hovering: save the post to a collection. Lit (and always there) when it\'s in one. Computers only' }],
             ['thumbMarks', 'Show viewed / downloaded without hovering', { hint: 'The green download and blue eye stay on thumbnails you downloaded or viewed (on phones: a small corner icon). Off: only while hovering. steamy34 keeps remembering either way' }],
@@ -282,7 +286,7 @@
             ['trackViewed', 'Remember viewed posts', { hint: 'Small eye on thumbnails' }],
             ['hideStyle', 'The Hide switches in the sidebar', { options: { hide: 'Hide those posts', dim: 'Grey them out (they stay in place)' }, hint: 'For Hide viewed / downloaded / collected. Posts you open on this page never jump away – they grey out with "Viewed" or "Downloaded" on them' }],
             ['confirmRedownload', 'Ask before downloading a post again'],
-            ['lookAlikeMarks', 'Find look-alikes of the posts you see', { hint: 'The same picture uploaded again under another number: those get a ≈ mark (click it: View look-alikes), "Grey out look-alikes" in the View panel greys them out, and the Following window doesn\'t count them as new. steamy34 compares the thumbnails – only on this device' }],
+            ['lookAlikeMarks', 'Find look-alikes of the posts you see', { hint: 'The same picture uploaded again under another number: those get a ≈ mark (click it: View look-alikes), "Grey out look-alikes" in the View panel greys them out, and the Following window doesn\'t count them as new. steamy34 compares the thumbnails, and for videos a few frames from their first seconds too – only on this device' }],
             ['lookAlikeWarn', 'Ask before downloading a look-alike', { hint: 'The same picture uploaded again under another post number, and you downloaded the other one. steamy34 compares the thumbnails – only on this device. Works for what you download from now on' }],
             ['collectOneClick', 'Collection button: add right away', { options: { one: 'When you have just one collection', last: 'Always to the collection used last', off: 'No – always show the list' }, hint: 'Shift + click (or right click) on the button still shows all your collections' }],
             ['collectionsSync', 'Collections on all your devices', { hint: 'Posts you put into a collection are favourited too, so they\'re on your phone as well (favourites page). Un-favourite one anywhere and it leaves its collections. Needs a rule34 login' }],

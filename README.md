@@ -55,6 +55,7 @@ Questions, bugs or ideas: join the **steamy34 channels (#feedback, #new-ideas) o
 - Hover previews: videos play and score / resolution show when you hover a thumbnail
 - **Search your collections and favourites** (new in 3.27): type tags or a post number – in one collection, in all of them at once (Collections page), or in your favourites (on your favourites page). `-tag` leaves out, `*` and `a ~ b` work too. rule34 has no search for favourites, so steamy34 reads your list once – gently, page by page, a long list takes a few minutes the first time – and remembers it on your device; after that it only reads what's new
 - **Shuffle** (new in 3.27): "🔀 Shuffle" shows a collection or all your favourites in random order, and the popup goes through them in that order. On your favourites page, search and shuffle work right on the page (since 3.27.2) and go together: "🔀 Shuffle" mixes just what you found, "↩ Back to the list" brings the normal page back. Your own order in a collection stays as it is
+- **Videos: length and look-alikes** (new in 3.28): the ▶ VID label shows how long a video is ("▶ VID 0:42" – always, while hovering or off). rule34 doesn't list it, so steamy34 reads the start of each video on screen once – a small part of the file, never the whole video. Look-alikes now find videos too: besides the thumbnail, a few frames from the start of the video are compared, so a re-upload of a video, or a still from it, gets its ≈ mark. **View look-alikes** shows each upload's tags, score, rating, size and whether it's a video, and marks the one with the most tags and the biggest. And look-alikes are stricter: a variant – the same drawing with one part changed, like another outfit – isn't counted as the same picture (steamy34 takes a second, finer look at the colours)
 - **Look-alikes while you browse** (new in 3.26): a post that looks the same as another one you've seen gets a ≈ mark – click it for "View look-alikes", every upload of that picture, oldest first (also in the popup and on the post page). A wrong match? ✕ says "not the same". View panel → **"Grey out look-alikes"** greys out re-uploads and look-alikes of posts you have – never hidden, since a match can be wrong. In Following and saved searches, an old picture uploaded again says REPOST and doesn't count as new
 - **Sort tags** (new in 3.26): a small switch above the tags (post page and popup) puts each kind's tags with the most posts first, instead of A–Z
 - **Import saved posts** (new in 3.26): Collections → "Import saved posts…" turns a list of saved posts from another app or site (a .json export, or one link or post number per line) into a new collection – only rule34.xxx posts, the others are skipped and counted
@@ -76,7 +77,7 @@ Questions, bugs or ideas: join the **steamy34 channels (#feedback, #new-ideas) o
 **Follow artists, characters & series – and save searches**
 - Click the bell next to an artist in a post to follow them – characters and series have one too (new in 3.20)
 - The sidebar lists everyone you follow, each with a count of their new posts – new ones first, or drag them into your own order (new in 3.19)
-- **Following window** (click one, or press G): your artists as a row of circles – a coloured ring means new posts – and their newest posts in a grid, with NEW on the ones since your last visit, each post in its own shape. It opens on top of the page you're on – "Bigger" makes it nearly full screen
+- **Following window** (click one, or press G): two tabs (new in 3.28) – who you follow, and your saved searches, each with its new posts. Your artists as a row of circles – a coloured ring means new posts – and their newest posts in a grid, with NEW on the ones since your last visit, each post in its own shape. It opens on top of the page you're on – "Bigger" makes it nearly full screen
 - Click a post to open it in the popup: ← / → go through that artist's posts and load more at the end. "All" mixes every followed artist
 - **Score, Size and Sort** (every sort the posts page has) in the Following window (new in 3.20), pinnable per artist, character or series – apart from the posts page pins
 - Always newest first – "Open as a search" takes you to the normal search with every filter and sort
@@ -112,6 +113,7 @@ Questions, bugs or ideas: join the **steamy34 channels (#feedback, #new-ideas) o
 - Stats: your top artists, characters and series
 
 **Phone (Android)**
+- **▶ Feed** (new in 3.28): one post per screen, swipe up for the next – like TikTok or Shorts. Videos play on their own (the speaker turns the sound on), a tap pauses, double tap = ♥ favourite; download, collection and the popup on the side. The next pages load as you go
 - Picture on top in the popup, info and comments below
 - Swipe left / right to browse, swipe down or press Back to close
 - One ☰ Menu with all of steamy34's tools (Collections, Stats, Blacklist, Downloads, Settings)

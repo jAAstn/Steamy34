@@ -348,6 +348,17 @@
         .s34-fw-x { width: 30px; justify-content: center; padding: 0 !important; }
         .s34-fw-follow.s34-following { border-color: rgba(255,179,71,0.5) !important; color: #ffb347 !important; }
 
+        /* (3.28) Followed | Saved searches */
+        .s34-fw-tabs { display: flex; gap: 6px; flex: none; padding: 10px 16px 0; }
+        .s34-fw-tabs[hidden] { display: none !important; }
+        .s34-fw-tab { all: unset; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 99px; cursor: pointer;
+            font: 600 12.5px system-ui, -apple-system, Segoe UI, sans-serif; color: #8e8e9a !important; background: transparent !important; border: 1px solid #2c2c33 !important; }
+        .s34-fw-tab:hover { color: #f2f2f5 !important; border-color: #ff5f8f !important; }
+        .s34-fw-tab:focus-visible { outline: 2px solid #ff5f8f; outline-offset: 2px; }
+        .s34-fw-tab.s34-on { color: #f2f2f5 !important; background: #2c2c33 !important; border-color: #3a3a44 !important; }
+        .s34-fw-tabn { color: #8e8e9a !important; font-weight: 500; }
+        .s34-fw-tabnew { padding: 1px 7px; border-radius: 99px; font-size: 11px; color: #fff !important; background: #ff5f8f !important; }
+
         /* The row of circles (scrolls sideways) */
         .s34-fw-circles {
             display: flex;

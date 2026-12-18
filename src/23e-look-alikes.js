@@ -125,7 +125,7 @@
         const parent = list.map((_, i) => i);
         const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-            if (laSame(list[i].p, list[j].p, max) >= 0) { const a = find(i), b = find(j); if (a !== b) parent[b] = a; }
+            if (laSame(list[i].p, list[j].p, max) >= 0 && laVarLoad()[laPairKey(String(list[i].it.id), String(list[j].it.id))] !== 0) { const a = find(i), b = find(j); if (a !== b) parent[b] = a; } // ((3.28) not a variant)
         }
         const by = new Map();
         list.forEach((x, i) => { const r = find(i); if (!by.has(r)) by.set(r, []); by.get(r).push(x); });
@@ -201,6 +201,13 @@
             await Promise.all([worker(), worker(), worker(), worker()]);
             if (!w.overlay.isConnected) return;
             posts.forEach(p => { p.hash = h[p.id] || ''; });
+            // (3.28) the finer check for each pair that looks alike: a variant isn't the same picture
+            const parsed = posts.map(p => laParse(p.hash)), pairs = [], hints = {};
+            posts.forEach(p => { if (p.thumb) hints[String(p.id)] = p.thumb; });
+            for (let i = 0; i < posts.length; i++) for (let j = i + 1; j < posts.length; j++)
+                if (parsed[i] && parsed[j] && laSame(parsed[i], parsed[j], LA_GROUP) >= 0) pairs.push([String(posts[i].id), String(posts[j].id)]);
+            if (pairs.length) { text.textContent = 'Checking the details…'; await laVerdictsFor(pairs, hints, () => job.stop || !w.overlay.isConnected); }
+            if (!w.overlay.isConnected) return;
             render(posts, { stopped: job.stop, failed, noThumb: posts.filter(p => !p.thumb && !h[p.id]).length });
         }
 
@@ -335,7 +342,14 @@
         const mine = laParse(await Promise.race([laHashOf(id, thumbSrc, 2500), new Promise(r => setTimeout(() => r(null), 2600))]));
         if (!mine) return null;
         let best = null;
-        have.forEach(k => { const d = laSame(mine, laParse(h[k]), LA_WARN); if (d >= 0 && (!best || d < best.dist)) best = { id: k, dist: d }; });
+        const near = [];
+        have.forEach(k => { const d = laSame(mine, laParse(h[k]), LA_WARN); if (d >= 0) near.push({ id: k, dist: d }); });
+        near.sort((a, b) => a.dist - b.dist);
+        // (3.28) a variant of what you have (futa version, other clothes …) doesn't ask
+        for (const c of near.slice(0, 3)) {
+            const v = await Promise.race([laVerdict(id, c.id, { [String(id)]: thumbSrc }), new Promise(r => setTimeout(() => r(null), 2500))]);
+            if (v !== 0) { best = c; break; }
+        }
         if (best) { try { best.thumb = getDlThumbs()[best.id] || ''; } catch (e) { best.thumb = ''; } }
         return best;
     }

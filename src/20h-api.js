@@ -104,6 +104,7 @@
             file: String(p.file_url || ''),
             parent: parseInt(p.parent_id, 10) || 0,
             score: p.score != null && p.score !== '' ? parseInt(p.score, 10) || 0 : null, // ((3.25) look-alikes)
+            width: parseInt(p.width, 10) || 0, height: parseInt(p.height, 10) || 0, // ((3.28) Look-alikes window)
             hasChildren: p.has_children === true || p.has_children === 'true', // ((3.21) versions your filters hide)
             created: Date.parse(p.created_at) || 0 // ((3.20) the date search)
         })).filter(p => p.id);
