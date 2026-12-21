@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steamy34
 // @namespace    https://linktr.ee/steamycorner
-// @version      3.28.1-beta
+// @version      3.28.2-beta
 // @license      CC-BY-NC-SA-4.0
 // @author       steamycorner
 // @homepageURL  https://sleazyfork.org/en/scripts/606445-steamy34
@@ -21799,6 +21799,10 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.28.2', date: '2026-12-21', notify: false, items: [
+            'Fix: the phone feed can be closed again. ✕ and the sound button didn\'t react to a tap, and "⤢ Open" in the details left the feed without opening the post.',
+            'Back leaves the phone feed in one press, also from full screen.'
+        ] },
         { v: 'Beta 3.28.1', date: '2026-12-21', notify: true, items: [
             'Fix: viewed posts sometimes lost their 👁 again – when two tabs saved at the same moment, one could wipe the other\'s new marks. Now each tab puts them back. Also kept: up to 150,000 viewed posts (was 30,000).',
             'Fix: NEW (Following, saved searches) goes away as soon as you have seen a post – viewed or downloaded – and those posts no longer count as new.',
@@ -27039,16 +27043,31 @@
         // real full screen: the browser's own bar goes away too - only on a real phone
         // (on a computer's phone preview it blew the page up to the whole monitor)
         if (feedRealPhone()) try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
-        try { history.pushState({ s34feed: true }, ''); st.pushed = true; } catch (e) {}
+        // (its own number: after a reload the page can still carry an old feed's mark)
+        st.token = Date.now();
+        try { history.pushState({ s34feed: st.token }, ''); st.pushed = true; } catch (e) {}
     }
+    const feedStateIs = token => { try { return !!history.state && history.state.s34feed === token; } catch (e) { return false; } };
+    // Back on a phone first ends the full screen and does nothing else: that means "leave the feed".
+    // (Not right after one of our buttons - a download can end the full screen too.)
+    document.addEventListener('fullscreenchange', () => {
+        const st = feedState;
+        if (!st) return;
+        if (document.fullscreenElement) { st.wasFull = true; return; }
+        if (!st.wasFull) return;
+        st.wasFull = false;
+        if (document.visibilityState === 'visible' && Date.now() - (st.acted || 0) > 5000) closePhoneFeed();
+    });
 
     function feedRealPhone() {
         try { return matchMedia('(pointer: coarse)').matches && (window.outerWidth || 0) <= innerWidth * 1.3 + 40 && (window.outerHeight || 0) <= innerHeight * 1.6 + 120; } catch (e) { return false; }
     }
 
+    // Resolves once the page is really back (its step in the browser's history undone):
+    // whatever opens next must wait for it, or that step back closes it again
     function closePhoneFeed(byBack) {
         const st = feedState;
-        if (!st) return;
+        if (!st) return Promise.resolve();
         feedState = null;
         clearInterval(st.poll);
         clearTimeout(st.calm); clearTimeout(st.tap); clearTimeout(st.hold);
@@ -27061,11 +27080,16 @@
         // back on the page at the post you got to
         const cur = st.items[st.active];
         if (cur && cur.thumb.isConnected) { try { cur.thumb.scrollIntoView({ block: 'center' }); } catch (e) {} }
-        if (st.pushed && byBack !== true) { try { if (history.state && history.state.s34feed) history.back(); } catch (e) {} }
+        if (!st.pushed || byBack === true || !feedStateIs(st.token)) return Promise.resolve();
+        return new Promise(done => {
+            const t = setTimeout(done, 700);
+            window.addEventListener('popstate', () => { clearTimeout(t); setTimeout(done, 0); }, { once: true });
+            try { history.back(); } catch (e) { done(); }
+        });
     }
     window.addEventListener('popstate', () => {
         if (!feedState || !feedState.pushed) return;
-        if (history.state && history.state.s34feed) return;
+        if (feedStateIs(feedState.token)) return;
         closePhoneFeed(true);
     });
     document.addEventListener('keydown', e => {
@@ -27376,6 +27400,7 @@
             return;
         }
         const what = b.dataset.fd;
+        st.acted = Date.now();
         if (what === 'close') closePhoneFeed();
         else if (what === 'sheet-off') feedSheet(false);
         else if (what === 'sound') {
@@ -27395,11 +27420,10 @@
         else if (what === 'follow') { toggleFollow(b.dataset.tag); feedFillSheet(x); }
         else if (what === 'la') openLookAlikesOf(x.id);
         else if (what === 'alltags') { b.parentNode.replaceChildren(); feedShowAllTags(x); }
-        else if (what === 'tag') { const t = b.dataset.tag; closePhoneFeed(); location.href = tagListUrl(t); }
+        else if (what === 'tag') { const t = b.dataset.tag; closePhoneFeed().then(() => { location.href = tagListUrl(t); }); }
         else if (what === 'info') {
             const t = x.thumb;
-            closePhoneFeed();
-            if (t.isConnected) openPopup(t);
+            closePhoneFeed().then(() => { if (t.isConnected) openPopup(t); });
         }
     }
     function feedShowAllTags(x) {
@@ -27437,7 +27461,8 @@
 
         /* the few things on the screen */
         .s34-feed-chrome { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s; }
-        .s34-feed-chrome > * { pointer-events: auto; }
+        /* ((3.28.2) .s34-feed in front: 'all: unset' on the buttons switched this off again - ✕ and sound couldn't be tapped) */
+        .s34-feed .s34-feed-chrome > * { pointer-events: auto; }
         .s34-feed.s34-feed-calm .s34-feed-chrome { opacity: .35; }
         .s34-feed.s34-feed-calm .s34-feed-x, .s34-feed.s34-feed-calm .s34-feed-sound { opacity: .55; }
         .s34-feed-x, .s34-feed-sound { all: unset; position: absolute; top: calc(10px + env(safe-area-inset-top)); width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;

@@ -214,6 +214,10 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.28.2', date: '2026-12-21', notify: false, items: [
+            'Fix: the phone feed can be closed again. ✕ and the sound button didn\'t react to a tap, and "⤢ Open" in the details left the feed without opening the post.',
+            'Back leaves the phone feed in one press, also from full screen.'
+        ] },
         { v: 'Beta 3.28.1', date: '2026-12-21', notify: true, items: [
             'Fix: viewed posts sometimes lost their 👁 again – when two tabs saved at the same moment, one could wipe the other\'s new marks. Now each tab puts them back. Also kept: up to 150,000 viewed posts (was 30,000).',
             'Fix: NEW (Following, saved searches) goes away as soon as you have seen a post – viewed or downloaded – and those posts no longer count as new.',
