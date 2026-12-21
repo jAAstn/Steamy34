@@ -214,6 +214,13 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.28.1', date: '2026-12-21', notify: true, items: [
+            'Fix: viewed posts sometimes lost their 👁 again – when two tabs saved at the same moment, one could wipe the other\'s new marks. Now each tab puts them back. Also kept: up to 150,000 viewed posts (was 30,000).',
+            'Fix: NEW (Following, saved searches) goes away as soon as you have seen a post – viewed or downloaded – and those posts no longer count as new.',
+            'The phone feed is redone: full screen with nothing but the post. Swipe left for the details (♥, download, collection, follow, look-alikes, tags), swipe right puts them away, ✕ or Back leaves. Videos: a tap pauses, hold for 2×, double tap = ♥ favourite.',
+            'Compare two posts: in View look-alikes, "⇆ Compare" puts them on top of each other with a handle to drag across (or side by side). Videos play together, and "〰 Sound waveforms" shows where their sound differs.',
+            'Wrong look-alike? "◐ Version" (another outfit, a futa version …) or "✕ Not alike" says so – and the check learns from your answers.'
+        ] },
         { v: 'Beta 3.28', date: '2026-12-18', notify: true, items: [
             'Phones: "▶ Feed" on a posts page shows one post per screen – swipe up for the next, like TikTok or Shorts. Videos play on their own, a tap pauses, double tap = ♥ favourite. Download, collection and the popup are on the side, and the next pages load as you go.',
             'Videos show their length on the ▶ VID label ("▶ VID 0:42"). Settings → Posts page: always, while hovering, or off.',

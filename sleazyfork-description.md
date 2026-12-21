@@ -6,7 +6,7 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 
 > **About the code.** steamy34 is designed by steamycorner, a designer (web design, corporate identity, 3D) rather than a programmer. The code is written with AI (Claude), and bug fixes are made the same way, so mistakes are possible. Each version is tested before release. Problems can be reported on Discord or in the Feedback tab.
 
-> **New in Beta 3.28: a TikTok-style feed on phones, video lengths, and look-alikes for videos.** "▶ Feed" on a posts page shows one post per screen – swipe up for the next; videos play on their own, double tap = ♥. Videos show their length on the ▶ VID label. Look-alikes now find re-uploaded videos too (steamy34 compares a few frames from their start), and "View look-alikes" shows each upload's tags, score, rating and size. Variants (the same drawing with another outfit) no longer count as the same picture. The Following window has two tabs: who you follow, and your saved searches.
+> **New in Beta 3.28.1: the phone feed redone, and compare two posts.** "▶ Feed" is full screen with just the post – swipe up for the next, swipe left for the details. "⇆ Compare" in View look-alikes puts two uploads on top of each other with a slider, videos in sync, the sound as waveforms. Also in 3.28: Videos show their length on the ▶ VID label. Look-alikes now find re-uploaded videos too (steamy34 compares a few frames from their start), and "View look-alikes" shows each upload's tags, score, rating and size. Variants (the same drawing with another outfit) no longer count as the same picture. The Following window has two tabs: who you follow, and your saved searches.
 
 > **Since Beta 3.27: search and shuffle your collections and favourites.** Type tags or a post number – in one collection, in all of them, or in your favourites. rule34 has no search for favourites, so steamy34 reads your list once (gently, page by page – a long list takes a few minutes the first time) and remembers it on your device. "🔀 Shuffle" shows them in random order – on your favourites page, search and shuffle both work right on the page (3.27.2) – and the popup follows it. Your own order stays as it is.
 
@@ -96,7 +96,8 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 - If the server doesn't answer, you get a message with a Retry button instead of a hanging download – and a clear message with what to do when Tampermonkey blocks downloads
 
 **On your phone (Android)**
-- **▶ Feed:** one post per screen, swipe up for the next, videos play on their own, double tap = ♥ favourite
+- **Compare two posts:** a slider to drag across (or side by side), videos in sync, the sound as waveforms; mark a wrong match as "alternative version" and the look-alike check learns from it
+- **▶ Feed:** one post per screen, full screen, swipe up for the next, swipe left for the details, double tap = ♥ favourite
 - Phone layout: in the popup the picture is on top, with info, tags and comments below
 - Swipe left / right to browse, swipe down or press Back to close
 - One ☰ Menu with steamy34's tools (switches, Collections, Stats, Blacklist, Downloads, Settings, tips) and all of rule34's pages

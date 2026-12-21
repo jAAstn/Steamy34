@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steamy34
 // @namespace    https://linktr.ee/steamycorner
-// @version      3.28-beta
+// @version      3.28.1-beta
 // @license      CC-BY-NC-SA-4.0
 // @author       steamycorner
 // @homepageURL  https://sleazyfork.org/en/scripts/606445-steamy34
@@ -14,6 +14,7 @@
 // @grant        GM_setValue
 // @grant        GM_deleteValue
 // @grant        GM_listValues
+// @grant        GM_addValueChangeListener
 // @grant        GM_download
 // @connect      rule34.xxx
 // @connect      *.rule34.xxx
@@ -7190,7 +7191,7 @@
 
     // ---- Viewed posts are remembered too (opened as page or popup) ----
     const VIEWED_KEY = 'steamy34_viewed';
-    const VIEWED_LIMIT = 30000;
+    const VIEWED_LIMIT = 150000; // ((3.28.2) was 30000: past that the oldest quietly lost their eye)
     let viewed = null;
     let viewedUnreadable = false; // same protection as for downloads
 
@@ -7259,16 +7260,44 @@
         if (getUnseen()[id]) setUnseen(id, false);
         if (!viewed) loadViewed();
         viewed[id] = viewedPending[id] = Date.now();
+        viewedForgotten.delete(String(id));
         clearTimeout(viewedSaveTimer);
         viewedSaveTimer = setTimeout(saveViewed, 1500);
+        dropNewBadges(id);
     }
+    // (3.28.2) A post you've seen isn't NEW any more: its NEW marks go at once
+    function dropNewBadges(id) {
+        id = String(id);
+        document.querySelectorAll('.s34-new-badge').forEach(b => { const t = b.closest('span.thumb, .s34-fw-tile, .thumb'); if (t && String(thumbPostId(t)) === id) b.remove(); });
+    }
+    // (3.28.2) Not seen yet (for NEW and the "new" counts of Following / saved searches)
+    function postUnseen(id) { id = String(id); return !isSeen(id, CONFIG.trackDownloads && isDownloaded(id)); }
+
+    // (3.28.2, the user: "Viewed posts reset their viewed status sometimes") Two tabs
+    // saving at nearly the same moment: the later one wrote its own older copy and
+    // the other tab's new marks were gone. Now each tab watches the list for a while
+    // after saving, and puts its marks back if another tab's save dropped them.
+    const viewedRecent = new Map();     // id → when this tab saved it (kept 2 minutes)
+    const viewedForgotten = new Set();  // eye switched off here: never put back
+    try {
+        GM_addValueChangeListener(VIEWED_KEY, (name, oldV, newV, remote) => {
+            if (!remote || !newV || typeof newV !== 'object') return;
+            const now = Date.now(), lost = [];
+            viewedRecent.forEach((t, id) => { if (now - t > 120000) viewedRecent.delete(id); else if (!newV[id] && !viewedForgotten.has(id)) lost.push(id); });
+            viewed = newV;
+            if (!lost.length) return;
+            lost.forEach(id => { viewedPending[id] = viewedRecent.get(id); });
+            clearTimeout(viewedSaveTimer);
+            viewedSaveTimer = setTimeout(saveViewed, 300 + Math.random() * 400);
+        });
+    } catch (e) {}
 
     function saveViewed() {
         viewedSaveTimer = null;
         if (!Object.keys(viewedPending).length) return;
         loadViewed(); // fresh copy: another tab may have added some
         Object.assign(viewed, viewedPending);
-        Object.keys(viewedPending).forEach(k => delete viewedPending[k]);
+        Object.keys(viewedPending).forEach(k => { viewedRecent.set(k, viewedPending[k] || Date.now()); delete viewedPending[k]; });
         const ids = Object.keys(viewed);
         if (ids.length > VIEWED_LIMIT) {
             ids.sort((a, b) => viewed[a] - viewed[b])
@@ -7282,6 +7311,7 @@
     function forgetView(id) {
         if (!id) return;
         delete viewedPending[id];
+        viewedForgotten.add(String(id)); viewedRecent.delete(String(id));
         loadViewed();
         Object.assign(viewed, viewedPending);
         delete viewed[id];
@@ -13693,6 +13723,7 @@
     function isFeedNew(thumb) {
         const id = parseInt(thumbPostId(thumb), 10);
         if (!feedSeenBefore) return false;
+        if (!postUnseen(id)) return false; // ((3.28.2) seen already: not NEW)
         return thumbArtists(thumb, Object.keys(feedSeenBefore)).some(t => feedSeenBefore[t] && id > feedSeenBefore[t]);
     }
 
@@ -13800,9 +13831,9 @@
                         a.seen = max || pageMax;
                         a.count = 0;
                     } else {
-                        a.count = ids.filter(id => id > a.seen).length;
+                        a.count = ids.filter(id => id > a.seen && postUnseen(id)).length; // ((3.28.2) seen ones aren't new)
                         // (3.26) re-uploads of older posts don't count as new - checked afterwards, then the count goes down
-                        if (a.count) laFixCountLater('artist', tag, theirs.filter(p => p.id > a.seen), posts);
+                        if (a.count) laFixCountLater('artist', tag, theirs.filter(p => p.id > a.seen && postUnseen(p.id)), posts);
                     }
                     a.more = a.count > 0 && a.count === ids.length && got.full;
                     a.latest = Math.max(a.latest || 0, max);
@@ -15203,9 +15234,9 @@
             if (!s) continue;
             if (!s.seen) { s.seen = max; s.count = 0; } // first look: "new" starts after what's there now
             else {
-                s.count = ids.filter(id => id > s.seen).length;
+                s.count = ids.filter(id => id > s.seen && postUnseen(id)).length; // ((3.28.2) seen ones aren't new)
                 // (3.26) re-uploads of older posts don't count as new - checked afterwards
-                if (s.count) laFixCountLater('search', queries[i], got.posts.filter(p => p.id > s.seen), got.posts);
+                if (s.count) laFixCountLater('search', queries[i], got.posts.filter(p => p.id > s.seen && postUnseen(p.id)), got.posts);
             }
             s.more = s.count > 0 && s.count === ids.length && got.full;
             s.latest = Math.max(s.latest || 0, max);
@@ -19461,7 +19492,7 @@
         const parent = list.map((_, i) => i);
         const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-            if (laSame(list[i].p, list[j].p, max) >= 0 && laVarLoad()[laPairKey(String(list[i].it.id), String(list[j].it.id))] !== 0) { const a = find(i), b = find(j); if (a !== b) parent[b] = a; } // ((3.28) not a variant)
+            if (laSame(list[i].p, list[j].p, max) >= 0 && laVarOf(laPairKey(String(list[i].it.id), String(list[j].it.id))) !== 0) { const a = find(i), b = find(j); if (a !== b) parent[b] = a; } // ((3.28) not a variant)
         }
         const by = new Map();
         list.forEach((x, i) => { const r = find(i); if (!by.has(r)) by.set(r, []); by.get(r).push(x); });
@@ -19994,7 +20025,7 @@
             if (kind === 'artist') {
                 const d = getFollowing(), a = findArtist(key, d);
                 if (!a || !a.seen) return;
-                a.count = fresh.filter(p => p.id > a.seen && !reps.has(+p.id)).length;
+                a.count = fresh.filter(p => p.id > a.seen && !reps.has(+p.id) && postUnseen(p.id)).length;
                 a.reposts = fresh.filter(p => p.id > a.seen && reps.has(+p.id)).length;
                 if (!a.count) a.more = false;
                 saveFollowing(d);
@@ -20003,7 +20034,7 @@
             } else {
                 const list = getSavedSearches(), s = findSavedSearch(key, list);
                 if (!s || !s.seen) return;
-                s.count = fresh.filter(p => p.id > s.seen && !reps.has(+p.id)).length;
+                s.count = fresh.filter(p => p.id > s.seen && !reps.has(+p.id) && postUnseen(p.id)).length;
                 if (!s.count) s.more = false;
                 saveSavedSearches(list);
                 renderSavedBox();
@@ -20099,13 +20130,14 @@
                 meta.append(idEl, what, facts);
                 card.append(link, meta);
                 if (k !== id) {
-                    const out = document.createElement('button');
-                    out.type = 'button';
-                    out.className = 's34-la-out';
-                    out.textContent = '✕';
-                    out.title = 'Not the same picture – don\'t match these two again';
-                    out.addEventListener('click', () => { laMarkNotSame(id, k); render(); laRepaint(); });
-                    card.appendChild(out);
+                    // (3.28, F19 + F21 from Marie) compare with this one, and your answer
+                    const acts = document.createElement('div');
+                    acts.className = 's34-la-acts';
+                    const act = (text, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 's34-la-act'; b.textContent = text; b.setAttribute('aria-label', label); b.addEventListener('click', fn); acts.appendChild(b); return b; };
+                    act('⇆ Compare', 'Compare with #' + id, () => openCompare(id, k));
+                    act('◐ Version', 'An alternative version – not the same picture', () => { laMarkPair(id, k, false); showToast('Noted: an alternative version.'); render(); laRepaint(); });
+                    act('✕ Not alike', 'Not a look-alike', () => { laMarkPair(id, k, false); laMarkNotSame(id, k); render(); laRepaint(); });
+                    card.appendChild(acts);
                 }
                 row.appendChild(card);
             });
@@ -20119,10 +20151,11 @@
             }))).then(() => { if (row.isConnected) laMarkTops(row, got); });
             const note = document.createElement('div');
             note.className = 's34-win-note';
-            note.textContent = 'Compared by their thumbnails, only on this device – it can be wrong: ✕ on a picture says "not the same". Click a picture to open the post.';
+            note.textContent = 'Compared by their pictures, only on this device – it can be wrong: "◐ Version" (another outfit, a futa version …) or "✕ Not alike" says so, and teaches the check. "⇆ Compare" puts the two on top of each other. Click a picture to open the post.';
             w.body.appendChild(note);
         }
         render();
+        w.overlay.addEventListener('s34-la-redo', () => render());
         return w;
     }
 
@@ -20186,6 +20219,9 @@
         .s34-la-view svg { width: 14px; height: 14px; }
         .s34-la-view[hidden] { display: none !important; }
         .s34-la-of-row { flex-wrap: wrap; }
+        .s34-la-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+        .s34-la-act { all: unset; cursor: pointer; padding: 3px 8px; border-radius: 99px; font: 600 11.5px system-ui, sans-serif; color: #dcdce2 !important; background: rgba(255,255,255,.08) !important; }
+        .s34-la-act:hover { background: #ff5f8f !important; color: #fff !important; }
         .s34-la-facts { width: 100%; display: flex; flex-wrap: wrap; gap: 1px 8px; color: #8e8e9a !important; }
         .s34-la-facts span { white-space: nowrap; }
         .s34-la-facts .s34-tc-low { color: #ffb347 !important; }
@@ -21058,10 +21094,14 @@
     //  a 12 × 12 grid of colours. Re-uploads differ nowhere (only compression);
     //  a variant differs clearly in a few spots. Videos: frames taken at the
     //  same moment are compared, most of them decide.
-    //  The answer per pair is kept (steamy34_la_var: 1 same, 0 variant).
+    //  What the finer look measured per pair is kept (steamy34_la_vd), so the
+    //  line between "same" and "variant" can move later: (F21, Marie) your own
+    //  "Same picture" / "Alternative version" / "Not a look-alike" marks
+    //  (steamy34_la_user) win for their pair, and teach where that line is.
     // ======================================================================
     const LA_DET_KEY = 'steamy34_la_detail';   // post → colour grid of its thumbnail (only posts that had a look-alike)
-    const LA_VAR_KEY = 'steamy34_la_var';      // "a|b" → 1 same picture, 0 a variant
+    const LA_VAR_KEY = 'steamy34_la_vd';       // "a|b" → the measured differences (one per frame pair; pictures: one)
+    const LA_USER_KEY = 'steamy34_la_user';    // "a|b" → your mark: 1 the same picture, 0 a variant / not a look-alike
     const VP_DET_KEY = 'steamy34_videodetail'; // video → colour grids of its frames (lined up with its frame times)
     const LA_DET_MAX = 3;                      // grid cells that may differ for "the same picture"
     const laStores = {};
@@ -21080,6 +21120,47 @@
         }, 900);
     }
     const laVarLoad = () => laStore(LA_VAR_KEY);
+    const laUserLoad = () => laStore(LA_USER_KEY);
+    // The line: how many cells may differ for "the same picture" - 3, or what your marks say
+    let laDetMaxCache = null;
+    function laDetMax() {
+        if (laDetMaxCache != null) return laDetMaxCache;
+        const u = laUserLoad(), m = laVarLoad(), samples = [];
+        for (const k in u) {
+            const d = m[k];
+            if (!Array.isArray(d) || !d.length) continue;
+            const s = d.slice().sort((a, b) => a - b);
+            samples.push({ d: s[Math.floor((s.length - 1) / 2)], same: u[k] === 1 });
+        }
+        let best = LA_DET_MAX, err = Infinity;
+        for (let t = 1; t <= 12; t++) {
+            const e = samples.reduce((n, x) => n + ((x.d <= t) !== x.same ? 1 : 0), 0);
+            if (e < err || (e === err && Math.abs(t - LA_DET_MAX) < Math.abs(best - LA_DET_MAX))) { err = e; best = t; }
+        }
+        return (laDetMaxCache = best);
+    }
+    // 1 same, 0 variant, undefined not measured yet
+    function laVarOf(key) {
+        const u = laUserLoad();
+        if (key in u) return u[key];
+        const d = laVarLoad()[key];
+        if (!Array.isArray(d)) return undefined;
+        if (!d.length) return 1;
+        const t = laDetMax(), same = d.filter(x => x <= t).length;
+        return d.length - same > same ? 0 : 1;
+    }
+    // Your mark for a pair (F21)
+    function laMarkPair(a, b, same) {
+        a = String(a); b = String(b);
+        const key = laPairKey(a, b);
+        laUserLoad()[key] = same ? 1 : 0;
+        laStoreSave(LA_USER_KEY, 20000);
+        laDetMaxCache = null;
+        if (same) { try { const n = laNotLoad(); if (n[key]) { delete n[key]; GM_setValue(LA_NOT_KEY, n); } } catch (e) {} }
+        // measure it too (if it isn't yet), so the mark can teach the line
+        if (!Array.isArray(laVarLoad()[key])) laVerdict(a, b).then(() => { laDetMaxCache = null; }).catch(() => {});
+        if (typeof laRepaintSoon === 'function') laRepaintSoon();
+    }
     const vpDetLoad = () => laStore(VP_DET_KEY);
     function vpDetSet(id, grids) { vpDetLoad()[id] = grids; laStoreSave(VP_DET_KEY, 1500); }
 
@@ -21146,36 +21227,36 @@
     async function laVerdict(a, b, hints) {
         a = String(a); b = String(b);
         const key = laPairKey(a, b), m = laVarLoad();
-        if (key in m) return m[key];
+        if (Array.isArray(m[key]) || key in laUserLoad()) return laVarOf(key);
         const [ea, eb] = await Promise.all([laEntries(a, hints && hints[a]), laEntries(b, hints && hints[b])]);
         if (!ea.length || !eb.length) return null;
-        let same = 0, vari = 0;
+        const diffs = [];
         const fa = ea.filter(e => e.t !== 'p'), fb = eb.filter(e => e.t !== 'p');
         // two videos: the frames of the same moment (only those that show the same scene)
         fa.forEach(x => {
             const y = fb.find(z => z.t === x.t);
             if (!y || !x.h || !y.h || laSame(x.h, y.h, LA_GROUP) < 0) return;
-            if (laDetDiff(x.g, y.g) <= LA_DET_MAX) same++; else vari++;
+            diffs.push(laDetDiff(x.g, y.g));
         });
-        if (!same && !vari) {
+        if (!diffs.length) {
             // pictures, or a picture and a video: the closest pair decides
             let best = Infinity;
             ea.forEach(x => eb.forEach(y => { if (x.h && y.h && laSame(x.h, y.h, LA_GROUP) < 0) return; best = Math.min(best, laDetDiff(x.g, y.g)); }));
             if (best === Infinity) return null;
-            if (best <= LA_DET_MAX) same = 1; else vari = 1;
+            diffs.push(best);
         }
-        const v = vari > same ? 0 : 1;
-        m[key] = v;
+        m[key] = diffs;
         laStoreSave(LA_VAR_KEY, 20000);
-        return v;
+        if (key in laUserLoad()) laDetMaxCache = null;
+        return laVarOf(key);
     }
 
     // Pairs the marks are waiting on: checked in the background, two at a time
     const laVarTried = new Set(), laVarQueue = [], laVarQueued = new Set();
     let laVarWorkers = 0;
     function laPairKnown(a, b) {
-        const key = laPairKey(String(a), String(b)), m = laVarLoad();
-        if (key in m) return m[key] === 1;
+        const key = laPairKey(String(a), String(b)), v = laVarOf(key);
+        if (v !== undefined) return v === 1;
         if (laVarTried.has(key)) return true; // couldn't tell: the rough match stands
         if (!laVarQueued.has(key)) { laVarQueued.add(key); laVarQueue.push([String(a), String(b)]); while (laVarWorkers < 2 && laVarQueue.length) laVarWork(); }
         return null;
@@ -21199,12 +21280,309 @@
         for (const [a, b] of pairs) {
             if (stop && stop()) return;
             const key = laPairKey(String(a), String(b));
-            if (key in laVarLoad() || laVarTried.has(key)) continue;
+            if (laVarOf(key) !== undefined || laVarTried.has(key)) continue;
             let v = null;
             try { v = await laVerdict(a, b, hints); } catch (e) {}
             if (v == null) laVarTried.add(key);
         }
     }
+    // ======================================================================
+    //  (3.28, F19 + F20 + F21 from Marie) Compare two posts
+    //  - Slider: both on top of each other, a handle to drag across - left of
+    //    it the first post, right of it the second. Or side by side.
+    //  - Videos play together (one time bar for both); the sound comes from
+    //    one of them, your pick.
+    //  - Sound waveforms: both videos' sound as two lines, and where they
+    //    differ (another voice actor, other music …). Loads the whole video
+    //    files once, only when you ask.
+    //  - Your answer, which teaches the look-alike check (23j): same picture /
+    //    alternative version / not a look-alike.
+    //  Opened from "View look-alikes" (⇆ Compare on a card).
+    // ======================================================================
+    const LA_CMP_MAX_MB = 200;
+
+    function openCompare(a, b) {
+        a = String(a); b = String(b);
+        document.querySelectorAll('.s34-cmp-overlay').forEach(o => o.remove());
+        const w = openWindow({ cls: 's34-cmp-overlay', icon: LA_ICON, title: 'Compare', width: 1180 });
+        w.setSub('#' + a + '  ⇆  #' + b);
+        const st = { a, b, mode: 'slider', at: 50, media: {}, vids: [], sound: 'a', raf: 0, waves: null, closed: false };
+        // the window underneath waits (Esc closes this one first)
+        const under = Array.from(document.querySelectorAll('.s34-la-overlay')).filter(o => o !== w.overlay && !o.classList.contains('s34-under-popup'));
+        under.forEach(o => o.classList.add('s34-under-popup'));
+        w.onClose = () => { st.closed = true; cancelAnimationFrame(st.raf); st.vids.forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }); under.forEach(o => o.classList.remove('s34-under-popup')); };
+
+        const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+        const btn = (cls, text, fn) => { const x = el('button', 's34-cmp-btn ' + (cls || ''), text); x.type = 'button'; x.addEventListener('click', fn); return x; };
+
+        // the bar on top
+        const bar = el('div', 's34-cmp-bar');
+        const modeSlider = btn('s34-on', '◧ Slider', () => setMode('slider')), modeSide = btn('', '◫ Side by side', () => setMode('side'));
+        const swap = btn('', '⇄ Swap', () => { w.close(); openCompare(b, a); });
+        const play = btn('s34-cmp-play', '▶', () => { const m = st.vids[0]; if (!m) return; if (m.paused) st.vids.forEach(v => v.play().catch(() => {})); else st.vids.forEach(v => v.pause()); });
+        const sound = btn('s34-cmp-sound', '🔇', () => { st.sound = st.sound === 'a' ? 'b' : st.sound === 'b' ? 'off' : 'a'; applySound(); });
+        const waveBtn = btn('s34-cmp-wavebtn', '〰 Sound waveforms', () => loadWaves());
+        bar.append(modeSlider, modeSide, swap, el('span', 's34-cmp-gap'), play, sound, waveBtn);
+
+        const stage = el('div', 's34-cmp-stage s34-cmp-slider');
+        const paneA = el('div', 's34-cmp-pane s34-cmp-a'), paneB = el('div', 's34-cmp-pane s34-cmp-b');
+        const tagA = el('span', 's34-cmp-tag s34-cmp-tag-a', '#' + a), tagB = el('span', 's34-cmp-tag s34-cmp-tag-b', '#' + b);
+        const handle = el('div', 's34-cmp-handle'); handle.appendChild(el('b', '', '⇆'));
+        stage.append(paneA, paneB, tagA, tagB, handle);
+        const loading = el('div', 's34-cmp-loading', 'Loading both…');
+        stage.appendChild(loading);
+
+        const time = el('div', 's34-cmp-time');
+        const track = el('div', 's34-cmp-track'); track.appendChild(el('i'));
+        const clock = el('span', 's34-cmp-clock', '');
+        time.append(track, clock);
+
+        const waves = el('div', 's34-cmp-waves');
+        const facts = el('div', 's34-cmp-facts');
+
+        // your answer
+        const ans = el('div', 's34-cmp-answer');
+        ans.appendChild(el('span', 's34-cmp-q', 'These two are…'));
+        const mark = (same, note) => { laMarkPair(a, b, same); if (same === false && note === 'not') laMarkNotSame(a, b); showToast(note === 'same' ? 'Noted: the same picture.' : note === 'not' ? 'Noted: not a look-alike.' : 'Noted: an alternative version – not marked as the same any more.'); if (typeof laRepaint === 'function') laRepaint(); refreshAnswer(); document.querySelectorAll('.s34-la-of-overlay').forEach(o => o.dispatchEvent(new CustomEvent('s34-la-redo'))); };
+        const aSame = btn('', '✓ The same picture', () => mark(true, 'same'));
+        const aVer = btn('', '◐ Alternative version', () => mark(false, 'version'));
+        const aNot = btn('', '✕ Not a look-alike', () => mark(false, 'not'));
+        ans.append(aSame, aVer, aNot);
+        function refreshAnswer() {
+            const key = laPairKey(a, b), u = laUserLoad()[key], not = laNotLoad()[key];
+            aSame.classList.toggle('s34-on', u === 1);
+            aVer.classList.toggle('s34-on', u === 0 && !not);
+            aNot.classList.toggle('s34-on', !!not);
+        }
+        refreshAnswer();
+
+        w.body.append(bar, stage, time, waves, facts, ans);
+
+        function setMode(m) {
+            st.mode = m;
+            stage.classList.toggle('s34-cmp-slider', m === 'slider');
+            stage.classList.toggle('s34-cmp-side', m === 'side');
+            modeSlider.classList.toggle('s34-on', m === 'slider');
+            modeSide.classList.toggle('s34-on', m === 'side');
+            place();
+        }
+        function place() {
+            paneB.style.clipPath = st.mode === 'slider' ? `inset(0 0 0 ${st.at}%)` : '';
+            handle.style.left = st.at + '%';
+        }
+        place();
+        // drag anywhere on the picture to move the handle
+        let drag = false;
+        const moveTo = e => { const r = stage.getBoundingClientRect(); st.at = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); place(); };
+        stage.addEventListener('pointerdown', e => { if (st.mode !== 'slider') return; drag = true; try { stage.setPointerCapture(e.pointerId); } catch (x) {} moveTo(e); e.preventDefault(); });
+        stage.addEventListener('pointermove', e => { if (drag) moveTo(e); });
+        ['pointerup', 'pointercancel'].forEach(n => stage.addEventListener(n, () => { drag = false; }));
+        stage.addEventListener('contextmenu', e => e.preventDefault());
+
+        // the two posts
+        Promise.all([a, b].map(id => getPostMedia(postPageUrl(id), 'popup').catch(() => null))).then(([ma, mb]) => {
+            if (st.closed) return;
+            loading.remove();
+            st.media = { a: ma, b: mb };
+            [[paneA, ma, a], [paneB, mb, b]].forEach(([pane, m, id]) => {
+                if (!m || !(m.video || m.image)) { pane.appendChild(el('div', 's34-cmp-none', '#' + id + ' didn\'t load')); return; }
+                if (m.video) {
+                    const v = document.createElement('video');
+                    v.src = m.video; v.loop = true; v.muted = true; v.playsInline = true; v.preload = 'auto';
+                    v.disablePictureInPicture = true;
+                    v.setAttribute('controlsList', 'nodownload nofullscreen noremoteplayback');
+                    pane.appendChild(v);
+                    st.vids.push(v);
+                    v.addEventListener('loadedmetadata', () => fitStage());
+                } else {
+                    const p = el('div', 's34-cmp-pic');
+                    p.style.backgroundImage = 'url("' + m.image.replace(/"/g, '%22') + '")';
+                    pane.appendChild(p);
+                    const probe = new Image(); probe.onload = () => { pane.dataset.w = probe.naturalWidth; pane.dataset.h = probe.naturalHeight; fitStage(); }; probe.src = m.image;
+                }
+            });
+            const hasVid = st.vids.length > 0;
+            w.overlay.classList.toggle('s34-cmp-hasvid', hasVid);
+            if (hasVid) { applySound(); st.vids.forEach(v => v.play().catch(() => {})); tick(); }
+            fitStage();
+        });
+        // the stage takes the first post's shape (the second is fitted into it)
+        function fitStage() {
+            const m = paneA.querySelector('video'), wa = m ? m.videoWidth : +paneA.dataset.w, ha = m ? m.videoHeight : +paneA.dataset.h;
+            if (wa && ha) { const r = (st.mode === 'side' ? 2 : 1) * wa / ha; stage.style.aspectRatio = String(r); stage.style.width = `min(100%, calc((100vh - 300px) * ${r.toFixed(4)}))`; }
+            const mb = paneB.querySelector('video'), wb = mb ? mb.videoWidth : +paneB.dataset.w, hb = mb ? mb.videoHeight : +paneB.dataset.h;
+            facts.textContent = wa && wb ? (Math.abs(wa / ha - wb / hb) > 0.02 ? `Different shapes (${wa}×${ha} and ${wb}×${hb}) – both are fitted into the same box.` : `${wa}×${ha} and ${wb}×${hb}`) : '';
+        }
+        modeSide.addEventListener('click', fitStage);
+        modeSlider.addEventListener('click', fitStage);
+
+        function applySound() {
+            const [va, vb] = [paneA.querySelector('video'), paneB.querySelector('video')];
+            if (va) va.muted = st.sound !== 'a';
+            if (vb) vb.muted = st.sound !== 'b';
+            sound.textContent = st.sound === 'off' ? '🔇 Sound off' : '🔊 Sound: #' + (st.sound === 'a' ? a : b);
+        }
+        // one clock for both: the second follows the first
+        function tick() {
+            if (st.closed) return;
+            const [va, vb] = [paneA.querySelector('video'), paneB.querySelector('video')];
+            const lead = va || vb;
+            if (va && vb && !va.paused && Math.abs(vb.currentTime - va.currentTime) > 0.12 && vb.duration > va.currentTime) vb.currentTime = va.currentTime;
+            if (lead && lead.duration) {
+                track.firstChild.style.width = (lead.currentTime / lead.duration * 100) + '%';
+                clock.textContent = (videoLengthText(lead.currentTime) || '0:00') + ' / ' + videoLengthText(lead.duration);
+                play.textContent = lead.paused ? '▶' : '⏸';
+                if (st.waves) st.waves.forEach(c => c.mark(lead.currentTime / lead.duration));
+            }
+            st.raf = requestAnimationFrame(tick);
+        }
+        const seek = f => st.vids.forEach(v => { if (v.duration) v.currentTime = Math.max(0, Math.min(v.duration - 0.05, f * (st.vids[0].duration || v.duration))); });
+        track.addEventListener('pointerdown', e => { const r = track.getBoundingClientRect(); seek((e.clientX - r.left) / r.width); });
+
+        // ---- F20: the sound, as waveforms ----
+        async function loadWaves() {
+            const ids = [['a', a], ['b', b]].filter(([k]) => st.media[k] && st.media[k].video);
+            if (!ids.length) { showToast('Only videos have sound.'); return; }
+            waveBtn.disabled = true;
+            waves.replaceChildren();
+            const rows = ids.map(([k, id]) => { const r = el('div', 's34-cmp-wrow s34-cmp-w' + k); r.append(el('span', 's34-cmp-wlab', '#' + id), el('span', 's34-cmp-wnote', 'loading the sound…')); waves.appendChild(r); return { k, id, r }; });
+            const peaks = await Promise.all(rows.map(async row => {
+                const note = row.r.querySelector('.s34-cmp-wnote');
+                const buf = await cmpFetchAll(st.media[row.k].video, n => { note.textContent = 'loading the sound… ' + (n / 1048576).toFixed(1) + ' MB'; });
+                if (st.closed) return null;
+                if (!buf) { note.textContent = buf === false ? `too big (over ${LA_CMP_MAX_MB} MB)` : 'didn\'t load'; return null; }
+                note.textContent = 'reading the sound…';
+                const p = await cmpPeaks(buf, 900);
+                if (!p) { note.textContent = 'no sound in this video'; return null; }
+                note.remove();
+                return p;
+            }));
+            if (st.closed) return;
+            st.waves = [];
+            rows.forEach((row, i) => { if (peaks[i]) st.waves.push(cmpDraw(row.r, peaks[i], row.k === 'a' ? '#ff5f8f' : '#6fb7ff', f => seek(f))); });
+            if (peaks[0] && peaks[1]) {
+                // where they differ: the louder the bar, the more they differ there
+                const diff = peaks[0].map((v, i) => Math.abs(v - (peaks[1][i] || 0)));
+                const r = el('div', 's34-cmp-wrow s34-cmp-wdiff'); r.appendChild(el('span', 's34-cmp-wlab', 'Difference'));
+                waves.appendChild(r);
+                st.waves.push(cmpDraw(r, diff, '#ffb347', f => seek(f)));
+                const avg = diff.reduce((s, v) => s + v, 0) / diff.length;
+                r.appendChild(el('span', 's34-cmp-wsum', avg < 0.04 ? 'about the same sound' : avg < 0.12 ? 'a bit different' : 'clearly different sound'));
+            }
+            waveBtn.disabled = false;
+        }
+        return w;
+    }
+
+    // A whole video file (for its sound), with how much came so far
+    function cmpFetchAll(url, onProgress) {
+        return new Promise(resolve => {
+            let req = null, done = false;
+            const end = r => { if (!done) { done = true; resolve(r); } };
+            try {
+                req = GM_xmlhttpRequest({
+                    method: 'GET', url, responseType: 'arraybuffer', timeout: 180000,
+                    headers: { Referer: location.origin + '/' },
+                    onprogress: e => { if (!e) return; if (e.loaded > LA_CMP_MAX_MB * 1048576) { try { req && req.abort && req.abort(); } catch (x) {} end(false); return; } try { onProgress(e.loaded); } catch (x) {} },
+                    onload: async r => {
+                        try {
+                            let buf = r.response;
+                            if (buf instanceof Blob) buf = await buf.arrayBuffer();
+                            end(r.status >= 200 && r.status < 300 && buf instanceof ArrayBuffer && buf.byteLength > 64 ? buf : null);
+                        } catch (e) { end(null); }
+                    },
+                    onerror: () => end(null), ontimeout: () => end(null), onabort: () => end(null)
+                });
+            } catch (e) { end(null); }
+        });
+    }
+    // The sound → n loudness values (0 … 1)
+    async function cmpPeaks(buf, n) {
+        let ctx;
+        try {
+            ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
+            const audio = await ctx.decodeAudioData(buf.slice(0));
+            const chans = [];
+            for (let c = 0; c < audio.numberOfChannels; c++) chans.push(audio.getChannelData(c));
+            const len = audio.length, step = Math.max(1, Math.floor(len / n)), out = new Array(n).fill(0);
+            let top = 0;
+            for (let i = 0; i < n; i++) {
+                let m = 0;
+                const from = i * step, to = Math.min(len, from + step);
+                for (let j = from; j < to; j += 4) for (const ch of chans) { const v = Math.abs(ch[j]); if (v > m) m = v; }
+                out[i] = m; if (m > top) top = m;
+            }
+            if (top < 0.002) return null;
+            return out.map(v => v / top);
+        } catch (e) { return null; }
+    }
+    // One waveform row; click to jump; .mark(f) moves the line that shows where you are
+    function cmpDraw(row, peaks, colour, onSeek) {
+        const c = document.createElement('canvas');
+        c.className = 's34-cmp-wave';
+        row.appendChild(c);
+        const draw = at => {
+            const W = c.clientWidth || 800, H = c.clientHeight || 54, dpr = window.devicePixelRatio || 1;
+            if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+            const g = c.getContext('2d');
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            g.clearRect(0, 0, W, H);
+            const bw = W / peaks.length;
+            for (let i = 0; i < peaks.length; i++) {
+                const h = Math.max(1, peaks[i] * (H - 4));
+                g.fillStyle = (i / peaks.length) <= at ? colour : colour + '66';
+                g.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 0.4), h);
+            }
+            g.fillStyle = '#fff';
+            g.fillRect(Math.round(at * W), 0, 1.5, H);
+        };
+        let last = -1;
+        draw(0);
+        c.addEventListener('pointerdown', e => { const r = c.getBoundingClientRect(); onSeek((e.clientX - r.left) / r.width); });
+        return { mark: f => { if (Math.abs(f - last) < 0.002) return; last = f; draw(f); } };
+    }
+
+    const LA_CMP_CSS = `
+        .s34-cmp-overlay .s34-win { max-height: calc(100vh - 24px); }
+        .s34-cmp-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+        .s34-cmp-gap { flex: 1; }
+        .s34-cmp-btn { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 99px; font: 600 13px system-ui, sans-serif; color: #dcdce2 !important; background: rgba(255,255,255,.08) !important; }
+        .s34-cmp-btn:hover { background: rgba(255,255,255,.15) !important; }
+        .s34-cmp-btn.s34-on { color: #fff !important; background: #ff5f8f !important; }
+        .s34-cmp-btn[disabled] { opacity: .5; pointer-events: none; }
+        .s34-cmp-play, .s34-cmp-sound, .s34-cmp-wavebtn { display: none; }
+        .s34-cmp-hasvid .s34-cmp-play, .s34-cmp-hasvid .s34-cmp-sound, .s34-cmp-hasvid .s34-cmp-wavebtn { display: inline-block; }
+        .s34-cmp-stage { position: relative; width: min(100%, calc((100vh - 300px) * 1.7778)); aspect-ratio: 16 / 9; margin: 0 auto; background: #000 !important; border-radius: 10px; overflow: hidden;
+            touch-action: none; -webkit-user-select: none; user-select: none; }
+        .s34-cmp-pane { position: absolute; inset: 0; }
+        .s34-cmp-pane video, .s34-cmp-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: center / contain no-repeat; }
+        .s34-cmp-slider { cursor: ew-resize; }
+        .s34-cmp-side .s34-cmp-a { right: 50%; } .s34-cmp-side .s34-cmp-b { left: 50%; }
+        .s34-cmp-side .s34-cmp-handle { display: none; }
+        .s34-cmp-handle { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff !important; box-shadow: 0 0 8px rgba(0,0,0,.6); pointer-events: none; }
+        .s34-cmp-handle b { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font: 700 15px system-ui, sans-serif; color: #111 !important; background: #fff !important; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+        .s34-cmp-tag { position: absolute; top: 8px; padding: 3px 9px; border-radius: 99px; font: 700 12px system-ui, sans-serif; color: #fff !important; pointer-events: none; }
+        .s34-cmp-tag-a { left: 8px; background: rgba(255,95,143,.9) !important; } .s34-cmp-tag-b { right: 8px; background: rgba(60,140,255,.9) !important; }
+        .s34-cmp-loading, .s34-cmp-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 14px system-ui, sans-serif; color: #aaa !important; }
+        .s34-cmp-time { display: none; align-items: center; gap: 10px; margin-top: 8px; }
+        .s34-cmp-hasvid .s34-cmp-time { display: flex; }
+        .s34-cmp-track { flex: 1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.15) !important; cursor: pointer; position: relative; }
+        .s34-cmp-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: #ff5f8f !important; }
+        .s34-cmp-clock { font: 600 12px system-ui, sans-serif; color: #aaa !important; min-width: 84px; text-align: right; }
+        .s34-cmp-waves:not(:empty) { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+        .s34-cmp-wrow { display: flex; align-items: center; gap: 10px; }
+        .s34-cmp-wlab { width: 92px; flex: none; font: 700 12px system-ui, sans-serif; color: #c8c8d0 !important; }
+        .s34-cmp-wa .s34-cmp-wlab { color: #ff8fae !important; } .s34-cmp-wb .s34-cmp-wlab { color: #8ec3ff !important; } .s34-cmp-wdiff .s34-cmp-wlab { color: #ffc77a !important; }
+        .s34-cmp-wnote, .s34-cmp-wsum { font: 500 12px system-ui, sans-serif; color: #9a9aa6 !important; white-space: nowrap; }
+        .s34-cmp-wave { flex: 1; height: 54px; min-width: 0; cursor: pointer; }
+        .s34-cmp-facts { margin-top: 8px; font: 500 12.5px system-ui, sans-serif; color: #9a9aa6 !important; }
+        .s34-cmp-answer { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); }
+        .s34-cmp-q { font: 600 13px system-ui, sans-serif; color: #c8c8d0 !important; margin-right: 4px; }
+        html.s34-sfw .s34-cmp-pane { filter: blur(24px); }
+    `;
+    if (location.hostname === 'localhost') window.__s34Peaks = cmpPeaks; // (for the checks only)
+    { const s = document.createElement('style'); s.id = 's34-compare'; s.textContent = LA_CMP_CSS; (document.head || document.documentElement).appendChild(s); }
     // ---- Quick tips: the most important keys & clicks at a glance ----
     // Shown once after installing (or updating to a version with new tips);
     // reopen it any time with the "?" in the popup or in the settings.
@@ -21421,6 +21799,13 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.28.1', date: '2026-12-21', notify: true, items: [
+            'Fix: viewed posts sometimes lost their 👁 again – when two tabs saved at the same moment, one could wipe the other\'s new marks. Now each tab puts them back. Also kept: up to 150,000 viewed posts (was 30,000).',
+            'Fix: NEW (Following, saved searches) goes away as soon as you have seen a post – viewed or downloaded – and those posts no longer count as new.',
+            'The phone feed is redone: full screen with nothing but the post. Swipe left for the details (♥, download, collection, follow, look-alikes, tags), swipe right puts them away, ✕ or Back leaves. Videos: a tap pauses, hold for 2×, double tap = ♥ favourite.',
+            'Compare two posts: in View look-alikes, "⇆ Compare" puts them on top of each other with a handle to drag across (or side by side). Videos play together, and "〰 Sound waveforms" shows where their sound differs.',
+            'Wrong look-alike? "◐ Version" (another outfit, a futa version …) or "✕ Not alike" says so – and the check learns from your answers.'
+        ] },
         { v: 'Beta 3.28', date: '2026-12-18', notify: true, items: [
             'Phones: "▶ Feed" on a posts page shows one post per screen – swipe up for the next, like TikTok or Shorts. Videos play on their own, a tap pauses, double tap = ♥ favourite. Download, collection and the popup are on the side, and the next pages load as you go.',
             'Videos show their length on the ▶ VID label ("▶ VID 0:42"). Settings → Posts page: always, while hovering, or off.',
@@ -23800,6 +24185,7 @@
 
     function fwIsNew(view, t) {
         const id = parseInt(thumbPostId(t), 10) || 0;
+        if (!postUnseen(id)) return false; // ((3.28.2) seen already - viewed or downloaded - isn't NEW)
         if (fwIsSearch(view.key)) { const s = fwSeen(view.key); return !!s && id > s; }
         const tags = view.key === FW_ALL ? thumbArtists(t, view.sources.reduce((all, s) => all.concat(s.tags), [])) : [view.key.slice(2)];
         return tags.some(tag => { const s = fwSeen(fwKeyArtist(tag)); return !!s && id > s; });
@@ -26567,17 +26953,23 @@
     `;
     { const st = document.createElement('style'); st.id = 's34-tag-sort'; st.textContent = TAG_SORT_CSS; (document.head || document.documentElement).appendChild(st); }
     // ======================================================================
-    //  (3.28, a Discord wish) Phones: the Feed - one post per screen, swipe
-    //  up for the next, like TikTok / Shorts
+    //  (3.28, a Discord wish; redone after the user's "looks very beginner
+    //  like … so much on the screen") Phones: the Feed - one post per screen
     //  - "▶ Feed" (bottom right on a posts page) opens it at the first post
     //    on screen; the page's posts, and the next pages load as you go.
-    //  - Videos play on their own (sound: the speaker button, remembered),
-    //    a tap pauses. Double tap = ♥ favourite.
-    //  - On the side: ♥, download, collection, and ⓘ = the normal popup.
+    //  - The screen shows only the post: a small ✕, the sound button on
+    //    videos and a thin bar to jump in a video. They fade after a moment.
+    //  - Swipe up / down: next / back. Swipe left: the details (fav, save,
+    //    collect, follow, look-alikes, tags). Swipe right: details away.
+    //    Leaving is ✕ or Back, never a swipe.
+    //  - Tap: pause a video / show the buttons. Double tap: ♥. Hold: 2×.
+    //  - Full screen (the browser's bar goes away), the blurred picture fills
+    //    the space around posts that don't fit the phone.
     //  - Only the post on screen and the next two load; far ones let go of
     //    their picture / video again. Back or ✕ closes it.
     // ======================================================================
     const FEED_SOUND_KEY = 'steamy34_feed_sound';
+    const FEED_HINT_KEY = 'steamy34_feed_hint';
     let feedState = null;
 
     function feedListOk() { return params.get('page') === 'post' && params.get('s') === 'list' || params.get('page') === 'favorites'; }
@@ -26610,11 +27002,18 @@
         ov.setAttribute('role', 'dialog');
         ov.setAttribute('aria-label', 'Feed');
         ov.innerHTML = `<div class="s34-feed-list"></div>
-            <button type="button" class="s34-feed-x" data-fd="close" aria-label="Close">✕</button>
-            <button type="button" class="s34-feed-sound" data-fd="sound" aria-label="Sound"></button>`;
+            <div class="s34-feed-chrome">
+                <button type="button" class="s34-feed-x" data-fd="close" aria-label="Close">✕</button>
+                <button type="button" class="s34-feed-sound" data-fd="sound" aria-label="Sound"></button>
+                <div class="s34-feed-bar" aria-label="Jump in the video"><i></i><b></b><span class="s34-feed-time"></span></div>
+            </div>
+            <div class="s34-feed-fast">2×</div>
+            <div class="s34-feed-dim" data-fd="sheet-off"></div>
+            <aside class="s34-feed-sheet" aria-label="Details"></aside>`;
         document.body.appendChild(ov);
         document.documentElement.classList.add('s34-feed-open');
-        const st = feedState = { ov, list: ov.querySelector('.s34-feed-list'), ids: new Set(), items: [], active: -1, sound: GM_getValue(FEED_SOUND_KEY, false) === true, poll: null, pushed: false, asked: 0 };
+        const st = feedState = { ov, list: ov.querySelector('.s34-feed-list'), sheet: ov.querySelector('.s34-feed-sheet'), ids: new Set(), items: [], active: -1,
+            sound: GM_getValue(FEED_SOUND_KEY, false) === true, poll: null, pushed: false, asked: 0, calm: null, tap: null, hold: null, held: false, touch: null, raf: 0 };
         feedSoundBtn();
         thumbs.forEach(feedAdd);
         const start = startThumb || feedStartThumb();
@@ -26628,8 +27027,23 @@
         // new posts on the page (the next page came in) join the feed
         st.poll = setInterval(() => { if (feedState === st) feedThumbs().forEach(t => { const x = feedAdd(t); if (x) st.obs.observe(x.el); }); }, 900);
         ov.addEventListener('click', feedClick);
-        ov.addEventListener('dblclick', e => { const it = e.target.closest('.s34-feed-media'); if (it) feedFav(it.closest('.s34-feed-item'), true); });
+        ov.addEventListener('touchstart', feedTouchStart, { passive: true });
+        ov.addEventListener('touchmove', feedTouchMove, { passive: true });
+        ov.addEventListener('touchend', feedTouchEnd, { passive: true });
+        ov.addEventListener('pointerdown', feedHoldStart);
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => ov.addEventListener(n, feedHoldEnd));
+        ov.addEventListener('contextmenu', e => e.preventDefault());
+        feedBarSetup();
+        feedWake();
+        feedHint();
+        // real full screen: the browser's own bar goes away too - only on a real phone
+        // (on a computer's phone preview it blew the page up to the whole monitor)
+        if (feedRealPhone()) try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
         try { history.pushState({ s34feed: true }, ''); st.pushed = true; } catch (e) {}
+    }
+
+    function feedRealPhone() {
+        try { return matchMedia('(pointer: coarse)').matches && (window.outerWidth || 0) <= innerWidth * 1.3 + 40 && (window.outerHeight || 0) <= innerHeight * 1.6 + 120; } catch (e) { return false; }
     }
 
     function closePhoneFeed(byBack) {
@@ -26637,10 +27051,13 @@
         if (!st) return;
         feedState = null;
         clearInterval(st.poll);
+        clearTimeout(st.calm); clearTimeout(st.tap); clearTimeout(st.hold);
+        cancelAnimationFrame(st.raf);
         try { st.obs.disconnect(); } catch (e) {}
         st.items.forEach(feedUnload);
         st.ov.remove();
         document.documentElement.classList.remove('s34-feed-open');
+        try { if (document.fullscreenElement) { const r = document.exitFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch (e) {}
         // back on the page at the post you got to
         const cur = st.items[st.active];
         if (cur && cur.thumb.isConnected) { try { cur.thumb.scrollIntoView({ block: 'center' }); } catch (e) {} }
@@ -26652,17 +27069,22 @@
         closePhoneFeed(true);
     });
     document.addEventListener('keydown', e => {
-        if (!feedState) return;
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePhoneFeed(); }
-        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); feedGo(e.key === 'ArrowDown' ? 1 : -1); }
+        if (!feedState || document.querySelector('.s34-overlay')) return;
+        const k = e.key;
+        if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); if (feedSheetOpen()) feedSheet(false); else closePhoneFeed(); }
+        else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); feedGo(k === 'ArrowDown' ? 1 : -1); }
+        else if (k === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); feedSwipe(-1); }
+        else if (k === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); feedSwipe(1); }
     }, true);
 
     function feedGo(dir) {
         const st = feedState, x = st && st.items[st.active + dir];
         if (x) st.list.scrollTo({ top: x.el.offsetTop, behavior: 'smooth' });
     }
+    const feedCur = () => feedState && feedState.items[feedState.active];
+    const feedVideo = x => x && x.media && x.media.tagName === 'VIDEO' ? x.media : null;
 
-    // One post as one screen
+    // One post as one screen: the post, and its own picture blurred behind it
     function feedAdd(thumb) {
         const st = feedState;
         const id = String(thumbPostId(thumb) || '');
@@ -26674,24 +27096,8 @@
         el.dataset.id = id;
         const pic = img ? (img.getAttribute('src') || img.dataset.s34Src || '') : '';
         const vid = !!img && isVideoThumb(img);
-        el.innerHTML = `<div class="s34-feed-media"><div class="s34-feed-ph"></div></div>
-            <div class="s34-feed-side">
-                <button type="button" class="s34-feed-btn s34-feed-fav" data-fd="fav" aria-label="Favourite"><b>♥</b><span>Fav</span></button>
-                <button type="button" class="s34-feed-btn" data-fd="dl" aria-label="Download"><b>⬇</b><span>Save</span></button>
-                <button type="button" class="s34-feed-btn" data-fd="coll" aria-label="Collection"><b>＋</b><span>Collect</span></button>
-                <button type="button" class="s34-feed-btn" data-fd="info" aria-label="Open in the popup"><b>ⓘ</b><span>More</span></button>
-            </div>
-            <div class="s34-feed-info"><b class="s34-feed-who"></b><span class="s34-feed-sub"></span></div>`;
-        if (pic) el.querySelector('.s34-feed-ph').style.backgroundImage = 'url("' + pic.replace(/"/g, '%22') + '")';
-        const tags = img ? thumbTagList(thumb) : [];
-        const who = tags.filter(t => tagTypes.get(t) === 'artist');
-        el.querySelector('.s34-feed-who').textContent = who.length ? who.slice(0, 2).map(prettyTag).join(', ') : '#' + id;
-        const sub = ['#' + id];
-        if (vid) sub.push('▶ video' + (typeof videoLengthOf === 'function' && videoLengthOf(id) ? ' ' + videoLengthText(videoLengthOf(id)) : ''));
-        const n = thumbTagCount(thumb);
-        if (n) sub.push('🏷 ' + n);
-        el.querySelector('.s34-feed-sub').textContent = sub.join(' · ');
-        el.querySelector('.s34-feed-fav').classList.toggle('s34-on', isFav(id));
+        el.innerHTML = '<div class="s34-feed-bg"></div><div class="s34-feed-media"><div class="s34-feed-ph"></div></div><div class="s34-feed-paused" aria-hidden="true">▶</div>';
+        if (pic) { const u = 'url("' + pic.replace(/"/g, '%22') + '")'; el.querySelector('.s34-feed-ph').style.backgroundImage = u; el.querySelector('.s34-feed-bg').style.backgroundImage = u; }
         const x = { id, thumb, el, vid, media: null, loading: null };
         st.items.push(x);
         st.list.appendChild(el);
@@ -26706,11 +27112,13 @@
             const d = k - i;
             if (d >= -1 && d <= 2) feedLoad(x);
             else if (Math.abs(d) > 4) feedUnload(x);
-            const v = x.el.querySelector('video');
-            if (v && k !== i) { try { v.pause(); } catch (e) {} }
+            const v = feedVideo(x);
+            if (v && k !== i) { try { v.pause(); v.playbackRate = 1; } catch (e) {} }
         });
         const cur = st.items[i];
         feedPlay(cur);
+        st.ov.classList.toggle('s34-feed-isvid', !!cur.vid);
+        if (feedSheetOpen()) feedFillSheet(cur);
         try { rememberView(cur.id); setThumbViewed(cur.id, true); } catch (e) {}
         // near the end: the next page
         if (i >= st.items.length - 3 && PAGE_LIST.state() === 'more' && Date.now() - st.asked > 1500) { st.asked = Date.now(); PAGE_LIST.more(); }
@@ -26730,6 +27138,10 @@
                 el.muted = !feedState.sound;
                 el.disablePictureInPicture = true;
                 el.setAttribute('controlsList', 'nodownload nofullscreen noremoteplayback');
+                el.addEventListener('play', () => x.el.classList.remove('s34-paused'));
+                el.addEventListener('pause', () => { if (feedCur() === x) x.el.classList.add('s34-paused'); });
+                x.vid = true;
+                if (feedCur() === x) feedState.ov.classList.add('s34-feed-isvid');
             } else if (m.image) {
                 el = document.createElement('div');
                 el.className = 's34-feed-pic';
@@ -26749,7 +27161,7 @@
         x.media = null;
     }
     function feedPlay(x) {
-        const v = x && x.media && x.media.tagName === 'VIDEO' ? x.media : null;
+        const v = feedVideo(x);
         if (!v) return;
         v.muted = !feedState.sound;
         const p = v.play();
@@ -26761,14 +27173,180 @@
         b.setAttribute('aria-pressed', String(feedState.sound));
     }
 
-    async function feedFav(item, onlyAdd) {
-        const x = item && feedState.items.find(y => y.el === item);
+    // The few buttons fade after a moment; any touch brings them back
+    function feedWake() {
+        const st = feedState;
+        if (!st) return;
+        st.ov.classList.remove('s34-feed-calm');
+        clearTimeout(st.calm);
+        st.calm = setTimeout(() => { if (feedState === st && !st.dragging) st.ov.classList.add('s34-feed-calm'); }, 2600);
+    }
+    // The first few times: how to get to the details
+    function feedHint() {
+        let n = 0;
+        try { n = GM_getValue(FEED_HINT_KEY, 0) || 0; } catch (e) {}
+        if (n >= 3) return;
+        try { GM_setValue(FEED_HINT_KEY, n + 1); } catch (e) {}
+        const h = document.createElement('div');
+        h.className = 's34-feed-hint';
+        h.innerHTML = '<b>←</b> Swipe left for details';
+        feedState.ov.appendChild(h);
+        setTimeout(() => h.remove(), 3600);
+    }
+
+    // ---- swipes: up / down is the list itself; left / right are ours ----
+    function feedTouchStart(e) {
+        const t = e.touches[0];
+        feedState.touch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now(), inSheet: !!e.target.closest('.s34-feed-sheet'), bar: !!e.target.closest('.s34-feed-bar') } : null;
+        feedWake();
+    }
+    function feedTouchMove(e) {
+        const s = feedState.touch, t = e.touches[0];
+        if (!s || !t) return;
+        if (Math.abs(t.clientX - s.x) > 12 || Math.abs(t.clientY - s.y) > 12) feedHoldEnd();
+    }
+    function feedTouchEnd(e) {
+        const st = feedState, s = st && st.touch, t = e.changedTouches[0];
+        if (!s || !t || s.bar) return;
+        st.touch = null;
+        const dx = t.clientX - s.x, dy = t.clientY - s.y;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - s.at > 800) return;
+        if (s.inSheet && dx < 0) return;
+        st.swiped = Date.now();
+        feedSwipe(dx < 0 ? -1 : 1);
+    }
+    // (left = the details; right = put them away. Leaving the feed is ✕ or Back only, never a swipe:
+    //  the user, 2026-12-19, a swipe "just goes back to posts page")
+    function feedSwipe(dir) {
+        if (dir < 0) { if (!feedSheetOpen()) feedSheet(true); }
+        else if (feedSheetOpen()) feedSheet(false);
+    }
+
+    // ---- hold a video: 2× while held ----
+    function feedHoldStart(e) {
+        const st = feedState;
+        if (!st || e.button > 0 || !e.target.closest('.s34-feed-media')) return;
+        clearTimeout(st.hold);
+        st.held = false;
+        st.hold = setTimeout(() => {
+            const v = feedVideo(feedCur());
+            if (!v || v.paused) return;
+            st.held = true;
+            v.playbackRate = 2;
+            st.ov.classList.add('s34-feed-2x');
+        }, 380);
+    }
+    function feedHoldEnd() {
+        const st = feedState;
+        if (!st) return;
+        clearTimeout(st.hold);
+        if (!st.ov.classList.contains('s34-feed-2x')) return;
+        st.ov.classList.remove('s34-feed-2x');
+        const v = feedVideo(feedCur());
+        if (v) v.playbackRate = 1;
+    }
+
+    // ---- the thin bar: where the video is, drag to jump ----
+    function feedBarSetup() {
+        const st = feedState, bar = st.ov.querySelector('.s34-feed-bar'), fill = bar.querySelector('i'), knob = bar.querySelector('b'), time = bar.querySelector('.s34-feed-time');
+        const tick = () => {
+            if (feedState !== st) return;
+            const v = feedVideo(feedCur());
+            const f = v && v.duration ? v.currentTime / v.duration : 0;
+            fill.style.width = (f * 100) + '%';
+            knob.style.left = (f * 100) + '%';
+            if (st.dragging && v && v.duration) time.textContent = (videoLengthText(v.currentTime) || '0:00') + ' / ' + videoLengthText(v.duration);
+            st.raf = requestAnimationFrame(tick);
+        };
+        st.raf = requestAnimationFrame(tick);
+        const seek = e => {
+            const v = feedVideo(feedCur());
+            if (!v || !v.duration) return;
+            const r = bar.getBoundingClientRect();
+            v.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * v.duration;
+        };
+        bar.addEventListener('pointerdown', e => { e.stopPropagation(); st.dragging = true; bar.classList.add('s34-on'); try { bar.setPointerCapture(e.pointerId); } catch (err) {} seek(e); feedWake(); });
+        bar.addEventListener('pointermove', e => { if (st.dragging) seek(e); });
+        const end = () => { if (!st.dragging) return; st.dragging = false; bar.classList.remove('s34-on'); time.textContent = ''; feedWake(); };
+        bar.addEventListener('pointerup', end);
+        bar.addEventListener('pointercancel', end);
+    }
+
+    // ---- the details: everything that isn't the post ----
+    const feedSheetOpen = () => !!feedState && feedState.ov.classList.contains('s34-feed-sheet-on');
+    function feedSheet(on) {
+        const st = feedState;
+        if (!st) return;
+        if (on) feedFillSheet(feedCur());
+        st.ov.classList.toggle('s34-feed-sheet-on', !!on);
+        feedWake();
+    }
+    function feedFillSheet(x) {
+        const sh = feedState.sheet;
+        sh.replaceChildren();
         if (!x) return;
-        const btn = item.querySelector('.s34-feed-fav');
-        if (onlyAdd && isFav(x.id)) { feedHeart(item); return; }
-        if (onlyAdd) feedHeart(item);
+        sh.dataset.id = x.id;
+        const img = x.thumb.querySelector('img');
+        const tags = img ? thumbTagList(x.thumb) : [];
+        const typeOf = t => { try { return tagTypes.get(t) || 'general'; } catch (e) { return 'general'; } };
+        const who = tags.filter(t => typeOf(t) === 'artist');
+        const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+        // who made it + follow
+        const head = sh.appendChild(add('div', 's34-fs-head'));
+        head.appendChild(add('b', 's34-fs-who', who.length ? who.slice(0, 3).map(prettyTag).join(' & ') : 'Post #' + x.id));
+        if (who.length && typeof toggleFollow === 'function') {
+            const f = head.appendChild(add('button', 's34-fs-follow'));
+            f.type = 'button'; f.dataset.fd = 'follow'; f.dataset.tag = who[0];
+            const on = isFollowed(who[0], getFollowing());
+            f.textContent = on ? 'Following' : 'Follow';
+            f.classList.toggle('s34-on', on);
+        }
+        // the facts (what the page knows now; score, rating and size come in a moment)
+        const facts = sh.appendChild(add('div', 's34-fs-facts'));
+        const fact = t => facts.appendChild(add('span', '', t));
+        fact('#' + x.id);
+        if (x.vid) fact('▶ ' + (typeof videoLengthOf === 'function' && videoLengthOf(x.id) ? videoLengthText(videoLengthOf(x.id)) : 'video'));
+        if (typeof laDetailsOf === 'function') laDetailsOf(x.id).then(f => {
+            if (!f || sh.dataset.id !== x.id) return;
+            if (f.score != null) fact('▲ ' + f.score);
+            if (f.rating) fact(f.rating);
+            if (f.size) fact(f.size);
+        });
+
+        // the actions
+        const acts = sh.appendChild(add('div', 's34-fs-acts'));
+        const act = (fd, icon, label, on) => { const b = acts.appendChild(add('button', 's34-fs-act' + (on ? ' s34-on' : ''))); b.type = 'button'; b.dataset.fd = fd; b.append(add('b', '', icon), add('span', '', label)); return b; };
+        act('fav', '♥', isFav(x.id) ? 'Faved' : 'Fav', isFav(x.id));
+        act('dl', '⬇', typeof isDownloaded === 'function' && isDownloaded(x.id) ? 'Saved' : 'Save', typeof isDownloaded === 'function' && isDownloaded(x.id));
+        act('coll', '＋', 'Collect');
+        act('info', '⤢', 'Open');
+
+        // look-alikes
+        const la = typeof laMatchesOf === 'function' && CONFIG.lookAlikeMarks ? laMatchesOf(x.id) : [];
+        if (la.length) { const b = sh.appendChild(add('button', 's34-fs-la', '≈ ' + la.length + ' look-alike' + (la.length === 1 ? '' : 's'))); b.type = 'button'; b.dataset.fd = 'la'; }
+
+        // the tags, by kind; a tap searches for it
+        const groups = [['artist', 'Artists'], ['character', 'Characters'], ['copyright', 'From'], ['general', 'Tags'], ['metadata', 'Meta']];
+        groups.forEach(([type, name]) => {
+            const list = tags.filter(t => typeOf(t) === type || (type === 'general' && !['artist', 'character', 'copyright', 'metadata'].includes(typeOf(t))));
+            if (!list.length) return;
+            sh.appendChild(add('h4', '', name));
+            const box = sh.appendChild(add('div', 's34-fs-tags'));
+            const many = type === 'general' && list.length > 40;
+            (many ? list.slice(0, 40) : list).forEach(t => { const c = box.appendChild(add('button', 's34-fs-tag s34-fs-' + type, prettyTag(t))); c.type = 'button'; c.dataset.fd = 'tag'; c.dataset.tag = t; });
+            if (many) { const m = box.appendChild(add('button', 's34-fs-tag s34-fs-more', '+' + (list.length - 40))); m.type = 'button'; m.dataset.fd = 'alltags'; }
+        });
+        if (!tags.length) sh.appendChild(add('p', 's34-fs-none', 'No tags on this post.'));
+        sh.scrollTop = 0;
+    }
+
+    async function feedFav(x, onlyAdd) {
+        if (!x) return;
+        if (onlyAdd) feedHeart(x.el);
+        if (onlyAdd && isFav(x.id)) return;
         await toggleFavourite(x.id, null);
-        btn.classList.toggle('s34-on', isFav(x.id));
+        if (feedSheetOpen() && feedCur() === x) feedFillSheet(x);
     }
     function feedHeart(item) {
         const h = document.createElement('span');
@@ -26781,36 +27359,57 @@
     function feedClick(e) {
         const st = feedState;
         if (!st) return;
+        feedWake();
+        if (st.swiped && Date.now() - st.swiped < 400) return;
         const b = e.target.closest('[data-fd]');
-        const item = e.target.closest('.s34-feed-item');
-        const x = item && st.items.find(y => y.el === item);
+        const x = feedCur();
         if (!b) {
-            // a tap on a video: pause / play
-            const v = x && x.media && x.media.tagName === 'VIDEO' && e.target.closest('.s34-feed-media') ? x.media : null;
-            if (v) { if (v.paused) feedPlay(x); else v.pause(); }
+            if (!e.target.closest('.s34-feed-media, .s34-feed-bg, .s34-feed-paused')) return;
+            if (st.held) { st.held = false; return; }
+            // one tap: pause / play (a picture: the buttons come back); two taps: ♥
+            if (st.tap) { clearTimeout(st.tap); st.tap = null; feedFav(x, true); return; }
+            st.tap = setTimeout(() => {
+                st.tap = null;
+                const v = feedVideo(x);
+                if (v) { if (v.paused) feedPlay(x); else v.pause(); }
+            }, 260);
             return;
         }
         const what = b.dataset.fd;
         if (what === 'close') closePhoneFeed();
+        else if (what === 'sheet-off') feedSheet(false);
         else if (what === 'sound') {
             st.sound = !st.sound;
             try { GM_setValue(FEED_SOUND_KEY, st.sound); } catch (err) {}
             feedSoundBtn();
-            const cur = st.items[st.active];
-            if (cur && cur.media && cur.media.tagName === 'VIDEO') { cur.media.muted = !st.sound; if (st.sound) feedPlay(cur); }
+            const v = feedVideo(x);
+            if (v) { v.muted = !st.sound; if (st.sound) feedPlay(x); }
         }
         else if (!x) return;
-        else if (what === 'fav') feedFav(item, false);
+        else if (what === 'fav') feedFav(x, false);
         else if (what === 'dl') { if (x.thumb.isConnected) thumbDownload(x.thumb, b); }
         else if (what === 'coll') {
             const img = x.thumb.querySelector('img');
             openCollectMenu(b, [{ id: x.id, thumb: img ? img.getAttribute('src') : '', tags: img ? thumbTags(img).trim() : '' }]);
         }
+        else if (what === 'follow') { toggleFollow(b.dataset.tag); feedFillSheet(x); }
+        else if (what === 'la') openLookAlikesOf(x.id);
+        else if (what === 'alltags') { b.parentNode.replaceChildren(); feedShowAllTags(x); }
+        else if (what === 'tag') { const t = b.dataset.tag; closePhoneFeed(); location.href = tagListUrl(t); }
         else if (what === 'info') {
             const t = x.thumb;
             closePhoneFeed();
             if (t.isConnected) openPopup(t);
         }
+    }
+    function feedShowAllTags(x) {
+        const box = feedState.sheet.querySelectorAll('.s34-fs-tags');
+        const img = x.thumb.querySelector('img');
+        const typeOf = t => { try { return tagTypes.get(t) || 'general'; } catch (e) { return 'general'; } };
+        const list = (img ? thumbTagList(x.thumb) : []).filter(t => !['artist', 'character', 'copyright', 'metadata'].includes(typeOf(t)));
+        const target = Array.from(box).find(b => !b.children.length);
+        if (!target) return;
+        list.forEach(t => { const c = document.createElement('button'); c.type = 'button'; c.className = 's34-fs-tag s34-fs-general'; c.dataset.fd = 'tag'; c.dataset.tag = t; c.textContent = prettyTag(t); target.appendChild(c); });
     }
 
     const FEED_CSS = `
@@ -26818,35 +27417,82 @@
             padding: 10px 16px; border-radius: 99px; border: 0 !important; cursor: pointer; font: 700 14px system-ui, -apple-system, sans-serif;
             color: #fff !important; background: #ff5f8f !important; box-shadow: 0 4px 16px rgba(0,0,0,.45); }
         html.s34-pv-open .s34-feed-fab, html.s34-fw-open .s34-feed-fab, html.s34-feed-open .s34-feed-fab { display: none; }
-        html.s34-feed-open, html.s34-feed-open body { overflow: hidden !important; }
-        .s34-feed { position: fixed; inset: 0; z-index: 2147483000; background: #000 !important; color: #f2f2f5 !important; -webkit-user-select: none; user-select: none; }
-        .s34-feed-list { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+        html.s34-feed-open, html.s34-feed-open body { overflow: hidden !important; overscroll-behavior: none !important; }
+        .s34-feed { position: fixed; inset: 0; z-index: 2147483000; overscroll-behavior: none; touch-action: pan-y; background: #000 !important; color: #f2f2f5 !important; -webkit-user-select: none; user-select: none;
+            -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
+        .s34-feed button { -webkit-tap-highlight-color: transparent; }
+        .s34-feed-list { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
         .s34-feed-list::-webkit-scrollbar { display: none; }
         .s34-feed-item { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
+        /* the post's own picture, blurred, fills the space around it: no black bars */
+        .s34-feed-bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.45) saturate(1.2); transform: translateZ(0); }
         .s34-feed-media { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
         .s34-feed-ph, .s34-feed-pic { position: absolute; inset: 0; background: center / contain no-repeat; }
-        .s34-feed-ph { filter: blur(2px); opacity: .7; }
+        .s34-feed-ph { filter: blur(2px); opacity: .75; }
         .s34-feed-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
         .s34-feed-media:has(.s34-feed-real) .s34-feed-ph { opacity: 0; transition: opacity .3s; }
-        .s34-feed-side { position: absolute; right: 8px; bottom: calc(86px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
-        .s34-feed-btn { all: unset; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 52px; cursor: pointer; font: 600 11px system-ui, sans-serif; color: #f2f2f5 !important; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
-        .s34-feed-btn b { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; font-size: 21px; background: rgba(20,20,24,.55) !important; }
-        .s34-feed-btn:focus-visible b { outline: 2px solid #ff5f8f; }
-        .s34-feed-fav.s34-on b { color: #ff5f8f !important; }
-        .s34-feed-info { position: absolute; left: 0; right: 70px; bottom: 0; padding: 40px 14px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 3px;
-            background: linear-gradient(transparent, rgba(0,0,0,.75)) !important; pointer-events: none; }
-        .s34-feed-who { font: 700 15px system-ui, sans-serif; color: #f2f2f5 !important; }
-        .s34-feed-sub { font: 500 12.5px system-ui, sans-serif; color: #c8c8d0 !important; }
-        .s34-feed-x, .s34-feed-sound { position: absolute; top: calc(10px + env(safe-area-inset-top)); z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 0 !important; cursor: pointer;
-            font-size: 18px; color: #f2f2f5 !important; background: rgba(20,20,24,.55) !important; }
-        .s34-feed-x { right: 10px; }
-        .s34-feed-sound { right: 58px; }
-        .s34-feed-heart { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 96px; color: #ff5f8f !important; pointer-events: none;
+        .s34-feed-paused { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 50%; display: none; align-items: center; justify-content: center;
+            font-size: 34px; padding-left: 6px; box-sizing: border-box; color: #fff !important; background: rgba(0,0,0,.35) !important; backdrop-filter: blur(6px); pointer-events: none; }
+        .s34-feed-item.s34-paused .s34-feed-paused { display: flex; }
+
+        /* the few things on the screen */
+        .s34-feed-chrome { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s; }
+        .s34-feed-chrome > * { pointer-events: auto; }
+        .s34-feed.s34-feed-calm .s34-feed-chrome { opacity: .35; }
+        .s34-feed.s34-feed-calm .s34-feed-x, .s34-feed.s34-feed-calm .s34-feed-sound { opacity: .55; }
+        .s34-feed-x, .s34-feed-sound { all: unset; position: absolute; top: calc(10px + env(safe-area-inset-top)); width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 16px; color: #fff !important; background: rgba(0,0,0,.28) !important; backdrop-filter: blur(8px); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+        .s34-feed-x { left: 10px; }
+        .s34-feed-sound { right: 10px; display: none; }
+        .s34-feed.s34-feed-isvid .s34-feed-sound { display: flex; }
+        .s34-feed-bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(22px + env(safe-area-inset-bottom)); display: none; cursor: pointer; touch-action: none; }
+        .s34-feed.s34-feed-isvid .s34-feed-bar { display: block; }
+        .s34-feed-bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(6px + env(safe-area-inset-bottom)); height: 2px; background: rgba(255,255,255,.25); }
+        .s34-feed-bar i { position: absolute; left: 0; bottom: calc(6px + env(safe-area-inset-bottom)); height: 2px; width: 0; background: #fff !important; }
+        .s34-feed-bar b { position: absolute; bottom: calc(3px + env(safe-area-inset-bottom)); width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff !important; opacity: 0; transition: opacity .2s, transform .2s; }
+        .s34-feed-bar.s34-on::before, .s34-feed-bar.s34-on i { height: 4px; }
+        .s34-feed-bar.s34-on b { opacity: 1; transform: scale(1.6); }
+        .s34-feed-time { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); font: 700 15px system-ui, sans-serif; color: #fff !important; text-shadow: 0 1px 4px #000; white-space: nowrap; }
+        .s34-feed-fast { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; font: 700 13px system-ui, sans-serif;
+            color: #fff !important; background: rgba(0,0,0,.45) !important; display: none; pointer-events: none; }
+        .s34-feed.s34-feed-2x .s34-feed-fast { display: block; }
+        .s34-feed-hint { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); padding: 9px 14px; border-radius: 99px; font: 700 14px system-ui, sans-serif; color: #fff !important;
+            background: rgba(0,0,0,.5) !important; backdrop-filter: blur(8px); pointer-events: none; animation: s34-feed-hint 3.6s ease-in-out forwards; }
+        .s34-feed-hint b { display: inline-block; animation: s34-feed-nudge 1s ease-in-out infinite; }
+        @keyframes s34-feed-hint { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes s34-feed-nudge { 50% { transform: translateX(-6px); } }
+
+        /* the details, from the right */
+        .s34-feed-dim { position: absolute; inset: 0; background: rgba(0,0,0,.35) !important; opacity: 0; pointer-events: none; transition: opacity .25s; }
+        .s34-feed.s34-feed-sheet-on .s34-feed-dim { opacity: 1; pointer-events: auto; }
+        .s34-feed-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: min(86%, 420px); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+            padding: calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); background: rgba(18,18,23,.94) !important; backdrop-filter: blur(18px);
+            border-left: 1px solid rgba(255,255,255,.08); transform: translateX(102%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+        .s34-feed.s34-feed-sheet-on .s34-feed-sheet { transform: none; }
+        .s34-fs-head { display: flex; align-items: center; gap: 10px; }
+        .s34-fs-who { flex: 1; font: 800 19px system-ui, sans-serif; color: #fff !important; overflow-wrap: anywhere; }
+        .s34-fs-follow { all: unset; cursor: pointer; padding: 7px 14px; border-radius: 99px; font: 700 13px system-ui, sans-serif; color: #fff !important; background: #ff5f8f !important; }
+        .s34-fs-follow.s34-on { background: rgba(255,255,255,.12) !important; color: #c8c8d0 !important; }
+        .s34-fs-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 16px; font: 500 13px system-ui, sans-serif; color: #a4a4b0 !important; }
+        .s34-fs-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+        .s34-fs-act { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 8px; border-radius: 14px;
+            background: rgba(255,255,255,.07) !important; font: 600 12px system-ui, sans-serif; color: #e8e8ee !important; }
+        .s34-fs-act b { font-size: 21px; line-height: 1; }
+        .s34-fs-act.s34-on { color: #ff8fae !important; background: rgba(255,95,143,.15) !important; }
+        .s34-fs-la { all: unset; cursor: pointer; display: block; margin-bottom: 14px; padding: 9px 12px; border-radius: 12px; font: 600 13.5px system-ui, sans-serif; color: #c9b4ff !important; background: rgba(139,61,255,.16) !important; }
+        .s34-feed-sheet h4 { margin: 12px 0 7px; font: 700 11px system-ui, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: #8a8a96 !important; }
+        .s34-fs-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+        .s34-fs-tag { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 99px; font: 500 13px system-ui, sans-serif; color: #dcdce2 !important; background: rgba(255,255,255,.08) !important; }
+        .s34-fs-artist { color: #ff9ab8 !important; } .s34-fs-character { color: #ffd27a !important; } .s34-fs-copyright { color: #b99bff !important; } .s34-fs-metadata { color: #9a9aa6 !important; }
+        .s34-fs-more { color: #fff !important; background: rgba(255,255,255,.16) !important; font-weight: 700; }
+        .s34-fs-none { color: #8a8a96 !important; font-size: 13px; }
+
+        .s34-feed-heart { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 96px; color: #ff5f8f !important; pointer-events: none; text-shadow: 0 4px 20px rgba(0,0,0,.4);
             animation: s34-feed-heart .8s ease-out forwards; }
         @keyframes s34-feed-heart { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); } 25% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
-        html.s34-sfw .s34-feed-media { filter: blur(24px); }
+        html.s34-sfw .s34-feed-media, html.s34-sfw .s34-feed-bg { filter: blur(24px); }
         html.s34-feed-open .s34-toasts { z-index: 2147483100 !important; }
-        html.s34-feed-open .s34-overlay { z-index: 2147483200 !important; }
+        html.s34-feed-open .s34-overlay, html.s34-feed-open .s34-cmenu { z-index: 2147483200 !important; }
     `;
     { const st = document.createElement('style'); st.id = 's34-phone-feed'; st.textContent = FEED_CSS; (document.head || document.documentElement).appendChild(st); }
     onReady(() => setTimeout(() => { try { setupPhoneFeed(); } catch (e) { console.warn('[steamy34] Feed:', e); } }, 60));

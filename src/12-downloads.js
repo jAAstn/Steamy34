@@ -294,7 +294,7 @@
 
     // ---- Viewed posts are remembered too (opened as page or popup) ----
     const VIEWED_KEY = 'steamy34_viewed';
-    const VIEWED_LIMIT = 30000;
+    const VIEWED_LIMIT = 150000; // ((3.28.2) was 30000: past that the oldest quietly lost their eye)
     let viewed = null;
     let viewedUnreadable = false; // same protection as for downloads
 
@@ -363,16 +363,44 @@
         if (getUnseen()[id]) setUnseen(id, false);
         if (!viewed) loadViewed();
         viewed[id] = viewedPending[id] = Date.now();
+        viewedForgotten.delete(String(id));
         clearTimeout(viewedSaveTimer);
         viewedSaveTimer = setTimeout(saveViewed, 1500);
+        dropNewBadges(id);
     }
+    // (3.28.2) A post you've seen isn't NEW any more: its NEW marks go at once
+    function dropNewBadges(id) {
+        id = String(id);
+        document.querySelectorAll('.s34-new-badge').forEach(b => { const t = b.closest('span.thumb, .s34-fw-tile, .thumb'); if (t && String(thumbPostId(t)) === id) b.remove(); });
+    }
+    // (3.28.2) Not seen yet (for NEW and the "new" counts of Following / saved searches)
+    function postUnseen(id) { id = String(id); return !isSeen(id, CONFIG.trackDownloads && isDownloaded(id)); }
+
+    // (3.28.2, the user: "Viewed posts reset their viewed status sometimes") Two tabs
+    // saving at nearly the same moment: the later one wrote its own older copy and
+    // the other tab's new marks were gone. Now each tab watches the list for a while
+    // after saving, and puts its marks back if another tab's save dropped them.
+    const viewedRecent = new Map();     // id → when this tab saved it (kept 2 minutes)
+    const viewedForgotten = new Set();  // eye switched off here: never put back
+    try {
+        GM_addValueChangeListener(VIEWED_KEY, (name, oldV, newV, remote) => {
+            if (!remote || !newV || typeof newV !== 'object') return;
+            const now = Date.now(), lost = [];
+            viewedRecent.forEach((t, id) => { if (now - t > 120000) viewedRecent.delete(id); else if (!newV[id] && !viewedForgotten.has(id)) lost.push(id); });
+            viewed = newV;
+            if (!lost.length) return;
+            lost.forEach(id => { viewedPending[id] = viewedRecent.get(id); });
+            clearTimeout(viewedSaveTimer);
+            viewedSaveTimer = setTimeout(saveViewed, 300 + Math.random() * 400);
+        });
+    } catch (e) {}
 
     function saveViewed() {
         viewedSaveTimer = null;
         if (!Object.keys(viewedPending).length) return;
         loadViewed(); // fresh copy: another tab may have added some
         Object.assign(viewed, viewedPending);
-        Object.keys(viewedPending).forEach(k => delete viewedPending[k]);
+        Object.keys(viewedPending).forEach(k => { viewedRecent.set(k, viewedPending[k] || Date.now()); delete viewedPending[k]; });
         const ids = Object.keys(viewed);
         if (ids.length > VIEWED_LIMIT) {
             ids.sort((a, b) => viewed[a] - viewed[b])
@@ -386,6 +414,7 @@
     function forgetView(id) {
         if (!id) return;
         delete viewedPending[id];
+        viewedForgotten.add(String(id)); viewedRecent.delete(String(id));
         loadViewed();
         Object.assign(viewed, viewedPending);
         delete viewed[id];

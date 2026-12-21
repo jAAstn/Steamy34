@@ -627,6 +627,7 @@
 
     function fwIsNew(view, t) {
         const id = parseInt(thumbPostId(t), 10) || 0;
+        if (!postUnseen(id)) return false; // ((3.28.2) seen already - viewed or downloaded - isn't NEW)
         if (fwIsSearch(view.key)) { const s = fwSeen(view.key); return !!s && id > s; }
         const tags = view.key === FW_ALL ? thumbArtists(t, view.sources.reduce((all, s) => all.concat(s.tags), [])) : [view.key.slice(2)];
         return tags.some(tag => { const s = fwSeen(fwKeyArtist(tag)); return !!s && id > s; });

@@ -455,6 +455,7 @@
     function isFeedNew(thumb) {
         const id = parseInt(thumbPostId(thumb), 10);
         if (!feedSeenBefore) return false;
+        if (!postUnseen(id)) return false; // ((3.28.2) seen already: not NEW)
         return thumbArtists(thumb, Object.keys(feedSeenBefore)).some(t => feedSeenBefore[t] && id > feedSeenBefore[t]);
     }
 
@@ -562,9 +563,9 @@
                         a.seen = max || pageMax;
                         a.count = 0;
                     } else {
-                        a.count = ids.filter(id => id > a.seen).length;
+                        a.count = ids.filter(id => id > a.seen && postUnseen(id)).length; // ((3.28.2) seen ones aren't new)
                         // (3.26) re-uploads of older posts don't count as new - checked afterwards, then the count goes down
-                        if (a.count) laFixCountLater('artist', tag, theirs.filter(p => p.id > a.seen), posts);
+                        if (a.count) laFixCountLater('artist', tag, theirs.filter(p => p.id > a.seen && postUnseen(p.id)), posts);
                     }
                     a.more = a.count > 0 && a.count === ids.length && got.full;
                     a.latest = Math.max(a.latest || 0, max);

@@ -82,6 +82,19 @@ if ($node) {
     'Syntax check skipped (Node.js not found)'
 }
 
+# A version number ships once (the user, 2026-12-21: "you have to make sure this never
+# happens again" - the redone phone feed was built under 3.28 after 3.28 was uploaded,
+# so the desk saw "3.28 uploaded" and nobody got it). If this @version is the one on
+# GitHub already and the script differs from it, nothing is built.
+$pubFile = Join-Path $root 'publish\Steamy34.user.js'
+if (Test-Path $pubFile) {
+    $pubText = [IO.File]::ReadAllText($pubFile, $enc)
+    $pm = [regex]::Match($pubText, '@version\s+(\S+)')
+    if ($pm.Success -and $pm.Groups[1].Value -eq $version -and ($pubText -replace "`r`n", "`n") -ne ($text -replace "`r`n", "`n")) {
+        throw "Nothing was built: $version is already uploaded, and this script differs from the uploaded one. Give it a new number (@version in src\00-header.js, e.g. $version -> the next one) and its own changelog entry, then build again."
+    }
+}
+
 $name = "Steamy34_v$version.user.js"
 $out = Join-Path $root $name
 # Older builds move to backups\ (one installable file stays in the folder,

@@ -203,9 +203,9 @@
             if (!s) continue;
             if (!s.seen) { s.seen = max; s.count = 0; } // first look: "new" starts after what's there now
             else {
-                s.count = ids.filter(id => id > s.seen).length;
+                s.count = ids.filter(id => id > s.seen && postUnseen(id)).length; // ((3.28.2) seen ones aren't new)
                 // (3.26) re-uploads of older posts don't count as new - checked afterwards
-                if (s.count) laFixCountLater('search', queries[i], got.posts.filter(p => p.id > s.seen), got.posts);
+                if (s.count) laFixCountLater('search', queries[i], got.posts.filter(p => p.id > s.seen && postUnseen(p.id)), got.posts);
             }
             s.more = s.count > 0 && s.count === ids.length && got.full;
             s.latest = Math.max(s.latest || 0, max);

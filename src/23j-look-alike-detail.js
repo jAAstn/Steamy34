@@ -6,10 +6,14 @@
     //  a 12 × 12 grid of colours. Re-uploads differ nowhere (only compression);
     //  a variant differs clearly in a few spots. Videos: frames taken at the
     //  same moment are compared, most of them decide.
-    //  The answer per pair is kept (steamy34_la_var: 1 same, 0 variant).
+    //  What the finer look measured per pair is kept (steamy34_la_vd), so the
+    //  line between "same" and "variant" can move later: (F21, Marie) your own
+    //  "Same picture" / "Alternative version" / "Not a look-alike" marks
+    //  (steamy34_la_user) win for their pair, and teach where that line is.
     // ======================================================================
     const LA_DET_KEY = 'steamy34_la_detail';   // post → colour grid of its thumbnail (only posts that had a look-alike)
-    const LA_VAR_KEY = 'steamy34_la_var';      // "a|b" → 1 same picture, 0 a variant
+    const LA_VAR_KEY = 'steamy34_la_vd';       // "a|b" → the measured differences (one per frame pair; pictures: one)
+    const LA_USER_KEY = 'steamy34_la_user';    // "a|b" → your mark: 1 the same picture, 0 a variant / not a look-alike
     const VP_DET_KEY = 'steamy34_videodetail'; // video → colour grids of its frames (lined up with its frame times)
     const LA_DET_MAX = 3;                      // grid cells that may differ for "the same picture"
     const laStores = {};
@@ -28,6 +32,47 @@
         }, 900);
     }
     const laVarLoad = () => laStore(LA_VAR_KEY);
+    const laUserLoad = () => laStore(LA_USER_KEY);
+    // The line: how many cells may differ for "the same picture" - 3, or what your marks say
+    let laDetMaxCache = null;
+    function laDetMax() {
+        if (laDetMaxCache != null) return laDetMaxCache;
+        const u = laUserLoad(), m = laVarLoad(), samples = [];
+        for (const k in u) {
+            const d = m[k];
+            if (!Array.isArray(d) || !d.length) continue;
+            const s = d.slice().sort((a, b) => a - b);
+            samples.push({ d: s[Math.floor((s.length - 1) / 2)], same: u[k] === 1 });
+        }
+        let best = LA_DET_MAX, err = Infinity;
+        for (let t = 1; t <= 12; t++) {
+            const e = samples.reduce((n, x) => n + ((x.d <= t) !== x.same ? 1 : 0), 0);
+            if (e < err || (e === err && Math.abs(t - LA_DET_MAX) < Math.abs(best - LA_DET_MAX))) { err = e; best = t; }
+        }
+        return (laDetMaxCache = best);
+    }
+    // 1 same, 0 variant, undefined not measured yet
+    function laVarOf(key) {
+        const u = laUserLoad();
+        if (key in u) return u[key];
+        const d = laVarLoad()[key];
+        if (!Array.isArray(d)) return undefined;
+        if (!d.length) return 1;
+        const t = laDetMax(), same = d.filter(x => x <= t).length;
+        return d.length - same > same ? 0 : 1;
+    }
+    // Your mark for a pair (F21)
+    function laMarkPair(a, b, same) {
+        a = String(a); b = String(b);
+        const key = laPairKey(a, b);
+        laUserLoad()[key] = same ? 1 : 0;
+        laStoreSave(LA_USER_KEY, 20000);
+        laDetMaxCache = null;
+        if (same) { try { const n = laNotLoad(); if (n[key]) { delete n[key]; GM_setValue(LA_NOT_KEY, n); } } catch (e) {} }
+        // measure it too (if it isn't yet), so the mark can teach the line
+        if (!Array.isArray(laVarLoad()[key])) laVerdict(a, b).then(() => { laDetMaxCache = null; }).catch(() => {});
+        if (typeof laRepaintSoon === 'function') laRepaintSoon();
+    }
     const vpDetLoad = () => laStore(VP_DET_KEY);
     function vpDetSet(id, grids) { vpDetLoad()[id] = grids; laStoreSave(VP_DET_KEY, 1500); }
 
@@ -94,36 +139,36 @@
     async function laVerdict(a, b, hints) {
         a = String(a); b = String(b);
         const key = laPairKey(a, b), m = laVarLoad();
-        if (key in m) return m[key];
+        if (Array.isArray(m[key]) || key in laUserLoad()) return laVarOf(key);
         const [ea, eb] = await Promise.all([laEntries(a, hints && hints[a]), laEntries(b, hints && hints[b])]);
         if (!ea.length || !eb.length) return null;
-        let same = 0, vari = 0;
+        const diffs = [];
         const fa = ea.filter(e => e.t !== 'p'), fb = eb.filter(e => e.t !== 'p');
         // two videos: the frames of the same moment (only those that show the same scene)
         fa.forEach(x => {
             const y = fb.find(z => z.t === x.t);
             if (!y || !x.h || !y.h || laSame(x.h, y.h, LA_GROUP) < 0) return;
-            if (laDetDiff(x.g, y.g) <= LA_DET_MAX) same++; else vari++;
+            diffs.push(laDetDiff(x.g, y.g));
         });
-        if (!same && !vari) {
+        if (!diffs.length) {
             // pictures, or a picture and a video: the closest pair decides
             let best = Infinity;
             ea.forEach(x => eb.forEach(y => { if (x.h && y.h && laSame(x.h, y.h, LA_GROUP) < 0) return; best = Math.min(best, laDetDiff(x.g, y.g)); }));
             if (best === Infinity) return null;
-            if (best <= LA_DET_MAX) same = 1; else vari = 1;
+            diffs.push(best);
         }
-        const v = vari > same ? 0 : 1;
-        m[key] = v;
+        m[key] = diffs;
         laStoreSave(LA_VAR_KEY, 20000);
-        return v;
+        if (key in laUserLoad()) laDetMaxCache = null;
+        return laVarOf(key);
     }
 
     // Pairs the marks are waiting on: checked in the background, two at a time
     const laVarTried = new Set(), laVarQueue = [], laVarQueued = new Set();
     let laVarWorkers = 0;
     function laPairKnown(a, b) {
-        const key = laPairKey(String(a), String(b)), m = laVarLoad();
-        if (key in m) return m[key] === 1;
+        const key = laPairKey(String(a), String(b)), v = laVarOf(key);
+        if (v !== undefined) return v === 1;
         if (laVarTried.has(key)) return true; // couldn't tell: the rough match stands
         if (!laVarQueued.has(key)) { laVarQueued.add(key); laVarQueue.push([String(a), String(b)]); while (laVarWorkers < 2 && laVarQueue.length) laVarWork(); }
         return null;
@@ -147,7 +192,7 @@
         for (const [a, b] of pairs) {
             if (stop && stop()) return;
             const key = laPairKey(String(a), String(b));
-            if (key in laVarLoad() || laVarTried.has(key)) continue;
+            if (laVarOf(key) !== undefined || laVarTried.has(key)) continue;
             let v = null;
             try { v = await laVerdict(a, b, hints); } catch (e) {}
             if (v == null) laVarTried.add(key);

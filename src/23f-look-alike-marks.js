@@ -203,7 +203,7 @@
             if (kind === 'artist') {
                 const d = getFollowing(), a = findArtist(key, d);
                 if (!a || !a.seen) return;
-                a.count = fresh.filter(p => p.id > a.seen && !reps.has(+p.id)).length;
+                a.count = fresh.filter(p => p.id > a.seen && !reps.has(+p.id) && postUnseen(p.id)).length;
                 a.reposts = fresh.filter(p => p.id > a.seen && reps.has(+p.id)).length;
                 if (!a.count) a.more = false;
                 saveFollowing(d);
@@ -212,7 +212,7 @@
             } else {
                 const list = getSavedSearches(), s = findSavedSearch(key, list);
                 if (!s || !s.seen) return;
-                s.count = fresh.filter(p => p.id > s.seen && !reps.has(+p.id)).length;
+                s.count = fresh.filter(p => p.id > s.seen && !reps.has(+p.id) && postUnseen(p.id)).length;
                 if (!s.count) s.more = false;
                 saveSavedSearches(list);
                 renderSavedBox();
@@ -308,13 +308,14 @@
                 meta.append(idEl, what, facts);
                 card.append(link, meta);
                 if (k !== id) {
-                    const out = document.createElement('button');
-                    out.type = 'button';
-                    out.className = 's34-la-out';
-                    out.textContent = '✕';
-                    out.title = 'Not the same picture – don\'t match these two again';
-                    out.addEventListener('click', () => { laMarkNotSame(id, k); render(); laRepaint(); });
-                    card.appendChild(out);
+                    // (3.28, F19 + F21 from Marie) compare with this one, and your answer
+                    const acts = document.createElement('div');
+                    acts.className = 's34-la-acts';
+                    const act = (text, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 's34-la-act'; b.textContent = text; b.setAttribute('aria-label', label); b.addEventListener('click', fn); acts.appendChild(b); return b; };
+                    act('⇆ Compare', 'Compare with #' + id, () => openCompare(id, k));
+                    act('◐ Version', 'An alternative version – not the same picture', () => { laMarkPair(id, k, false); showToast('Noted: an alternative version.'); render(); laRepaint(); });
+                    act('✕ Not alike', 'Not a look-alike', () => { laMarkPair(id, k, false); laMarkNotSame(id, k); render(); laRepaint(); });
+                    card.appendChild(acts);
                 }
                 row.appendChild(card);
             });
@@ -328,10 +329,11 @@
             }))).then(() => { if (row.isConnected) laMarkTops(row, got); });
             const note = document.createElement('div');
             note.className = 's34-win-note';
-            note.textContent = 'Compared by their thumbnails, only on this device – it can be wrong: ✕ on a picture says "not the same". Click a picture to open the post.';
+            note.textContent = 'Compared by their pictures, only on this device – it can be wrong: "◐ Version" (another outfit, a futa version …) or "✕ Not alike" says so, and teaches the check. "⇆ Compare" puts the two on top of each other. Click a picture to open the post.';
             w.body.appendChild(note);
         }
         render();
+        w.overlay.addEventListener('s34-la-redo', () => render());
         return w;
     }
 
@@ -395,6 +397,9 @@
         .s34-la-view svg { width: 14px; height: 14px; }
         .s34-la-view[hidden] { display: none !important; }
         .s34-la-of-row { flex-wrap: wrap; }
+        .s34-la-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+        .s34-la-act { all: unset; cursor: pointer; padding: 3px 8px; border-radius: 99px; font: 600 11.5px system-ui, sans-serif; color: #dcdce2 !important; background: rgba(255,255,255,.08) !important; }
+        .s34-la-act:hover { background: #ff5f8f !important; color: #fff !important; }
         .s34-la-facts { width: 100%; display: flex; flex-wrap: wrap; gap: 1px 8px; color: #8e8e9a !important; }
         .s34-la-facts span { white-space: nowrap; }
         .s34-la-facts .s34-tc-low { color: #ffb347 !important; }
