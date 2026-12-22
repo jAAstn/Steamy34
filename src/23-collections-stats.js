@@ -348,7 +348,7 @@
             const target = oneClickCollection();
             if (target) { quickCollect(anchor, target, posts[0]); return; }
         }
-        // (Beta 3.16.2) several posts (batch select): the same rules - straight in, no list
+        // several posts: the same rules - straight in, no list
         if (!opts.menu && posts.length > 1) {
             const target = oneClickCollection();
             if (target) { quickCollectMany(anchor, target, posts); return; }
@@ -423,7 +423,7 @@
             };
             add.querySelector('button').addEventListener('click', create);
             input.addEventListener('keydown', e => {
-                e.stopPropagation(); // typing doesn't trigger hotkeys
+                e.stopPropagation();
                 if (e.key === 'Enter') { e.preventDefault(); create(); }
                 if (e.key === 'Escape') menu.remove();
             });
@@ -529,7 +529,7 @@
                 // (Beta 3.10) a chosen cover fills the card; otherwise the first four
                 const chosen = c.cover && clean.find(p => String(p.id) === String(c.cover) && p.thumb);
                 (chosen ? [chosen] : clean.slice(0, 4)).forEach(p => { if (p.thumb) { const i = new Image(); i.src = p.thumb; i.alt = ''; i.loading = 'lazy'; cover.appendChild(i); } });
-                if (!cover.childElementCount) { cover.innerHTML = (c.id === LATER_ID ? CLOCK_SVG : FOLDER_SVG) + '<span>Empty</span>'; cover.classList.add('s34-coll-cover-empty'); }
+                if (!cover.childElementCount) { cover.innerHTML = FOLDER_SVG + '<span>Empty</span>'; cover.classList.add('s34-coll-cover-empty'); }
                 cover.classList.toggle('s34-coll-cover-n' + Math.min(4, cover.querySelectorAll('img').length), true);
                 const name = document.createElement('div');
                 name.className = 's34-coll-name';
@@ -588,7 +588,7 @@
             if (!list.length) {
                 const hint = document.createElement('div');
                 hint.className = 's34-win-note';
-                hint.textContent = 'Save posts with the Collection button in the popup or on a post page – or tick several with Batch download and use "Add to collection".';
+                hint.textContent = 'Save posts with the Collection button in the popup or on a post page.';
                 w.body.appendChild(hint);
             }
         }
@@ -607,7 +607,7 @@
             bar.innerHTML = `
                 <button type="button" data-a="back" class="s34-coll-back" title="All collections">←</button>
                 <select class="s34-coll-sort" title="Order of the posts">
-                    <option value="mine">${thumbButtonsHidden() ? 'My order (hold a post, then drag)' : 'My order (drag to arrange)'}</option>
+                    <option value="mine">My order (drag to arrange)</option>
                     <option value="shuffle">Shuffled</option>
                     <option value="new">Newest added first</option>
                     <option value="old">Oldest added first</option>
@@ -687,7 +687,7 @@
                         const done = await downloadPostById(posts[i].id, posts[i].thumb);
                         if (done) ok++; else failed++;
                         panel.item(done);
-                        if (i < posts.length - 1 && !job.stop) await pause(CONFIG.batchDelay);
+                        if (i < posts.length - 1 && !job.stop) await pause(1200);
                     }
                     const stopped = job.stop;
                     const sum = panel.finish(stopped);
@@ -819,60 +819,6 @@
                 saveCollections(all);
                 renderOne(id);
             };
-            // (Beta 3.10.1) phones: hold a post for a moment, then drag it with the finger
-            if (canDrag) {
-                let hold = null, drag = null, start = null;
-                const tileList = () => Array.from(tiles.querySelectorAll('.s34-tile'));
-                const clearMarks = () => tiles.querySelectorAll('.s34-drop-before, .s34-drop-after').forEach(x => x.classList.remove('s34-drop-before', 's34-drop-after'));
-                tiles.addEventListener('touchstart', e => {
-                    const tile = e.target.closest('.s34-tile');
-                    if (!tile || e.touches.length !== 1 || e.target.closest('.s34-tile-acts, .s34-tile-blcover')) return;
-                    start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-                    clearTimeout(hold);
-                    hold = setTimeout(() => {
-                        hold = null;
-                        drag = { from: tileList().indexOf(tile), tile, over: null, after: false };
-                        tile.classList.add('s34-dragging');
-                        try { navigator.vibrate && navigator.vibrate(12); } catch (err) {}
-                    }, 380);
-                }, { passive: true });
-                tiles.addEventListener('touchmove', e => {
-                    const t = e.touches[0];
-                    if (!drag) {
-                        if (hold && start && Math.abs(t.clientX - start.x) + Math.abs(t.clientY - start.y) > 10) { clearTimeout(hold); hold = null; }
-                        return;
-                    }
-                    e.preventDefault(); // (the finger moves the post, not the page)
-                    const el = document.elementFromPoint(t.clientX, t.clientY);
-                    const over = el && el.closest && el.closest('.s34-tile');
-                    clearMarks();
-                    drag.over = over && over !== drag.tile && tiles.contains(over) ? over : null;
-                    if (drag.over) {
-                        const r = drag.over.getBoundingClientRect();
-                        drag.after = t.clientX > r.left + r.width / 2;
-                        drag.over.classList.add(drag.after ? 's34-drop-after' : 's34-drop-before');
-                    }
-                    // near the top / bottom edge: the list scrolls along
-                    const sc = w.body;
-                    const br = sc.getBoundingClientRect();
-                    if (t.clientY < br.top + 60) sc.scrollTop -= 14;
-                    else if (t.clientY > br.bottom - 60) sc.scrollTop += 14;
-                }, { passive: false });
-                const end = e => {
-                    clearTimeout(hold); hold = null;
-                    if (!drag) return;
-                    const d = drag; drag = null;
-                    d.tile.classList.remove('s34-dragging');
-                    clearMarks();
-                    if (e.cancelable) e.preventDefault(); // (no tap on the post afterwards)
-                    tiles._s34NoClick = Date.now();
-                    if (e.type === 'touchend' && d.over) movePost(d.from, tileList().indexOf(d.over) + (d.after ? 1 : 0));
-                };
-                tiles.addEventListener('touchend', end);
-                tiles.addEventListener('touchcancel', end);
-                tiles.addEventListener('click', e => { if (Date.now() - (tiles._s34NoClick || 0) < 600) { e.preventDefault(); e.stopPropagation(); } }, true);
-                tiles.addEventListener('contextmenu', e => { if (e.target.closest('.s34-tile')) e.preventDefault(); });
-            }
             shown.forEach((p, n) => {
                 const tile = document.createElement('div');
                 tile.className = 's34-tile' + (String(c.cover) === String(p.id) ? ' s34-tile-iscover' : '');
@@ -1006,7 +952,7 @@
         const bl = document.querySelector('.s34-blbtn');
         if (hub) dock.appendChild(hub);   // its two buttons become two tiles
         if (bl) dock.appendChild(bl);
-        // (Beta 3.8) Settings is in the top menu - its tile here only on phones
+        // (Beta 3.8) Settings is in the top menu - its tile is hidden there
         if (!gear.classList.contains('s34-gear-in-nav')) dock.appendChild(gear);
         const follow = document.querySelector('.s34-follow-box');
         const view = document.querySelector('.s34-quick');
@@ -1072,7 +1018,7 @@
         setTimeout(() => { if (stillThere()) preloadThumb(list[i + 1], () => !!popupState); }, PRELOAD_DWELL_MS);
     }
 
-    // ---- Popup: click an image to see it at full size, drag to move ----
+    // ---- Popup: Ctrl + scroll zooms the picture, drag moves it ----
     function resetZoom(stage) {
         stage.classList.remove('s34-pv-zoomed', 's34-pv-dragging', 's34-pv-strip');
         stage.querySelectorAll('img.s34-pv-media').forEach(i => { i.style.width = ''; i.style.height = ''; i.style.marginTop = ''; });
@@ -1081,7 +1027,7 @@
 
     // (3.19) Ctrl + scroll (or a touchpad pinch) on any picture in the popup: zoom in /
     // out step by step, the spot under the mouse stays put. Back at the fitted size it's
-    // the normal view again; Ctrl + 0 or a click goes back too.
+    // the normal view again.
     function wheelZoom(img, e) {
         const stage = img.closest('.s34-pv-stage');
         const nw = img.naturalWidth, nh = img.naturalHeight;
@@ -1096,7 +1042,6 @@
         const fitW = stage._s34FitW || cur;
         const fx = (e.clientX - left) / cur, fy = (e.clientY - top) / (cur * nh / nw);
         const W = Math.min(cur * wheelZoomFactor(e.deltaY), Math.max(nw * 4, fitW * 6));
-        stage._s34ZoomAt = Date.now();
         if (W <= fitW * 1.02) { resetZoom(stage); showPictureZoom(1); return; }
         const H = W * nh / nw;
         stage.classList.add('s34-pv-zoomed');
@@ -1109,31 +1054,7 @@
         showPictureZoom(W / fitW);
     }
 
-    function toggleZoom(img, e) {
-        const stage = img.closest('.s34-pv-stage');
-        if (!stage) return;
-        if (stage.classList.contains('s34-pv-zoomed')) { resetZoom(stage); return; }
-        const nw = img.naturalWidth, nh = img.naturalHeight;
-        if (!nw || !nh) return;
-        // Where in the picture was clicked (the picture sits inside the box)
-        const r = img.getBoundingClientRect();
-        const scale = Math.min(r.width / nw, r.height / nh);
-        const dw = nw * scale, dh = nh * scale;
-        const ox = r.left + (r.width - dw) / 2, oy = r.top + (r.height - dh) / 2;
-        const fx = Math.min(Math.max((e.clientX - ox) / dw, 0), 1);
-        const fy = Math.min(Math.max((e.clientY - oy) / dh, 0), 1);
-        // Full size, or twice the fitted size for small pictures
-        const W = nw > dw * 1.2 ? nw : dw * 2;
-        const H = W * nh / nw;
-        stage.classList.add('s34-pv-zoomed');
-        img.style.width = W + 'px';
-        img.style.height = H + 'px';
-        stage.scrollLeft = fx * W - stage.clientWidth / 2;
-        stage.scrollTop = fy * H - stage.clientHeight / 2;
-    }
-
     // Long strips (comics) open fitted to the width, scrolled to the top.
-    // A click shows the whole strip, another one full size - like any picture.
     function fitLongStrip(img) {
         const stage = img.closest('.s34-pv-stage');
         const nw = img.naturalWidth, nh = img.naturalHeight;
@@ -1164,13 +1085,14 @@
         const w = nw * s, h = nh * s, left = r.left + (r.width - w) / 2, top = r.top + (r.height - h) / 2;
         return x >= left - 2 && x <= left + w + 2 && y >= top - 2 && y <= top + h + 2;
     }
-    // a click there closes the popup (setting) - not while zoomed in or on a long strip
+    // a click there closes the popup (setting); a click on the picture does nothing
     function besideMedia(e) {
         if (!CONFIG.popupBesideCloses) return false;
-        const el = e.target.closest && e.target.closest('.s34-pv-stage .s34-pv-media:not(.s34-pv-placeholder)');
-        const stage = el && el.closest('.s34-pv-stage');
-        if (!el || stage.classList.contains('s34-pv-zoomed') || stage.classList.contains('s34-pv-strip')) return false;
-        if (Date.now() - (stage._s34ZoomAt || 0) < 400) return false; // (this click just zoomed out - it doesn't close too)
+        const stage = e.target.closest && e.target.closest('.s34-pv-stage');
+        if (!stage) return false;
+        const el = e.target.closest('.s34-pv-media:not(.s34-pv-placeholder)');
+        if (!el) return true; // the stage padding beside the picture
+        if (stage.classList.contains('s34-pv-strip')) return false; // reading column: the picture is the whole stage
         return !onMediaContent(el, e.clientX, e.clientY);
     }
 
@@ -1199,15 +1121,11 @@
             wheelZoom(pic, e);
         }, { passive: false });
         stage._s34StripReset = () => { const img = stripImg(); if (img) reStrip(img, null, () => showStripZoom(setStripZoom(1))); };
-        // the cursor says what a click does: zoom in on the picture, close beside it
-        stage.addEventListener('mousemove', e => { stage.classList.toggle('s34-pv-beside', besideMedia(e)); });
-        stage.addEventListener('mouseleave', () => stage.classList.remove('s34-pv-beside'));
         stage.addEventListener('mousedown', e => {
-            if (e.button !== 0) return;
-            const img = e.target.closest('img.s34-pv-media:not(.s34-pv-placeholder)');
-            if (!img || besideMedia(e)) return;
+            if (e.button !== 0 || !stage.classList.contains('s34-pv-zoomed')) return;
+            if (besideMedia(e)) return;
             e.preventDefault(); // no "drag the picture away" ghost
-            drag = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop, moved: false, img };
+            drag = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop, moved: false };
         });
         overlay.addEventListener('mousemove', e => {
             if (!drag) return;
@@ -1219,12 +1137,10 @@
                 stage.scrollTop = drag.st - dy;
             }
         });
-        const end = e => {
+        const end = () => {
             if (!drag) return;
-            const d = drag;
             drag = null;
             stage.classList.remove('s34-pv-dragging');
-            if (!d.moved && e.type === 'mouseup') { stage._s34ZoomAt = Date.now(); toggleZoom(d.img, e); }
         };
         overlay.addEventListener('mouseup', end);
         overlay.addEventListener('mouseleave', end);

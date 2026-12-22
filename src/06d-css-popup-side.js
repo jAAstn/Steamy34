@@ -1,15 +1,5 @@
     const POPUP_SIDE_CSS = `
         /* Popup: theater mode (no sidebar) */
-        .s34-pv-theaterbtn {
-            display: flex;
-            align-items: center;
-            padding: 0 3px;
-            cursor: pointer;
-            color: #dcdce0 !important;
-            opacity: .65;
-        }
-        .s34-pv-theaterbtn:hover { opacity: 1; }
-        .s34-pv-theaterbtn svg { display: block; }
         .s34-pv-overlay.s34-pv-theater { grid-template-columns: minmax(0, 1fr); }
         .s34-pv-overlay.s34-pv-theater .s34-pv-side { display: none; }
         .s34-pv-overlay.s34-pv-theater .s34-pv-stage { padding: 0; }
@@ -45,7 +35,7 @@
         /* Popup: ♥ Favourite + 📁 Collection side by side */
         .s34-pv-row2 { display: flex; gap: 8px; }
         .s34-pv-row2 > * { flex: 1; min-width: 0; }
-        .s34-pv-collect, .s34-post-collect, .s34-pv-later, .s34-pv-icame {
+        .s34-pv-collect, .s34-post-collect {
             display: flex;
             align-items: center;
             justify-content: center;
@@ -58,8 +48,8 @@
             border: 1px solid #3a3a44 !important;
             color: #e8e8ee !important;
         }
-        .s34-pv-collect:hover, .s34-post-collect:hover, .s34-pv-later:hover, .s34-pv-icame:hover { border-color: #ffb347 !important; }
-        .s34-pv-collect svg, .s34-post-collect svg, .s34-pv-later svg, .s34-pv-icame svg { display: block; flex: none; }
+        .s34-pv-collect:hover, .s34-post-collect:hover { border-color: #ffb347 !important; }
+        .s34-pv-collect svg, .s34-post-collect svg { display: block; flex: none; }
         .s34-post-collect { width: 100%; }
 
         /* "Save to collection" menu */
@@ -128,7 +118,6 @@
         .s34-tm-note { font-size: 11px; opacity: .55; white-space: nowrap; }
         .s34-tm-line { height: 1px; margin: 4px 6px; background: rgba(255,255,255,0.09); }
         .s34-tm-foot { padding: 5px 8px 2px; font-size: 11px; opacity: .45; }
-        @media (hover: none) { .s34-tm-foot { display: none; } .s34-cmenu .s34-tm-item { padding: 9px 8px !important; } }
         .s34-cmenu-new { display: flex; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08) !important; }
         .s34-cmenu-new input, .s34-coll-new input {
             flex: 1;

@@ -5,7 +5,7 @@
     // on lit, and rule34's own page beside it. Nothing of rule34's page is moved
     // or copied - its texts, forms and Cloudflare boxes stay exactly as sent
     // (a moved Cloudflare box would reload). Setting accountPages; computers get
-    // the list on the left, phones a row of chips at the top.
+    // the list on the left.
     const ACCP_ITEMS = [
         { key: 'home', title: 'Overview', icon: 'user', href: 'index.php?page=account&s=home' },
         { key: 'profile', title: 'My Profile', icon: 'user', href: 'profile' },
@@ -153,14 +153,6 @@
         html.s34-accp-profile #content > div[style*="float"] { float: none !important; margin-top: 22px !important; }
         html.s34-accp-profile #content > div[style*="float"] h4 { font-size: 16px !important; font-weight: 800; margin: 0 0 10px !important; }
         html.s34-accp-email body > div[style*="padding-left"] > p { line-height: 1.55; margin: 0 0 14px !important; padding: 0 !important; color: var(--s34-muted, #9a9aa3) !important; }
-        @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-accp body { padding-left: 0 !important; }
-            html.s34-accp #header { margin-left: 0 !important; }
-            .s34-accnav { position: static !important; width: auto; margin: 10px 10px 12px; padding: 8px; flex-direction: row; overflow-x: auto; gap: 6px; border-radius: 14px; -webkit-overflow-scrolling: touch; }
-            .s34-accnav-head, .s34-accnav-label { display: none; }
-            .s34-accnav .s34-accnav-item { width: auto; flex: none; white-space: nowrap; min-height: 40px; border-color: var(--s34-border, #33333b) !important; }
-            .s34-accnav .s34-accnav-out { margin-top: 0; }
-        }
     `;
     if (CONFIG.accountPages && accountPageKey()) {
         const st = document.createElement('style');

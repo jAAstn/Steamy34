@@ -101,15 +101,6 @@
         html.s34-formpg #content textarea { min-height: 110px; line-height: 1.5; }
         html.s34-formpg #content input[type="submit"] { padding: 9px 22px !important; border-radius: 12px; font-weight: 700; cursor: pointer;
             background: linear-gradient(135deg, #ff5f8f, #8b3dff) !important; border: 0 !important; color: #fff !important; }
-        @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-docpg :is(#content .help, #content > div[style*="width"], body > div[align="center"] > div[style*="width"], #content > .content, #content #static-more) { margin: 8px 8px 24px !important; padding: 18px 16px !important; font-size: 15px; }
-            html.s34-formpg :is(#upload-form, #artist-create, #content > form, #content > div > form, #wiki-create, #pool-create, #user-login) { margin: 8px !important; padding: 16px !important; }
-            html.s34-wikipg #content > .flexi { flex-direction: column; }
-            html.s34-wikipg #content > .flexi > div { flex-basis: auto !important; padding-right: 0; }
-            html.s34-wikipg #content > .flexi > div:first-child { padding: 16px !important; }
-            html.s34-formpg #content table, html.s34-formpg #content table tbody, html.s34-formpg #content table tr, html.s34-formpg #content table th, html.s34-formpg #content table td { display: block; }
-            html.s34-formpg #content table th { padding: 8px 0 2px !important; }
-        }
     `;
     if (CONFIG.sitePages && sitePageKind()) {
         const st = document.createElement('style');

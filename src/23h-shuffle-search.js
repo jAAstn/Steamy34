@@ -5,7 +5,7 @@
     //    every word has to match, "-word" leaves out, * and "( a ~ b )" work
     //    like in rule34's search, a number finds the post number.
     //  - Shuffle is only a way to look at a list: your own order in a
-    //    collection is never touched. ← / → in the popup follow the mix.
+    //    collection is never touched.
     //  - rule34's cheat sheet knows no search for favourites, but its
     //    favourites pages carry every post's tags: steamy34 reads your list
     //    once, page after page with a pause in between, remembers it
@@ -399,7 +399,7 @@
         }
         // The list grew or changed: what's on the page stays put, unless posts
         // belong in between - and you aren't in the middle of looking at them
-        const free = () => window.scrollY < 200 && !popupState && !selectMode;
+        const free = () => window.scrollY < 200 && !popupState;
         function grown() {
             find();
             if (order !== 'shuffle' && free() && dealt.some((id, i) => !match[i] || match[i][0] !== id)) deal();
@@ -502,12 +502,7 @@
             shuffle.title = on ? 'A new mix' : 'All your favourites – or the ones your search finds – in random order, right here on the page';
         }
         label();
-        // (ticked posts: the selection belongs to what's on the page)
-        const free = () => {
-            if (batchRunning) { showToast('One moment – the selected posts aren\'t done yet.'); return false; }
-            if (selectMode) setSelectMode(false);
-            return true;
-        };
+        const free = () => true;
         let timer = null, last = '';
         function show(order) {
             clearTimeout(timer);

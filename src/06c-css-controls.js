@@ -196,7 +196,6 @@
         .s34-set .s34-set-ctl select { min-width: 170px; cursor: pointer; }
         .s34-set .s34-set-ctl input[type="number"] { width: 84px; }
         .s34-set .s34-set-ctl input[type="text"] { width: 84px; text-align: center; }
-        .s34-set .s34-set-ctl .s34-hotkey { width: 110px !important; font-weight: 700; cursor: pointer; }
         .s34-set .s34-unit { font-size: 11.5px; opacity: .55; }
         /* Switch */
         .s34-sw { position: relative; display: inline-block; width: 40px; height: 22px; cursor: pointer; }
@@ -281,15 +280,6 @@
         .s34-set .s34-privacy-clear:disabled { opacity: .35; cursor: default; }
         .s34-set .s34-privacy-list { border-color: rgba(255,255,255,0.07) !important; }
         .s34-set .s34-privacy-row { border-color: rgba(255,255,255,0.06) !important; }
-        @media (max-width: 640px) {
-            .s34-set { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-            .s34-set-nav { flex-direction: row; overflow-x: auto; padding: 10px; border-right: none !important; }
-            .s34-set-brand, .s34-set-safe { display: none; }
-            a.s34-set-discord:is(:link, :visited) { margin: 0 0 0 6px; padding: 6px 9px; flex: none; }
-            .s34-set-discord span { display: none; } /* just the logo at the end of the row */
-            .s34-set-nav nav { flex-direction: row; }
-            .s34-set-nav nav button span { white-space: nowrap; }
-        }
 
         /* Cloudflare check (Beta 3.6.3): big and centred at the bottom, with a
            pulse that keeps going - without the check nothing loads, so it must
@@ -341,24 +331,8 @@
             animation: s34-cf-ring calc(1.8s - var(--s34-cfx, 0) * 0.9s) ease-out infinite;
         }
         .s34-cf-pill.s34-show { opacity: 1; transform: translate(-50%, 0); }
-        /* Messages and the download bar move up above it */
-        body:has(.s34-cf-pill.s34-show) .s34-toasts,
-        body:has(.s34-cf-pill.s34-show) .s34-batch { bottom: 104px; }
-        @media (max-width: 760px) {
-            .s34-cf-pill {
-                bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-                width: calc(100vw - 24px);
-                gap: 12px;
-            }
-            .s34-cf-pill-text b, .s34-cf-pill-text small { white-space: normal !important; }
-            .s34-cf-pill { padding-left: 16px; gap: 10px; }
-            .s34-cf-pill .s34-cf-pill-icon { display: none; }
-            .s34-cf-pill .s34-cf-pill-text b { font-size: 15px; }
-            .s34-cf-pill.s34-cf-pill .s34-cf-pill-solve { padding: 0 18px !important; } /* (doubled: beats the rule further down) */
-            html.s34-sfw .s34-cf-pill { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
-            body:has(.s34-cf-pill.s34-show) .s34-toasts,
-            body:has(.s34-cf-pill.s34-show) .s34-batch { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-        }
+        /* Messages move up above it */
+        body:has(.s34-cf-pill.s34-show) .s34-toasts { bottom: 104px; }
         /* Not needed while the check window itself is open */
         body:has(.s34-cf-overlay) .s34-cf-pill { opacity: 0; pointer-events: none; }
         .s34-cf-pill-icon {
@@ -416,8 +390,6 @@
         .s34-cf-pill-text { display: flex; flex-direction: column; min-width: 0; }
         .s34-cf-pill-text { flex: 1; } .s34-cf-pill-text b { font-size: 16px; color: #f2f2f6 !important; white-space: nowrap; }
         .s34-cf-pill-text small { font-size: 13px; color: #a9a9b3 !important; white-space: nowrap; }
-        .s34-cf-pill-text small kbd { display: inline-block; min-width: 18px; padding: 0 5px; margin: 0 1px; border: 1px solid rgba(255,255,255,.25); border-bottom-width: 2px; font: 700 11px/16px system-ui, sans-serif; text-align: center; color: #f2f2f6 !important; }
-        @media (max-width: 760px) { .s34-cf-pill-text .s34-cf-key { display: none; } }
         .s34-cf-pill .s34-cf-pill-solve, .s34-cf-inline .s34-cf-pill-solve {
             flex: none;
             height: 28px;

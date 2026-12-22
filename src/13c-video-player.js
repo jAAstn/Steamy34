@@ -182,12 +182,9 @@
         bar.addEventListener('mousedown', e => e.stopPropagation());
         bar.addEventListener('dblclick', e => e.stopPropagation());
 
-        // a click on the video: play / pause (a tap on a phone first shows the bar)
-        let lastPointer = 'mouse';
-        video.addEventListener('pointerdown', e => { lastPointer = e.pointerType; });
+        // a click on the video: play / pause
         video.addEventListener('click', e => {
             if (besideMedia(e)) return; // ((3.19) beside the video in the popup: that closes it)
-            if (lastPointer === 'touch' && host.classList.contains('s34-vp-idle')) { wake(); return; }
             // (Fluid Player on post pages plays / pauses on a click itself - then we don't)
             const before = video.paused;
             setTimeout(() => { if (video.paused === before) togglePlay(); wake(); }, 60);
@@ -213,28 +210,6 @@
         setTimeout(place, 50); setTimeout(place, 400);
         return ctl;
     }
-
-    // The keys: for the popup's video when it's open, else the post page's
-    function activeVideoControls() {
-        const pv = document.querySelector('.s34-pv-overlay video.s34-pv-media');
-        if (document.documentElement.classList.contains('s34-pv-open')) return pv && pv._s34Vp || null;
-        const v = document.querySelector('#gelcomVideoPlayer, #content video');
-        return v && v._s34Vp || null;
-    }
-    document.addEventListener('keydown', e => {
-        if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-        const t = e.target;
-        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-        if (t && t.closest && t.closest('.s34-vp') && (e.key === ' ' || e.key === 'Enter')) return; // the bar's own buttons
-        if (e.code !== 'Space' && e.code !== 'KeyK' && e.code !== 'KeyJ' && e.code !== 'Period') return;
-        if ([CONFIG.downloadKey, CONFIG.favKey, CONFIG.collectKey, CONFIG.theaterKey, CONFIG.followKey, CONFIG.markViewedKey, CONFIG.markDlKey].includes(e.code)) return; // your own keys win
-        const c = activeVideoControls();
-        if (!c) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.code === 'Space' || e.code === 'KeyK') c.togglePlay();
-        else c.jump(e.code === 'KeyJ' ? -5 : 5);
-    }, true);
 
     // Post page: Fluid Player's bar → ours (Fluid stays for everything else)
     function setupPostVideoControls() {

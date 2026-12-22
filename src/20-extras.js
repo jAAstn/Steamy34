@@ -1,6 +1,6 @@
     // =====================================================================
     //  12. EXTRAS: favourites, hover info,
-    //      sidebar switches (hide viewed/downloaded, size slider), batch
+    //      sidebar switches (hide viewed/downloaded, size slider)
     //      download, video options, backup, popup preload & zoom
     // =====================================================================
 
@@ -31,7 +31,7 @@
         GM_setValue(FAVS_KEY, f);
     }
 
-    // opts: { quiet: no "Added" message, kind: page-queue kind (collections use 'batch') }
+    // opts: { quiet: no "Added" message, kind: page-queue kind }
     async function addFavourite(id, opts = {}) {
         if (!id) return false;
         try {
@@ -211,10 +211,6 @@
         btn.setAttribute('aria-label', btn.title);
     }
 
-    // The buttons need a mouse: phones (and very narrow windows) keep the corner marks
-    const THUMB_NO_HOVER = '(hover: none), (max-width: 760px), (pointer: coarse) and (max-width: 1000px)';
-    function thumbButtonsHidden() { try { return window.matchMedia(THUMB_NO_HOVER).matches; } catch (e) { return false; } }
-
     async function thumbDownload(thumb, btn) {
         if (btn.classList.contains('s34-busy')) return;
         const id = thumbPostId(thumb);
@@ -229,64 +225,6 @@
         setBusy(btn, false);
         showDownloadedState([thumb]);
         showToast(ok ? 'Downloaded' : 'The download didn\'t work – try it in the popup.');
-    }
-
-    // (Beta 3.9.4) Phones have no hover: hold a thumbnail for a moment and its
-    // buttons come up as a sheet (favourite, download, viewed, collection, later)
-    let longPressDone = 0;
-    function setupThumbLongPress() {
-        if (!thumbButtonsHidden()) return; // (computers: the hover buttons)
-        let timer = null, start = null;
-        document.addEventListener('touchstart', e => {
-            const t = e.target.closest && e.target.closest('.image-list span.thumb');
-            if (!t || e.touches.length !== 1) return;
-            start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-            clearTimeout(timer);
-            timer = setTimeout(() => { longPressDone = Date.now(); try { navigator.vibrate && navigator.vibrate(12); } catch (err) {} openThumbSheet(t); }, 480);
-        }, { passive: true });
-        document.addEventListener('touchmove', e => {
-            if (!start || !e.touches[0]) return;
-            if (Math.abs(e.touches[0].clientX - start.x) + Math.abs(e.touches[0].clientY - start.y) > 12) clearTimeout(timer);
-        }, { passive: true });
-        document.addEventListener('touchend', () => clearTimeout(timer), { passive: true });
-        // the tap that ends a long press doesn't open the post; no browser menu either
-        window.addEventListener('click', e => {
-            if (Date.now() - longPressDone < 700 && e.target.closest && e.target.closest('.image-list span.thumb')) { e.preventDefault(); e.stopImmediatePropagation(); }
-        }, true);
-        document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.image-list span.thumb')) e.preventDefault(); });
-    }
-
-    function openThumbSheet(thumb) {
-        if (document.querySelector('.s34-tsheet-overlay')) return;
-        const id = thumbPostId(thumb);
-        const img = thumb.querySelector('img');
-        const overlay = document.createElement('div');
-        overlay.className = 's34-overlay s34-tsheet-overlay';
-        const sheet = document.createElement('div');
-        sheet.className = 's34-tsheet';
-        const fav = isFav(id), seen = CONFIG.trackViewed && isSeen(id, CONFIG.trackDownloads && isDownloaded(id));
-        const inLater = typeof inWatchLater === 'function' && inWatchLater(id);
-        sheet.innerHTML = `<div class="s34-tsheet-head"><b>Post #${id}</b><button type="button" data-a="close">✕</button></div>
-            <button type="button" data-a="fav">${fav ? '♥ Remove from favourites' : '♡ Add to favourites'}</button>
-            <button type="button" data-a="dl">⬇ Download</button>
-            ${CONFIG.trackViewed ? `<button type="button" data-a="seen">${seen ? '👁 Mark as not viewed' : '👁 Mark as viewed'}</button>` : ''}
-            <button type="button" data-a="coll">📁 Save to collection</button>
-            <button type="button" data-a="later">${inLater ? '🕒 Take off Watch later' : '🕒 Watch later'}</button>`;
-        overlay.appendChild(sheet);
-        const close = () => overlay.remove();
-        overlay.addEventListener('click', e => {
-            if (e.target === overlay) { close(); return; }
-            const b = e.target.closest('[data-a]');
-            if (!b) return;
-            const a = b.dataset.a;
-            if (a === 'close') close();
-            else if (a === 'fav') { close(); toggleFavourite(id, thumb.querySelector('.s34-fav-btn')); }
-            else if (a === 'dl') { close(); thumbDownload(thumb, thumb.querySelector('.s34-tdl') || document.createElement('button')); }
-            else if (a === 'seen') { close(); setThumbViewed(id, !seen); showDownloadedState([thumb]); }
-            else if (a === 'coll') { openCollectMenu(b, [{ id, thumb: img ? img.getAttribute('src') : '', tags: img ? thumbTags(img).trim() : '' }]); close(); }
-            else if (a === 'later') { close(); toggleLaterFor(id, img ? img.getAttribute('src') : '', img ? thumbTags(img).trim() : ''); }
-        });
-        document.body.appendChild(overlay);
     }
 
     function addThumbButtons(thumbs) {
@@ -437,7 +375,7 @@
     }
 
     function setupHoverInfo(thumbs) {
-        if (!CONFIG.hoverInfo || NO_HOVER) return;
+        if (!CONFIG.hoverInfo) return;
         (thumbs || allThumbs()).forEach(thumb => {
             if (thumb.dataset.s34Info) return;
             thumb.dataset.s34Info = '1';
@@ -518,7 +456,7 @@
         const panel = document.createElement('div');
         panel.className = 's34-quick';
         const justified = CONFIG.thumbLayout === 'justified';
-        const sizeKey = thumbSizeKeys()[justified ? 0 : 1]; // (phones: their own size)
+        const sizeKey = justified ? 'thumbRowHeight' : 'thumbMinWidth';
         const sizeVar = justified ? '--s34-row' : '--s34-tile';
         // (The White / Dark / OLED picker lived here until Beta 3.3 - it's in
         // Settings → Look and the welcome tour now: you set it once.)
@@ -528,8 +466,7 @@
             <label class="s34-q-size" title="Thumbnail size">
                 <span>Size</span>
                 <input type="range" min="100" max="500" step="10">
-            </label>
-            <button type="button" class="s34-q-select" title="Pick posts, then download them all at once">⬇ Batch download</button>`;
+            </label>`;
 
         wireHideSwitches(panel);
 
@@ -541,8 +478,6 @@
             clearTimeout(saveTimer);
             saveTimer = setTimeout(() => saveSettingsNow({ [sizeKey]: parseInt(range.value, 10) }), 400);
         });
-
-        panel.querySelector('.s34-q-select').addEventListener('click', () => setSelectMode(!selectMode));
 
         // Under the search, above the settings button
         const gear = document.querySelector('.s34-gear.s34-inline');

@@ -1,4 +1,4 @@
-    // ---- Quick tips: the most important keys & clicks at a glance ----
+    // ---- Quick tips: the most important clicks at a glance ----
     // Shown once after installing (or updating to a version with new tips);
     // reopen it any time with the "?" in the popup or in the settings.
     const TIPS_KEY = 'steamy34_tips_seen';
@@ -8,28 +8,23 @@
 
     function openQuickTips() {
         if (document.querySelector('.s34-tips-overlay')) return;
-        const key = keyLabel(CONFIG.downloadKey);
         const k = t => `<kbd>${t}</kbd>`;
         // A small example of a tag in the search box (crossed out = excluded)
         const pill = (t, ex) => `<span class="s34-tips-pill${ex ? ' s34-tips-pill-ex' : ''}">${t}<i>×</i></span>`;
         // Small "NEW" label for the latest additions
         const nu = '<span class="s34-tips-new">NEW</span>';
         const EYE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-        const MOUSE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>';
-        const PHONE = PHONE_SVG.replace('width="22" height="22"', 'width="15" height="15"');
         const icon = id => ((SETTINGS_UI.find(s => s.id === id) || {}).icon || '');
         const SLIDERS = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
 
-        // Same on computer and phone
         const searchGroup = ['Search box', icon('search'), [
-            [`${k('Space')} or ${k('Enter')}`, `Turn what you typed into a tag bubble: ${pill('lara croft')}`],
-            [`${k('Enter')} on an empty box`, 'Search'],
-            [`Tap / click a tag bubble`, `Exclude it ${pill('lara croft', true)} – again to include it`],
+            [`${k('Type a tag')}`, `Pick a suggestion or click Search: ${pill('lara croft')}`],
+            [`Click a tag bubble`, `Exclude it ${pill('lara croft', true)} – again to include it`],
             [`${k('×')} on a tag bubble`, 'Remove it from the search'],
             [`${k('Pin')} next to a filter`, 'Keep that filter (Score, Size, Sort, Type, Rating, Shape) for every new search'],
             [`a ${k('~')} b`, `${nu}Either one – one bubble "a or b"`],
             [`${k('More filters')}`, `${nu}Posted before / from a month, uploaded by, source site, versions of a post, md5 – and the search tricks`],
-            [`${k('★ Tags')}`, 'Your favourite tags – one tap puts one in the search'],
+            [`${k('★ Tags')}`, 'Your favourite tags – one click puts one in the search'],
             [`${k('Recent')}`, 'Run your earlier searches again'],
             [`${k(DISK_SVG.replace('width="16" height="16"', 'width="13" height="13"'))} next to Search`, 'Save the search with its filters – it shows up under Saved searches, with its new posts']
         ]];
@@ -37,7 +32,6 @@
             [`${k('Steamy')} ${k('Dark')} ${k('White')}`, 'Colour mode – in Settings → Look (also Classic Dark)'],
             [`${k('Hide viewed')} / ${k('Hide downloaded')}`, `${nu}Only show posts you haven't seen / saved yet – ones you open now grey out instead of vanishing. Settings → Downloads can grey them all out instead of hiding`],
             [`${k('Size')} slider`, 'Make the thumbnails bigger or smaller'],
-            [`${k('⬇ Batch download')}`, 'Tick posts (or "Select all new"), then download them – a panel shows progress with Pause / Cancel – or add them to a collection'],
             [`${k('Collections')} · ${k('Stats')}`, `Your own folders · your top artists, characters & series. ${nu}⋯ → "Find look-alikes": the same picture saved twice, keep the best-tagged one`],
             [`${k(BELL_SVG.replace('width="16" height="16"', 'width="13" height="13"') + ' Following')}`, `${nu}Everything you follow, each with a count of its new posts – click one for their newest posts in the Following window. The bell next to an artist in a post follows them`],
             [`${k('Blacklist')}`, 'See, sort and edit everything you blacklisted – click a tag to blur its posts instead of hiding them'],
@@ -46,69 +40,32 @@
             [`${k('Choose folder…')}`, `${nu}Settings → Downloads: save straight into any folder you pick (computer)`]
         ]];
 
-        const MODES = {
-            computer: [
-                ['Popup viewer', icon('viewing'), [
-                    [`${k(MOUSE_MIDDLE + ' Middle click')}`, 'Close the post – anywhere in the popup'],
-                    [`${k('Esc')}`, 'Close the post (or any steamy34 window)'],
-                    [CONFIG.browseKeys === 'wasd' ? `${k('A')} ${k('D')}` : CONFIG.browseKeys === 'both' ? `${k('←')} ${k('→')} / ${k('A')} ${k('D')}` : `${k('←')} ${k('→')}`,
-                        `${nu}Previous / next post – arrow keys or WASD in Settings → Viewing posts`],
-                    [`${k(key)}`, 'Download the original in maximum resolution'],
-                    [`${k(keyLabel(CONFIG.favKey))} ${k(keyLabel(CONFIG.collectKey))} ${k(keyLabel(CONFIG.theaterKey))}`, 'Favourite (again: remove) · add to a collection · theater mode (keys changeable in Settings → Viewing posts)'],
-                    [`${k(keyLabel(CONFIG.followKey))}`, `${nu}Follow (or unfollow) the post's artist`],
-                    ...(CONFIG.browseKeys !== 'arrows' ? [[`${k('W')} ${k('S')}`, `${nu}Scroll to the comments and back`]] : []),
-                    [`${k('Click')} the picture`, 'Full size – drag to move around, click again to fit'],
-                    [`${k('Click')} beside the picture`, `${nu}Closes the popup, like ${k('Esc')}`],
-                    [`${k('Ctrl')} + ${k('Scroll')} on a picture`, `${nu}Zoom in / out where the mouse is – ${k('Ctrl')} ${k('0')} goes back`],
-                    [`${k('Ctrl')} + ${k('Scroll')} on a comic strip`, `${nu}Wider / narrower reading column (remembered) – ${k('Ctrl')} ${k('0')} goes back`],
-                    [`${k('Space')} / ${k('K')} · ${k('J')} ${k('.')}`, `${nu}Videos: play / pause · 5 seconds back / on – double click: full screen`],
-                    [`${k('▶ Auto next')}`, 'Slideshow – the slider sets the seconds per post; videos play to the end first'],
-                    [`${k('Scroll')} down`, 'Read the comments below the picture'],
-                    [`${k(THEATER_SVG + ' Theater')}`, 'Hide the sidebar – the picture uses the whole screen'],
-                    [`${k(FOLDER_SVG + ' Collection')}`, 'Save the post in one of your own folders'],
-                    [`${k('♥')} / ${k('▲')}`, 'Add to your favourites / vote up (needs a rule34 login)'],
-                    [`${k('✎ Note')} under More`, `${nu}A private note on the picture – click a spot, type, save: a numbered pin. Hover it to read, click to edit; ${k('N')} hides / shows notes. Only you see them`],
-                    [`${k('Ctrl')} + ${k('Click')} a thumbnail`, 'Open the full post page instead (new tab)']
-                ]],
-                ['Browsing', icon('posts'), [
-                    [`${k(keyLabel(CONFIG.followingKey))}`, `${nu}The Following window: your artists' newest posts in a grid – ← / → switch artists, Esc closes`],
-                    [`${k('Hover')} a thumbnail`, 'Videos play, images load in full quality, score & size show up'],
-                    ...(isPhoneLayout() ? [] : [[`${k('Point at')} a menu item`, `${nu}The top menu opens that section's pages – Posts → Video, Random, Upload …; My Account at the top right`]]),
-                    [`${k('+N versions')}`, `${nu}The versions fan out like cards – pick one, it opens in the popup. There they stay as a strip on the right (${k('›')} hides it)`],
-                    [`${k('Right click')} a tag`, `${nu}The tag menu: search just it, add / exclude, new tab, follow, favourite, blacklist, hide for a while, blur, edit the post's tags, copy, wiki`],
-                    [`${k('+')} / ${k('⊘')} on a tag`, 'Add the tag to your search / blacklist it'],
-                    [`${k('Shift')} + ${k('+')}`, 'Exclude the tag from your search (-tag)'],
-                    [`${k('⬇')} / ${k(EYE)} in a corner`, 'You already downloaded / viewed this post'],
-                    [`${k('X')}`, `${nu}Censored mode: blurs every picture and video (and comments) – safe for screenshots; X again to turn it off`],
-                    [`"Quick check needed" at the bottom`, `${nu}Cloudflare wants a robot check – click "Solve"; nothing new loads until then`]
-                ]],
-                searchGroup, sidebarGroup
-            ],
-            phone: [
-                ['Popup viewer', icon('viewing'), [
-                    [`${k('Tap')} a thumbnail`, 'Open the post – picture on top, everything else below'],
-                    [`${k('Swipe ←')} ${k('Swipe →')}`, `${nu}Next / previous post – swipe on the picture`],
-                    [`${k('Swipe ↓')} on the picture`, `${nu}Close the post (when you're at the top)`],
-                    [`${k('Back')} or ${k('✕')}`, `${nu}Close the post – your phone's Back button works too`],
-                    [`${k('Scroll')} down`, 'Download, ♥, info, tags – and the comments at the very bottom'],
-                    [`${k('Tap')} the picture`, 'Full size – move around with your finger, tap again to fit'],
-                    [`${k('▶ Auto next')}`, 'Slideshow – the slider sets the seconds per post; videos play to the end first'],
-                    [`${k('✎ Note')} under More`, `${nu}A private note on the picture – tap a spot, type, save: a numbered pin; tap it to edit. Only you see them`],
-                    [`${k('Long-press')} a thumbnail`, 'Your browser\'s menu – e.g. open the full post in a new tab']
-                ]],
-                ['Browsing', icon('posts'), [
-                    [`${k(MENU_SVG.replace('width="20" height="20"', 'width="13" height="13"') + ' Menu')} top right`, `${nu}steamy34's tools (switches, Settings, Blacklist, tips) and all of rule34's pages`],
-                    [`${k('+')} / ${k('⊘')} on a tag`, `${nu}Add the tag to your search / blacklist it – always shown on phones`],
-                    [`Following in the ${k('Menu')}`, `${nu}Your artists' newest posts in a full-screen grid – tap a circle to switch, Back closes`],
-                    [`${k('♥')} on a thumbnail`, 'Add the post to your favourites (needs a rule34 login)'],
-                    [`${k('⬇')} / ${k(EYE)} in a corner`, 'You already downloaded / viewed this post'],
-                    [`"Quick check needed" at the bottom`, `${nu}Cloudflare wants a robot check – tap "Solve"`],
-                    [`Hover previews`, 'Need a mouse – on a phone, just open the post']
-                ]],
-                searchGroup, sidebarGroup
-            ]
-        };
-        let mode = isPhoneLayout() || onTouchDevice() ? 'phone' : 'computer';
+        const TIPS_GROUPS = [
+            ['Popup viewer', icon('viewing'), [
+                [`${k(MOUSE_MIDDLE + ' Middle click')}`, 'Close the post – anywhere in the popup'],
+                [`${k('Arrows')}`, 'Previous / next post – the arrows on the picture'],
+                [`${k('⬇ Download')}`, 'Download the original in maximum resolution'],
+                [`${k('♥')} / ${k('📁')}`, 'Favourite (again: remove) · add to a collection'],
+                [`${k('Click')} beside the picture`, `${nu}Closes the popup`],
+                [`${k('Ctrl')} + ${k('Scroll')} on a picture`, `${nu}Zoom in / out where the mouse is`],
+                [`${k('Ctrl')} + ${k('Scroll')} on a comic strip`, `${nu}Wider / narrower reading column (remembered)`],
+                [`${k('Video bar')}`, `${nu}Play / pause, jump 5 seconds, full screen – double click the video: full screen`],
+                [`${k(FOLDER_SVG + ' Collection')}`, 'Save the post in one of your own folders'],
+                [`${k('♥')} / ${k('▲')}`, 'Add to your favourites / vote up (needs a rule34 login)']
+            ]],
+            ['Browsing', icon('posts'), [
+                [`${k('Following')}`, `${nu}The Following window: your artists' newest posts in a grid – a name in the sidebar's Following box opens it`],
+                [`${k('Hover')} a thumbnail`, 'Videos play, images load in full quality, score & size show up'],
+                [`${k('Point at')} a menu item`, `${nu}The top menu opens that section's pages – Posts → Video, Random, Upload …; My Account at the top right`],
+                [`${k('+N versions')}`, `${nu}The versions fan out like cards – pick one, it opens in the popup. There they stay as a strip on the right (${k('›')} hides it)`],
+                [`${k('Right click')} a tag`, `${nu}The tag menu: search just it, add / exclude, new tab, follow, favourite, blacklist, hide for a while, blur, edit the post's tags, copy, wiki`],
+                [`${k('+')} / ${k('⊘')} on a tag`, 'Add the tag to your search / blacklist it'],
+                [`${k('⬇')} / ${k(EYE)} in a corner`, 'You already downloaded / viewed this post'],
+                [`${k('Censored mode')}`, `${nu}Settings → Developer tools: blurs every picture and video (and comments on the site) – safe for screenshots`],
+                [`"Quick check needed" at the bottom`, `${nu}Cloudflare wants a robot check – click "Solve"; nothing new loads until then`]
+            ]],
+            searchGroup, sidebarGroup
+        ];
 
         const overlay = document.createElement('div');
         overlay.className = 's34-overlay s34-tips-overlay';
@@ -118,17 +75,13 @@
                     <img src="${logoData()}" alt="">
                     <div>
                         <div class="s34-tips-title">Quick tips</div>
-                        <div class="s34-tips-sub">The handiest keys, clicks &amp; gestures in steamy34</div>
+                        <div class="s34-tips-sub">The handiest clicks in steamy34</div>
                     </div>
-                    <button type="button" class="s34-tips-close" title="Close (Esc)">✕</button>
-                </div>
-                <div class="s34-tips-modes" role="tablist">
-                    <button type="button" data-mode="computer" role="tab">${MOUSE} Computer</button>
-                    <button type="button" data-mode="phone" role="tab">${PHONE} Phone</button>
+                    <button type="button" class="s34-tips-close" title="Close">✕</button>
                 </div>
                 <div class="s34-tips-body"></div>
                 <div class="s34-tips-foot">
-                    <span>Open this again with <span class="s34-qmark">?</span> in the popup or under the ⚙ Settings button – on phones in the ☰ Menu.
+                    <span>Open this again with <span class="s34-qmark">?</span> in the popup or under the ⚙ Settings button.
                         <small class="s34-tips-hobby">steamy34 is a free fan-made hobby project by steamycorner – never monetized.</small></span>
                     <button type="button" class="s34-tips-ok">Got it</button>
                 </div>
@@ -136,12 +89,7 @@
 
         const body = overlay.querySelector('.s34-tips-body');
         function render() {
-            overlay.querySelectorAll('.s34-tips-modes button').forEach(b => {
-                const on = b.dataset.mode === mode;
-                b.classList.toggle('s34-on', on);
-                b.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-            body.innerHTML = MODES[mode].map(([title, ic, rows]) => `
+            body.innerHTML = TIPS_GROUPS.map(([title, ic, rows]) => `
                 <section class="s34-tips-group">
                     <div class="s34-tips-label">${ic}<span>${title}</span></div>
                     <div class="s34-tips-card">
@@ -154,8 +102,6 @@
                 </section>`).join('');
             body.scrollTop = 0;
         }
-        overlay.querySelectorAll('.s34-tips-modes button').forEach(b =>
-            b.addEventListener('click', () => { mode = b.dataset.mode; render(); }));
         render();
 
         function close() {
@@ -164,7 +110,7 @@
             overlay.remove();
         }
         function onKey(e) {
-            if (e.key === 'Escape' || e.key === 'Enter') {
+            if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
                 close();
@@ -178,19 +124,19 @@
         overlay.querySelector('.s34-tips-ok').focus({ preventScroll: true });
     }
 
-    // Small "? Shortcuts & tips" link right under the steamy34 Settings button
+    // Small "? Quick tips" link right under the steamy34 Settings button
     // (posts page and single posts)
     function addTipsLink() {
         if (document.querySelector('.s34-tipslink')) return;
         const gear = document.querySelector('.s34-gear.s34-inline');
         if (!gear) return;
-        // "? Shortcuts & tips · ✨ What's new"
+        // "? Quick tips · ✨ What's new"
         const row = document.createElement('div');
         row.className = 's34-tipslink';
         const link = document.createElement('button');
         link.type = 'button';
-        link.innerHTML = '<span class="s34-qmark">?</span> Shortcuts &amp; tips';
-        link.title = 'The most important keys & clicks';
+        link.innerHTML = '<span class="s34-qmark">?</span> Quick tips';
+        link.title = 'The most important clicks';
         link.addEventListener('click', openQuickTips);
         const news = document.createElement('button');
         news.type = 'button';
@@ -786,83 +732,6 @@
         w.body.scrollTop = 0;
     }
 
-    // ---- Announcement: "steamy34 on your phone" + Android guide ----
-    // Shown once to people using steamy34 on a computer; reopen it from
-    // Settings → Help. Raise MOBILE_ANNOUNCE_VERSION to show it once more.
-    const MOBILE_ANNOUNCE_KEY = 'steamy34_mobile_seen';
-    const MOBILE_ANNOUNCE_VERSION = 1;
-    const PHONE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>';
-    // Phone with the steamy34 cup on its screen
-    const PHONE_ART = '<svg class="s34-mob-phone" viewBox="0 0 80 140" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="74" height="134" rx="14" fill="#16151c" stroke="#fff" stroke-opacity=".85" stroke-width="3"/><rect x="9" y="14" width="62" height="108" rx="6" fill="#1f1d27"/><rect x="31" y="7" width="18" height="3" rx="1.5" fill="#fff" opacity=".5"/><g transform="translate(22 46) scale(.56)"><rect width="64" height="64" rx="15" fill="#ff5f8f"/><g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M22 26c-3.2-3 3.2-5.6 0-8.6s3.2-5.6 0-8.4"/><path d="M31 26c-3.2-3 3.2-5.6 0-8.6s3.2-5.6 0-8.4"/><path d="M40 26c-3.2-3 3.2-5.6 0-8.6s3.2-5.6 0-8.4"/></g><path d="M14 31h34v7a13 13 0 0 1-13 13h-8a13 13 0 0 1-13-13z" fill="#fff"/><path d="M47.5 34.5h2.5a5.5 5.5 0 0 1 0 11h-4" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></g><rect x="17" y="94" width="46" height="5" rx="2.5" fill="#fff" opacity=".22"/><rect x="23" y="104" width="34" height="5" rx="2.5" fill="#fff" opacity=".14"/><rect x="32" y="128" width="16" height="3" rx="1.5" fill="#fff" opacity=".5"/></svg>';
-
-    const onTouchDevice = () => {
-        try { return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) { return false; }
-    };
-
-    function openMobileGuide() {
-        if (document.querySelector('.s34-mob-overlay')) return;
-        const w = openWindow({ cls: 's34-mob-overlay', icon: PHONE_SVG, title: 'steamy34 on Android', width: 600 });
-        w.setSub('Take your setup with you – step by step');
-        w.body.innerHTML = `
-            <div class="s34-mob-hero">
-                ${PHONE_ART}
-                <div class="s34-mob-hero-text">
-                    <span class="s34-mob-badge">New · Beta</span>
-                    <h3>steamy34, now in your pocket</h3>
-                    <p>Popup viewer, smart search, collections and tag-named downloads – on your Android phone too.
-                       Setup takes about two minutes.</p>
-                </div>
-            </div>
-            <div class="s34-mob-steps">
-                <div class="s34-mob-step"><div>
-                    <b>Get Firefox</b>
-                    <span>Install <em>Firefox</em> from the Play Store. (Chrome on Android can't run add-ons, so it won't work there.)</span>
-                </div></div>
-                <div class="s34-mob-step"><div>
-                    <b>Add Tampermonkey</b>
-                    <span>In Firefox tap <em>⋮</em> → <em>Extensions</em> (or <em>Add-ons</em>) → find <em>Tampermonkey</em>
-                          → <em>Add</em>. Violentmonkey works too.</span>
-                </div></div>
-                <div class="s34-mob-step"><div>
-                    <b>Install steamy34</b>
-                    <span>Put the steamy34 file (<em>Steamy34_….user.js</em>) on your phone – e.g. send it to yourself
-                          and download it. Then open the <em>Tampermonkey dashboard</em> → <em>Utilities</em> tab →
-                          <em>Import from file</em> → <em>Browse…</em>, pick the file and confirm the install.</span>
-                </div></div>
-                <div class="s34-mob-step s34-mob-optional"><div>
-                    <b>Bring your stuff along <span class="s34-mob-opt">optional</span></b>
-                    <span>Here on the computer: <em>Export backup</em> (button below). Send the file to your phone
-                          (e.g. e-mail it to yourself). On the phone: <em>☰ Menu</em> → <em>⚙ Settings</em> → <em>Privacy &amp; data</em>
-                          → <em>Import backup</em>. Searches, favourite tags, collections and marks come along.
-                          steamy34 keeps its data per browser – importing <em>combines</em>, so do it again now and then (both ways) to keep the two in step.
-                          <em>No file?</em> Settings → Privacy &amp; data → <em>Copy sync code</em> here, send it to yourself, and <em>Paste sync code</em> on the phone.</span>
-                </div></div>
-                <div class="s34-mob-step"><div>
-                    <b>Open rule34.xxx in Firefox</b>
-                    <span>That's it – steamy34 starts by itself.</span>
-                </div></div>
-            </div>
-            <div class="s34-mob-note">
-                <b>Good to know – steamy34 is in beta.</b> It was made for mouse and keyboard first, so on a phone:
-                <ul>
-                    <li>Tap a post to open it – swipe left / right on the picture to browse, swipe down or press <b>Back</b> to close.</li>
-                    <li>steamy34's switches, Settings, Blacklist and the quick tips (with a <b>Phone</b> tab for all gestures) are in the <b>☰ Menu</b> at the top right.</li>
-                    <li>Hover previews need a mouse, so they're off on phones.</li>
-                    <li><b>Now and then rule34 asks for a quick Cloudflare check</b> – a pulsing notice at the bottom. Tap <b>Solve</b>, tick the box, and everything carries on. Until then nothing new loads.</li>
-                    <li>Something awkward or broken? Tell steamycorner in #feedback on the <a href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer">Discord</a> – it helps make the touch version better.</li>
-                </ul>
-            </div>
-            <div class="s34-mob-foot">
-                <button type="button" class="s34-mob-backup">⬇ Export backup</button>
-                <button type="button" class="s34-mob-ok">Got it</button>
-            </div>`;
-        w.body.querySelector('.s34-mob-backup').addEventListener('click', exportBackup);
-        w.body.querySelector('.s34-mob-ok').addEventListener('click', () => w.close());
-        w.onClose = () => GM_setValue(MOBILE_ANNOUNCE_KEY, MOBILE_ANNOUNCE_VERSION);
-        w.body.querySelector('.s34-mob-ok').focus({ preventScroll: true });
-        w.body.scrollTop = 0;
-    }
-
     // ---- Welcome guide: everything steamy34 can do, chapter by chapter ----
     // Opens by itself on the very first start (instead of the quick tips);
     // later from Settings → Help → Welcome tour or the "What's new" window.
@@ -887,166 +756,34 @@
         return `<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><rect x="2" y="2" width="28" height="40" rx="${r}" fill="#7b8fb8"/><rect x="34" y="2" width="28" height="18" rx="${r}" fill="#5a6d96"/><rect x="34" y="24" width="28" height="18" rx="${r}" fill="#9aa9c9"/></svg>`;
     }
 
-    // (Beta 3.11) The welcome guide: one big window with chapters on the left,
-    // Computer / Phone at the top (each chapter says what to press or tap
-    // there) and a Controls chapter: a keyboard with your keys lit up, or the
-    // finger gestures on a phone.
-    const KEYS_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>';
-    const HAND_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6.5 6.5 0 0 1-6.5 6.5h-.6a6 6 0 0 1-4.7-2.3L4.3 15.3a1.6 1.6 0 0 1 2.4-2.1L9 15"/></svg>';
+    // (Beta 3.11) The welcome guide: one big window with chapters on the left.
     const WEL_HELP_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.8M12 17.2h.01"/></svg>';
     const GRID_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>';
 
-    // A drawn finger gesture for the phone controls (fixed colours)
-    function gestureArt(kind) {
-        const dot = (x, y, o = 1) => `<circle cx="${x}" cy="${y}" r="9" fill="#ff5f8f" opacity="${o}"/><circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#fff" stroke-width="2" opacity="${o}"/>`;
-        const screen = '<rect x="14" y="4" width="44" height="64" rx="8" fill="#1d1c24" stroke="#4a4858" stroke-width="2"/>';
-        const arrow = (d, head) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 5" opacity=".75"/><path d="${head}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-        let g = screen;
-        if (kind === 'tap') g += `<circle cx="36" cy="36" r="17" fill="none" stroke="#ff5f8f" stroke-width="2" opacity=".45"/>` + dot(36, 36);
-        else if (kind === 'hold') g += `<circle cx="36" cy="36" r="16" fill="none" stroke="#4a4858" stroke-width="3"/><path d="M36 20a16 16 0 1 1-15.2 21" fill="none" stroke="#ff5f8f" stroke-width="3" stroke-linecap="round"/>` + dot(36, 36);
-        else if (kind === 'left') g += arrow('M50 36H26', 'M31 30l-6 6 6 6') + dot(52, 36);
-        else if (kind === 'right') g += arrow('M22 36h24', 'M41 30l6 6-6 6') + dot(20, 36);
-        else if (kind === 'down') g += arrow('M36 18v28', 'M30 41l6 6 6-6') + dot(36, 16);
-        else if (kind === 'sideways') g += `<rect x="18" y="44" width="36" height="14" rx="3" fill="#2c2a36"/><rect x="20" y="46" width="10" height="10" rx="2" fill="#7b8fb8"/><rect x="32" y="46" width="10" height="10" rx="2" fill="#5a6d96"/><rect x="44" y="46" width="10" height="10" rx="2" fill="#9aa9c9"/>` + arrow('M48 30H26', 'M31 24l-6 6 6 6') + dot(50, 30);
-        else if (kind === 'drag') g += `<rect x="20" y="12" width="14" height="14" rx="3" fill="#7b8fb8"/><rect x="38" y="12" width="14" height="14" rx="3" fill="#5a6d96" opacity=".5"/><rect x="38" y="44" width="14" height="14" rx="3" fill="#9aa9c9" stroke="#ff5f8f" stroke-width="2"/>` + arrow('M28 22c0 18 6 26 14 28', 'M36 51l6-1-2-6') + dot(27, 22);
-        else if (kind === 'back') g += `<rect x="20" y="52" width="32" height="10" rx="5" fill="#2c2a36"/><path d="M31 57l5-3.5v7z" fill="#fff"/>` + dot(33, 57, .9);
-        else if (kind === 'menu') g += `<path d="M40 13h12M40 17h12M40 21h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>` + dot(46, 17, .9);
-        return `<svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">${g}</svg>`;
-    }
-
-    // Every key steamy34 uses (with your own keys from the settings), in groups
-    function controlGroups(dev) {
-        const k = t => `<kbd>${t}</kbd>`;
-        const wasd = CONFIG.browseKeys !== 'arrows', arrows = CONFIG.browseKeys !== 'wasd';
-        const L = code => keyLabel(code);
-        const ownKeys = [CONFIG.downloadKey, CONFIG.favKey, CONFIG.collectKey, CONFIG.theaterKey, CONFIG.followKey, CONFIG.followingKey];
-        if (dev === 'phone') {
-            return [
-                ['Posts', '#ff5f8f', [
-                    ['tap', 'Tap a thumbnail', 'Opens the post in the popup – picture on top, everything else below.'],
-                    ['hold', 'Hold a thumbnail', 'Its buttons slide up: ♥ favourite, ⬇ download, 👁 viewed, 📁 collection, 🕒 Watch later.'],
-                    ['menu', '☰ Menu, top right', 'steamy34\'s switches, Settings, Blacklist, Following, tips – and all of rule34\'s pages.']
-                ]],
-                ['In the popup', '#a77bff', [
-                    ['left', 'Swipe left', 'The next post (at the end of the list, more load by themselves).'],
-                    ['right', 'Swipe right', 'The previous post.'],
-                    ['down', 'Swipe down', 'Closes the post – when you\'re at the top of it.'],
-                    ['tap', 'Tap the picture', 'Full size – move around with your finger, tap again to fit.'],
-                    ['sideways', 'Similar strip', 'More → Similar: swipe the strip under the picture sideways, tap a post to see it.'],
-                    ['back', 'Back button', 'Your phone\'s Back closes the post, sheets and windows.']
-                ]],
-                ['Everywhere else', '#4fa3ff', [
-                    ['drag', 'Hold, then drag', 'Collections → "My order": hold a post for a moment, then drag it to its new place.'],
-                    ['tap', 'Tap a tag bubble', 'In the search: excludes the tag, tap again to bring it back.'],
-                    ['hold', 'Hold a picture in a list', 'Never your browser\'s menu on thumbnails – steamy34\'s buttons instead.']
-                ]]
-            ];
-        }
-        const prevNext = arrows && wasd ? `${k('←')} ${k('→')} or ${k('A')} ${k('D')}` : wasd ? `${k('A')} ${k('D')}` : `${k('←')} ${k('→')}`;
-        const prevCodes = (arrows ? ['ArrowLeft', 'ArrowRight'] : []).concat(wasd ? ['KeyA', 'KeyD'] : []);
-        return [
-            ['In the popup', '#ff5f8f', [
-                [prevNext, 'Previous / next post', prevCodes, '◀ ▶'],
-                [`${k('Esc')} · ${k(MOUSE_MIDDLE + ' Middle click')}`, 'Close the post', ['Escape'], 'Close'],
-                [k(L(CONFIG.downloadKey)), 'Download the original, full resolution', [CONFIG.downloadKey], 'Save'],
-                [k(L(CONFIG.favKey)), 'Favourite – again to remove it', [CONFIG.favKey], 'Fav'],
-                [k(L(CONFIG.collectKey)), 'Put it into a collection (again: close the list)', [CONFIG.collectKey], 'Coll.'],
-                [k(L(CONFIG.theaterKey)), 'Theater mode – only the picture', [CONFIG.theaterKey], 'Theater'],
-                [k(L(CONFIG.followKey)), 'Follow / unfollow the artist', [CONFIG.followKey], 'Follow'],
-                [k(L(CONFIG.markViewedKey)), 'Viewed on / off', [CONFIG.markViewedKey], 'Viewed'],
-                [k(L(CONFIG.markDlKey)), 'Mark as downloaded (no file) on / off', [CONFIG.markDlKey], 'Mark ⬇'],
-                [`${k('Shift')} + ${k(L(CONFIG.collectKey))}`, 'All your collections (when the key adds straight away)', [], ''],
-                ...(wasd ? [[`${k('W')} ${k('S')}`, 'Scroll to the comments and back', ['KeyW', 'KeyS'], 'Scroll']] : []),
-                [`${k('Shift')} + ${arrows ? `${k('←')} ${k('→')}` : `${k('A')} ${k('D')}`}`, 'Go through the Similar strip (More → Similar)', ['ShiftLeft'], 'Similar'],
-                [`${k(',')} ${k('.')}`, 'Video paused: one frame back / forward', ['Comma', 'Period'], 'Frame']
-            ]],
-            ['Anywhere', '#a77bff', [
-                [k(L(CONFIG.followingKey)), 'The Following window – your artists\' newest posts', [CONFIG.followingKey], 'Follow­ing'],
-                [k(L(CONFIG.selectKey)), 'Posts page and favourites pages: batch select on / off – pick posts, download them all', [CONFIG.selectKey], 'Select'],
-                ...(ownKeys.includes('KeyX') ? [] : [[k('X'), 'Censored mode – blurs every picture and video (safe screenshots)', ['KeyX'], 'Censor']]),
-                [k('Esc'), 'Close any steamy34 window', ['Escape'], 'Close'],
-                [`${k('Ctrl')} + click`, 'A thumbnail: the post page in a new tab instead of the popup', ['ControlLeft'], 'New tab']
-            ]],
-            ['Search box', '#4fa3ff', [
-                [`${k('Space')} or ${k('Enter')}`, 'Turn the word you typed into a tag bubble', ['Space', 'Enter'], 'Bubble'],
-                [`${k('Enter')} on an empty box`, 'Search', ['Enter'], ''],
-                [`click a bubble`, 'Exclude the tag – click again to bring it back', [], '']
-            ]],
-            ['Mouse', '#f5b301', [
-                ['Hover a thumbnail', 'Videos play, pictures load sharp, score and size show up', [], ''],
-                ['Click the picture', 'Full size – drag to look around, click again to fit', [], ''],
-                ['Wheel over the Similar strip', 'Scrolls it sideways', [], '']
-            ]]
-        ];
-    }
-
-    // The keyboard drawing: your keys lit up in their group's colour
-    function keyboardArt(groups) {
-        const lit = {};
-        groups.forEach(([, color, rows]) => rows.forEach(([, what, codes, short]) => (codes || []).forEach(c => {
-            if (!lit[c]) lit[c] = { color, short: short || '', what: [] };
-            lit[c].what.push(what);
-        })));
-        const key = (code, label, cls = '') => {
-            const l = lit[code];
-            const t = l ? ` title="${l.what.join(' · ').replace(/"/g, '&quot;')}"` : '';
-            return `<span class="s34-kb-key ${cls}${l ? ' s34-kb-lit' : ''}" data-code="${code}"${l ? ` style="--kc:${l.color}"` : ''}${t}><b>${label}</b>${l && l.short ? `<i>${l.short}</i>` : ''}</span>`;
-        };
-        const row = (codes, extra = '') => `<div class="s34-kb-row">${extra}${codes.map(c => key('Key' + c, c)).join('')}</div>`;
-        return `<div class="s34-kb" aria-hidden="true">
-            <div class="s34-kb-main">
-                <div class="s34-kb-row">${key('Escape', 'Esc', 's34-kb-wide')}</div>
-                ${row('QWERTYUIOP'.split(''))}
-                ${row('ASDFGHJKL'.split(''), '<span class="s34-kb-pad"></span>').replace('</div>', key('Enter', 'Enter', 's34-kb-wide') + '</div>')}
-                <div class="s34-kb-row">${key('ShiftLeft', 'Shift', 's34-kb-wider')}${'ZXCVBNM'.split('').map(c => key('Key' + c, c)).join('')}${key('Comma', ',')}${key('Period', '.')}</div>
-                <div class="s34-kb-row">${key('ControlLeft', 'Ctrl', 's34-kb-wide')}${key('Space', 'Space', 's34-kb-space')}</div>
-            </div>
-            <div class="s34-kb-arrows">
-                <div class="s34-kb-row">${key('ArrowUp', '↑')}</div>
-                <div class="s34-kb-row">${key('ArrowLeft', '←')}${key('ArrowDown', '↓')}${key('ArrowRight', '→')}</div>
-            </div>
-        </div>`;
-    }
-
-    function welcomeChapters(dev) {
-        const phone = dev === 'phone';
-        const k = t => `<kbd>${t}</kbd>`;
-        const dl = keyLabel(CONFIG.downloadKey);
-        const prevNext = CONFIG.browseKeys === 'wasd' ? `${k('A')} ${k('D')}` : CONFIG.browseKeys === 'both' ? `${k('←')} ${k('→')} or ${k('A')} ${k('D')}` : `${k('←')} ${k('→')}`;
+    function welcomeChapters() {
         const ic = id => (SETTINGS_UI.find(s => s.id === id) || {}).icon || '';
-        const tap = phone ? 'Tap' : 'Click', tapl = phone ? 'tap' : 'click';
+        const tap = 'Click', tapl = 'click';
         const chapters = [
             {
                 id: 'welcome', nav: 'Welcome', art: `<img src="${logoData()}" alt="">`, step: 'Welcome',
                 title: 'Hi! This is steamy34',
-                text: 'rule34.xxx, upgraded. A cleaner look, a popup viewer, a much easier search, artists you follow, tidy downloads, collections and a blacklist that really keeps things away – ' + (phone ? 'made for your phone too.' : 'on your computer and your phone.') + ' This guide shows everything, chapter by chapter – jump around as you like.',
+                text: 'rule34.xxx, upgraded. A cleaner look, a popup viewer, a much easier search, artists you follow, tidy downloads, collections and a blacklist that really keeps things away – on your computer. This guide shows everything, chapter by chapter – jump around as you like.',
                 promise: ['🎁 Free, always', '🚫 No ads, no tracking', '🔒 Everything stays on your device', '💜 A fan-made hobby project'],
                 overview: true,
                 note: 'steamy34 isn\'t made by or connected to rule34.xxx.'
-            },
-            {
-                id: 'controls', nav: phone ? 'Touch controls' : 'Keys & mouse', art: phone ? HAND_SVG : KEYS_SVG, step: phone ? 'Controls · Phone' : 'Controls · Computer',
-                title: phone ? 'Everything is a tap, a hold or a swipe' : 'Your keyboard, explained',
-                text: phone ? 'No keys needed – these are all the gestures steamy34 knows.'
-                    : 'The lit keys do something in steamy34 (yours, as set in Settings → Viewing posts). Hover one, or press it now to see what it does.',
-                controls: true
             },
             {
                 id: 'popup', nav: 'Popup viewer', art: ic('viewing'), step: 'Viewing posts',
                 title: 'Posts open right here',
                 text: tap + ' a post and it opens in a big viewer on top of the list – no new tabs, and you never lose your place.',
                 cards: [
-                    ['↔', 'Browse', (phone ? 'Swipe left / right on the picture.' : `${prevNext} for the previous / next post.`) + ' At the end of the list the next page loads by itself.'],
-                    ['✕', 'Close', phone ? 'Swipe down or press Back.' : `${k('Esc')} or a middle click anywhere.`],
-                    ['🔍', 'Full size', phone ? 'Tap the picture, move around with your finger.' : 'Click the picture, drag to look around.'],
-                    ['◫', 'Similar', 'More → Similar: a strip of posts with the same artist and character' + (phone ? ' under the picture – swipe it.' : ` – ${k('Shift')} + ${k('←')} ${k('→')} go through it.`)],
-                    ['▶', 'Auto next', 'A slideshow with your own timer – videos play to the end first.'],
-                    ...(phone ? [] : [[THEATER_SVG, 'Theater mode', `Only the picture, using the whole screen – ${k(keyLabel(CONFIG.theaterKey))}.`]]),
-                    ['💬', 'Everything inside', 'Tags, info chips, votes, favourites, pools and comments.'],
-                    [CLOCK_SVG, 'Watch later', 'Keep a post for later – it waits in Collections.'],
-                    [SPLASH_SVG, 'iCame', 'rule34\'s own iCame counter, one ' + tapl + '.'],
-                    ['⋯', 'More', 'Find source, Upscale and Report – they open in a new tab.'],
-                    ['🎬', 'Video tools', 'Speed, loop a part (A–B)' + (phone ? '.' : ` and frame by frame with ${k(',')} ${k('.')}.`)]
+                    ['↔', 'Browse', 'The arrows on the picture for the previous / next post. At the end of the list the next page loads by itself.'],
+                    ['✕', 'Close', 'A middle click anywhere or the ✕ button.'],
+                    ['🔍', 'Zoom', 'Ctrl + scroll (or a touchpad pinch) on the picture – zooms where the mouse is.'],
+                    ['◫', 'Similar', 'More → Similar: a strip of posts with the same artist and character – click one to switch.'],
+                    ['💬', 'Everything inside', 'Tags, info chips, votes, favourites and pools.'],
+                    ['⋯', 'More', 'Find source and Similar – they open in a new tab.'],
+                    ['🎬', 'Video tools', 'Speed, loop a part (A–B) and frame by frame in steamy34\'s video bar.']
                 ]
             },
             {
@@ -1054,7 +791,7 @@
                 title: 'Search without typing tags_like_this',
                 text: 'Tags become bubbles you can add, remove or exclude with one ' + tapl + '.',
                 cards: [
-                    ['🏷️', 'Tag bubbles', phone ? 'Type a tag and pick a suggestion.' : `${k('Space')} or ${k('Enter')} turns a word into a bubble – with suggestions while you type.`],
+                    ['🏷️', 'Tag bubbles', 'Type a tag and pick a suggestion – a click turns it into a bubble.'],
                     ['⊘', 'Exclude', tap + ' a bubble to exclude it, again to bring it back.'],
                     ['🎚️', 'Filters', 'Score, size, sort, type, rating and shape – pin one to keep it for every search. More filters: a date, the uploader, the source site.'],
                     ['★', 'Favourite tags', 'Your go-to tags, one ' + tapl + ' away.'],
@@ -1068,12 +805,11 @@
                 title: 'More from every thumbnail',
                 text: 'The posts page keeps loading as you scroll, and every thumbnail tells you what you need to know.',
                 cards: [
-                    phone ? ['✋', 'Hold a thumbnail', 'Its buttons slide up: ♥, ⬇, 👁 viewed, 📁 collection, 🕒 Watch later.']
-                          : ['🖱️', 'Hover', 'Videos play, pictures load sharp, score and size show – ♥ ⬇ 👁 📁 buttons in the corner.'],
+                    ['🖱️', 'Hover', 'Videos play, pictures load sharp, score and size show – ♥ ⬇ 👁 📁 buttons in the corner.'],
                     ['👁', 'Viewed & downloaded', 'Small marks on the thumbnails – or hide those posts completely.'],
-                    ['+', 'Tags on the picture', '+ adds a tag to the search, ⊘ blacklists it' + (phone ? ' – always shown on phones.' : ' – Shift + + excludes it.')],
+                    ['+', 'Tags on the picture', '+ adds a tag to the search, ⊘ blacklists it.'],
                     ['⧉', 'Versions', 'Versions of one picture show as one thumbnail with "+N versions" – they fan out like cards (needs your API key). The popup shows them as a strip.'],
-                    ...(phone ? [] : [['🙈', 'Censored mode', `${k('X')} (or Settings → Developer tools) blurs every picture and video – safe for screenshots.`]]),
+                    ['🙈', 'Censored mode', 'Settings → Developer tools: blurs every picture and video – safe for screenshots.'],
                     ['↕', 'Size', 'The Size slider makes the thumbnails bigger or smaller.']
                 ]
             },
@@ -1084,18 +820,17 @@
                 cards: [
                     ['◎', 'A circle each', 'Everyone you follow sits in a row at the top – a coloured ring means new posts.'],
                     ['NEW', 'Since your last visit', 'Their newest posts in a grid – NEW on the ones you haven\'t seen.'],
-                    ['↔', 'Browse right there', tap + ' a post and it opens in the popup – ' + (phone ? 'swipe' : prevNext) + ' through that artist.'],
-                    [BELL_SVG, 'Open it', phone ? 'Following in the ☰ Menu – Back closes it.' : `${k(keyLabel(CONFIG.followingKey))} or a name in the sidebar's Following box.`]
+                    ['↔', 'Browse right there', tap + ' a post and it opens in the popup – the popup arrows go through that artist.'],
+                    [BELL_SVG, 'Open it', 'A name in the sidebar\'s Following box opens it.']
                 ]
             },
             {
                 id: 'downloads', nav: 'Downloads', art: ic('downloads'), step: 'Downloads',
-                title: 'One ' + (phone ? 'tap' : 'key') + ', a perfectly named file',
-                text: phone ? 'Tap Download for the original file in full resolution.' : `Press ${k(dl)} on any post for the original file in full resolution.`,
+                title: 'One click, a perfectly named file',
+                text: 'Click Download on any post for the original file in full resolution.',
                 cards: [
                     ['📄', 'Named for you', '[character] [series] [artist] – no more 8f3a9c…c2.jpg.'],
-                    ['⬇', 'Batch download', 'Tick posts or take a whole collection – with progress, Pause and Cancel.'],
-                    ...(phone ? [] : [['📁', 'Your own folder', 'Settings → Downloads → Choose folder… – even a subfolder per artist.']]),
+                    ['📁', 'Your own folder', 'Settings → Downloads → Choose folder… – even a subfolder per artist.'],
                     ['🗂️', 'Downloads window', 'Everything you saved – filter by artist, character or post number.'],
                     ['✓', 'Never twice', 'Downloaded posts get a mark, and steamy34 asks before saving one again.']
                 ]
@@ -1103,14 +838,13 @@
             {
                 id: 'collections', nav: 'Collections', art: FOLDER_SVG, step: 'Organise',
                 title: 'Your own folders of posts',
-                text: 'Collect posts in folders of your own' + (phone ? ' – 📁 in the popup or by holding a thumbnail.' : ` – ${k(keyLabel(CONFIG.collectKey))} in the popup or 📁 on a thumbnail.`),
+                text: 'Collect posts in folders of your own – 📁 in the popup or on a thumbnail.',
                 cards: [
                     ['★', 'Cover', 'Pick the post that shows on the collection\'s card.'],
-                    ['⇅', 'Your order', phone ? 'Sort by date or post number, shuffle – or hold a post and drag it.' : 'Sort by date or post number, shuffle – or drag posts into your own order.'],
+                    ['⇅', 'Your order', 'Sort by date or post number, shuffle – or drag posts into your own order.'],
                     ['🔎', 'Search', 'Find a post by its tags or number – in one collection, in all of them, and in your favourites (on your favourites page).'],
                     ['✎', 'A note', 'Write down what a collection is for.'],
-                    [CLOCK_SVG, 'Watch later', 'A ready-made list for posts you want to see again.'],
-                    ['🔄', 'On all devices', 'Optional: collections live in your rule34 favourites, so your phone has them too.'],
+                    ['🔄', 'On all devices', 'Optional: collections live in your rule34 favourites, so they follow your account.'],
                     ['📊', 'Stats', 'Your top artists, characters and series.']
                 ]
             },
@@ -1151,7 +885,7 @@
                     ] },
                     { key: 'thumbExtras', label: 'Tags, labels and buttons on thumbnails', options: [
                         ['on', thumbStyleArt('on'), 'On the picture'],
-                        ['hover', thumbStyleArt('hover'), phone ? 'Clean' : 'Only on hover'],
+                        ['hover', thumbStyleArt('hover'), 'Only on hover'],
                         ['below', thumbStyleArt('below'), 'Below']
                     ] },
                     { key: 'roundCorners', label: 'Corners', options: [
@@ -1165,11 +899,9 @@
                 title: 'Whenever you need it',
                 text: 'Every option, this guide and what changed in each version are always one ' + tapl + ' away.',
                 cards: [
-                    ['⚙', 'Settings', 'Every option in one place, with a search field' + (phone ? ' – in the ☰ Menu.' : ' – the ⚙ button in the sidebar.')],
-                    ['?', 'Shortcuts & tips', 'A compact list of every key and gesture – ? in the popup or under Settings.'],
+                    ['⚙', 'Settings', 'Every option in one place, with a search field – the ⚙ button in the sidebar.'],
+                    ['?', 'Quick tips', 'A compact list of handy clicks – under Settings.'],
                     ['✨', 'What\'s new', 'Each update, in plain words – and this guide again: Settings → Help → Welcome guide.'],
-                    phone ? ['☰', 'The Menu', 'steamy34\'s switches, Settings and tips are in the ☰ Menu at the top right.']
-                          : [PHONE_SVG, 'On your phone too', 'Works on Android with Firefox – Settings → Help → On your phone.'],
                     ['💌', 'Say hi', `Ideas or bugs? Come to the <a href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer">steamy34 Discord channels</a> – every report helps.`],
                     ['💜', 'A hobby project', 'Made for fun by steamycorner – free, and never monetized.']
                 ]
@@ -1180,24 +912,17 @@
 
     function openWelcome(startAt) {
         if (document.querySelector('.s34-wel-overlay')) return;
-        let dev = isPhoneLayout() || onTouchDevice() ? 'phone' : 'computer';
-        let chapters = welcomeChapters(dev);
+        const chapters = welcomeChapters();
         const w = openWindow({ cls: 's34-wel-overlay s34-wel-big', icon: SPARKLE_SVG, title: 'Welcome to steamy34', width: 1120 });
         w.setSub(CURRENT_VERSION + ' · everything it can do');
         let idx = Math.min(Math.max(parseInt(startAt, 10) || 0, 0), chapters.length - 1);
 
-        const MOUSE_I = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>';
-        const PHONE_I = PHONE_SVG.replace('width="22" height="22"', 'width="15" height="15"');
         const shell = document.createElement('div');
         shell.className = 's34-wel-shell';
         shell.innerHTML = `
             <nav class="s34-wel-nav"></nav>
             <div class="s34-wel-main">
                 <div class="s34-wel-topbar">
-                    <div class="s34-wel-devices" role="tablist">
-                        <button type="button" data-dev="computer" role="tab">${MOUSE_I} Computer</button>
-                        <button type="button" data-dev="phone" role="tab">${PHONE_I} Phone</button>
-                    </div>
                     <span class="s34-wel-count"></span>
                 </div>
                 <div class="s34-wel-scroll"></div>
@@ -1216,33 +941,10 @@
         const ico = i => (/^\s*</.test(i) ? i : `<span>${i}</span>`);
         function renderNav() {
             nav.innerHTML = chapters.map((c, i) => `<button type="button" data-i="${i}"${i === idx ? ' class="s34-on" aria-current="step"' : ''}><span class="s34-wel-navico">${ico(c.art.startsWith('<img') ? GRID_SVG : c.art)}</span><span>${c.nav}</span></button>`).join('');
-            shell.querySelectorAll('.s34-wel-devices button').forEach(b => {
-                const on = b.dataset.dev === dev;
-                b.classList.toggle('s34-on', on);
-                b.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
             const on = nav.querySelector('.s34-on');
             if (on) try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
         }
-        function controlsHtml() {
-            const groups = controlGroups(dev);
-            if (dev === 'phone') {
-                return `<div class="s34-wel-gestures">${groups.map(([title, color, rows]) => `
-                    <section class="s34-wel-cgroup" style="--gc:${color}">
-                        <div class="s34-wel-cgtitle">${title}</div>
-                        <div class="s34-wel-gcards">${rows.map(([kind, name, what]) => `
-                            <div class="s34-wel-gcard">${gestureArt(kind)}<div><b>${name}</b><span>${what}</span></div></div>`).join('')}</div>
-                    </section>`).join('')}</div>`;
-            }
-            return `${keyboardArt(groups)}
-                <div class="s34-kb-try"><span>Press a key…</span></div>
-                <div class="s34-wel-legend">${groups.map(([title, color, rows]) => `
-                    <section class="s34-wel-cgroup" style="--gc:${color}">
-                        <div class="s34-wel-cgtitle">${title}</div>
-                        ${rows.map(([keys, what, codes]) => `<div class="s34-wel-crow" data-codes="${(codes || []).join(' ')}"><div class="s34-wel-ckeys">${keys}</div><div class="s34-wel-cwhat">${what}</div></div>`).join('')}
-                    </section>`).join('')}</div>`;
-        }
-        function render(dir) {
+            function render(dir) {
             const s = chapters[idx];
             const last = idx === chapters.length - 1;
             const stage = document.createElement('div');
@@ -1260,7 +962,6 @@
                 ${s.promise ? `<div class="s34-wel-promise">${s.promise.map(p => `<span>${p}</span>`).join('')}</div>` : ''}
                 ${s.overview ? `<div class="s34-wel-overview">${chapters.slice(1).map((c, i) => `
                     <button type="button" class="s34-wel-otile" data-go="${i + 1}"><span class="s34-wel-ico">${ico(c.art)}</span><b>${c.nav}</b><span>${c.title}</span></button>`).join('')}</div>` : ''}
-                ${s.controls ? controlsHtml() : ''}
                 ${(s.picks || []).map((p, pi) => `${p.label ? `<div class="s34-wel-picklabel">${p.label}</div>` : ''}<div class="s34-wel-themes" data-pick="${pi}">${p.options.map(([, art, label], oi) => `<button type="button" data-o="${oi}">${art}${label}</button>`).join('')}</div>`).join('')}
                 ${s.cards ? `<div class="s34-wel-cards">${s.cards.map(([i, b, t]) => `
                     <div class="s34-wel-card"><div class="s34-wel-ico">${ico(i)}</div><div><b>${b}</b><span>${t}</span></div></div>`).join('')}</div>` : ''}
@@ -1282,12 +983,6 @@
                     });
                 });
             });
-            // Keyboard: a row of the list lights its keys up, and the other way round
-            stage.querySelectorAll('.s34-wel-crow[data-codes]').forEach(r => {
-                const codes = r.dataset.codes.split(' ').filter(Boolean);
-                r.addEventListener('mouseenter', () => codes.forEach(c => stage.querySelectorAll(`.s34-kb-key[data-code="${c}"]`).forEach(x => x.classList.add('s34-kb-hot'))));
-                r.addEventListener('mouseleave', () => stage.querySelectorAll('.s34-kb-hot').forEach(x => x.classList.remove('s34-kb-hot')));
-            });
             scroller.replaceChildren(stage);
             scroller.scrollTop = 0;
             renderNav();
@@ -1305,13 +1000,6 @@
             render(dir);
         }
         nav.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); });
-        shell.querySelector('.s34-wel-devices').addEventListener('click', e => {
-            const b = e.target.closest('[data-dev]');
-            if (!b || b.dataset.dev === dev) return;
-            dev = b.dataset.dev;
-            chapters = welcomeChapters(dev);
-            render(0);
-        });
         foot.addEventListener('click', e => {
             const b = e.target.closest('button');
             if (!b) return;
@@ -1319,53 +1007,12 @@
             else if (b.classList.contains('s34-wel-prev')) go(idx - 1);
             else if (b.classList.contains('s34-wel-skip')) w.close();
         });
-        // ← / → step through the chapters. On the keyboard chapter, any other
-        // key lights up and says what it does.
-        let tryTimer = null;
-        function onKey(e) {
-            if (e.ctrlKey || e.metaKey || e.altKey || !w.overlay.isConnected) return;
-            if (document.querySelector('.s34-tips-overlay')) return;
-            const t = e.target;
-            if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
-            if (e.key === 'Escape') return; // (the window closes itself)
-            const stage = scroller.querySelector('.s34-wel-stage[data-chapter="controls"]');
-            if (stage && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
-                const keyEl = stage.querySelector(`.s34-kb-key[data-code="${e.code}"]`);
-                const out = stage.querySelector('.s34-kb-try');
-                if (!keyEl || !out) return;
-                e.preventDefault(); e.stopImmediatePropagation();
-                stage.querySelectorAll('.s34-kb-press').forEach(x => x.classList.remove('s34-kb-press'));
-                keyEl.classList.add('s34-kb-press');
-                const label = keyEl.querySelector('b').textContent;
-                out.innerHTML = keyEl.classList.contains('s34-kb-lit')
-                    ? `<kbd></kbd><span></span>` : `<kbd></kbd><span class="s34-kb-none">does nothing in steamy34 – rule34 and your browser keep it</span>`;
-                out.querySelector('kbd').textContent = label;
-                if (keyEl.classList.contains('s34-kb-lit')) out.querySelector('span').textContent = keyEl.title;
-                clearTimeout(tryTimer);
-                tryTimer = setTimeout(() => keyEl.classList.remove('s34-kb-press'), 900);
-                return;
-            }
-            if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); go(idx + 1); }
-            else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(idx - 1); }
-        }
-        window.addEventListener('keydown', onKey, true);
-        // Phones: swipe through the chapters
-        let touchX = null, touchY = null;
-        scroller.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
-        scroller.addEventListener('touchend', e => {
-            if (touchX == null) return;
-            const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
-            touchX = null;
-            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && !e.target.closest('.s34-wel-themes')) go(idx + (dx < 0 ? 1 : -1));
-        });
         w.onClose = () => {
-            window.removeEventListener('keydown', onKey, true);
             try {
                 GM_setValue(WELCOME_KEY, 1);
                 // The guide covers these – no extra windows right after it
                 if (GM_getValue(TIPS_KEY, 0) < TIPS_VERSION) GM_setValue(TIPS_KEY, TIPS_VERSION);
                 GM_setValue(CHANGELOG_SEEN_KEY, CURRENT_VERSION);
-                GM_setValue(MOBILE_ANNOUNCE_KEY, MOBILE_ANNOUNCE_VERSION);
             } catch (e) {}
         };
         render(0);
@@ -1409,16 +1056,6 @@
                     setTimeout(() => showToast(`steamy34 updated to ${CURRENT_VERSION}`, 'What\'s new', () => openChangelog(since), 9000), 1200);
                 }
                 if (tipsSeen < TIPS_VERSION) show = () => openQuickTips();
-            }
-        }
-        // Nothing else to show: the "on your phone" announcement, once
-        // (not on a phone itself - you're already there)
-        if (!show && tipsSeen) {
-            let seen = 0;
-            try { seen = GM_getValue(MOBILE_ANNOUNCE_KEY, 0); } catch (e) {}
-            if (seen < MOBILE_ANNOUNCE_VERSION) {
-                if (onTouchDevice()) GM_setValue(MOBILE_ANNOUNCE_KEY, MOBILE_ANNOUNCE_VERSION);
-                else show = () => openMobileGuide();
             }
         }
         if (!show) return;

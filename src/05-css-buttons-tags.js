@@ -151,5 +151,5 @@
         ul.s34-ac-list li.s34-ac-meta      { color: #ffb86b !important; }
     `;
 
-    // Extras: favourites, hover info, NEW, sidebar switches, batch bar,
+    // Extras: favourites, hover info, NEW, sidebar switches,
     // video options, popup zoom, backup

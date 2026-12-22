@@ -11,8 +11,7 @@
     //  POPUP_SIDE_CSS  popup: theater mode, ♥ / collection buttons
     //  COLLECTIONS_CSS collections, stats and their sidebar buttons
     //  POPUP_INFO_CSS  popup: auto next, post info, comments, zoom
-    //  MISC_CSS        "+N new", focus rings, phone menu button
-    //  PHONE_CSS       phone layout
+    //  MISC_CSS        "+N new", focus rings
     //  TOUR_CSS        welcome tour
     //  (these nine are joined in this order in injectStyles - order matters)
     //  SEARCH_CSS      the modern search box
@@ -42,8 +41,7 @@
         /* :where() keeps these at minimum specificity so the specific rules below win */
         /* Toggle switches (e.g. "Filter AI posts") are a checkbox + a styled
            span whose background IS the switch - keep the site's colours there */
-        /* (.tlabel / .tradio: the site's ☰ menu buttons in the phone layout -
-           they keep their own look) */
+        /* (.tlabel / .tradio: the site's own menu toggle have their own look) */
         body *:where(:not(input, textarea, select, button, img, video,
                           .tlabel, .tlabel *,
                           .fluid_video_wrapper, .fluid_video_wrapper *, .s34-badge,

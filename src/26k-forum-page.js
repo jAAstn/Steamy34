@@ -72,11 +72,6 @@
         html.s34-frl tr.s34-frl-pinned { border-left: 3px solid #ff5f8f !important; }
         html.s34-frl #new_topic { max-width: 640px; margin: 14px 0; padding: 18px 22px; border-radius: 16px; background-color: var(--s34-panel, #1c1c20) !important; border: 1px solid var(--s34-border, #33333b) !important; }
         html.s34-frl #new_topic input[type="text"], html.s34-frl #new_topic textarea { width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 9px 12px !important; border-radius: 10px; font-size: 14px; }
-        @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-frl tr.s34-frl-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title replies" "by replies" "when when"; padding: 10px 12px; }
-            html.s34-frl td.s34-frl-when { text-align: left; font-size: 11.5px; color: var(--s34-muted, #9a9aa3) !important; }
-            html.s34-frl td.s34-frl-lastby { display: none !important; }
-        }
 
         /* (4.0, 3.4) Forum - a topic: posts as cards, quotes, the reply box */
         html.s34-frv #forum .post, html.s34-frv .response-list > .post {
@@ -93,9 +88,6 @@
             background-color: var(--s34-panel-2, #26262c) !important; color: var(--s34-muted, #9a9aa3) !important; font-size: 13px; }
         html.s34-frv form textarea { width: 100%; max-width: 760px; box-sizing: border-box; min-height: 140px; padding: 10px 12px !important; border-radius: 12px; font-size: 14px; line-height: 1.5; }
         html.s34-frv form input[type="submit"] { padding: 8px 20px !important; border-radius: 12px; font-weight: 700; cursor: pointer; }
-        @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-frv #forum .post, html.s34-frv .response-list > .post { grid-template-columns: 1fr; gap: 6px; padding: 12px !important; }
-        }
             /* (4.0) White: the tag colours dark enough for a light page */
         html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
 `;

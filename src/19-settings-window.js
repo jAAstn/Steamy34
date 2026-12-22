@@ -42,7 +42,7 @@
                 </div>
                 <div class="s34-set-body"></div>
                 <div class="s34-set-foot">
-                    <button type="button" class="s34-set-btn s34-set-tourbtn" data-act="welcome" title="Everything steamy34 can do, with all keys and gestures">✨ Welcome guide</button>
+                    <button type="button" class="s34-set-btn s34-set-tourbtn" data-act="welcome" title="Everything steamy34 can do">✨ Welcome guide</button>
                     <span class="s34-set-dirty" hidden>Unsaved changes</span>
                     <button type="button" class="s34-set-btn" data-act="cancel">Cancel</button>
                     <button type="button" class="s34-set-btn s34-set-primary" data-act="save">Save &amp; reload</button>
@@ -65,25 +65,6 @@
                     o.textContent = text;
                     if (v === value) o.selected = true;
                     el.appendChild(o);
-                });
-            } else if (extra.hotkey) {
-                // Click the box, then press the key you want
-                el = document.createElement('input');
-                el.type = 'text';
-                el.readOnly = true;
-                el.className = 's34-hotkey';
-                el.dataset.code = value;
-                el.value = keyLabel(value);
-                el.addEventListener('focus', () => { el.value = 'Press a key…'; });
-                el.addEventListener('blur', () => { el.value = keyLabel(el.dataset.code); });
-                el.addEventListener('keydown', e => {
-                    if (['Escape', 'Tab'].includes(e.key)) return;
-                    if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    el.dataset.code = e.code;
-                    markDirty();
-                    el.blur();
                 });
             } else if (typeof DEFAULTS[key] === 'boolean') {
                 el = document.createElement('input');
@@ -181,7 +162,7 @@
                 ex.className = 's34-fn-example';
                 const show = () => { ex.textContent = 'Example: ' + patternPreview(el.value || 'rule34_{id}'); };
                 el.addEventListener('input', () => { show(); markDirty(); });
-                el.addEventListener('keydown', e => e.stopPropagation()); // (typing doesn't trigger hotkeys)
+                el.addEventListener('keydown', e => e.stopPropagation());
                 show();
                 const presets = document.createElement('div');
                 presets.className = 's34-fn-presets';
@@ -295,12 +276,11 @@
                        never be monetized – no ads, no paid features, no data collection. It isn't made by or
                        connected to rule34.xxx.</p>
                     <div class="s34-set-cardhead">Getting around</div>
-                    <p>The handiest keys and clicks – middle click closes a post, ${browseKeyText()} browse, ${keyLabel(CONFIG.downloadKey)} downloads – are all in the quick tips.</p>
+                    <p>The handiest clicks – like a middle click to close a post – are all in the quick tips.</p>
                     <div class="s34-set-actions">
                         <button type="button" class="s34-set-btn" data-act="welcome">✨ Welcome guide</button>
-                        <button type="button" class="s34-set-btn" data-act="tips"><span class="s34-qmark">?</span> Shortcuts &amp; tips</button>
+                        <button type="button" class="s34-set-btn" data-act="tips"><span class="s34-qmark">?</span> Quick tips</button>
                         <button type="button" class="s34-set-btn" data-act="changelog">What's new</button>
-                        <button type="button" class="s34-set-btn" data-act="mobile">${PHONE_SVG.replace('width="22" height="22"', 'width="15" height="15"')} On your phone</button>
                     </div>
                     <div class="s34-set-cardhead">Questions, bugs or ideas?</div>
                     <div class="s34-set-actions"><button type="button" class="s34-set-btn" data-act="debug" title="Shows what would be shared, then copies it – no searches, tags or artists">🐞 Copy info for a bug report</button></div>
@@ -345,12 +325,11 @@
         [
             ['api', 'API key (optional)', 'Your rule34 API key – fewer Cloudflare checks, faster new-post counts and hover previews – private, only sent to rule34'],
             ['privacy', 'What is stored', 'See and delete everything steamy34 keeps – privacy, data, storage'],
-            ['privacy', 'Export / import backup', 'Move everything to another browser or your phone – backup, restore, save'],
+            ['privacy', 'Export / import backup', 'Move everything to another browser – backup, restore, save'],
             ['privacy', 'Reset all settings', 'Back to how it was at the start – default'],
-            ['help', 'Welcome guide', 'Every feature in chapters, keys and touch controls – intro, introduction, tour, first start, shortcuts, gestures'],
-            ['help', 'Shortcuts & quick tips', 'All keys and gestures – keyboard, hotkeys, help'],
+            ['help', 'Welcome guide', 'Every feature in chapters – intro, introduction, tour, first start'],
+            ['help', 'Quick tips', 'Handy clicks and tips – help'],
             ['help', 'What\'s new', 'The changelog – updates, version'],
-            ['help', 'On your phone', 'Android guide – mobile, install'],
             ['help', 'About steamy34', 'Fan project, contact, feedback, bugs']
         ].forEach(([sec, label, hint]) => searchIndex.push({ sec, key: null, label, hint, adv: false, text: (label + ' ' + hint + ' ' + sec).toLowerCase() }));
 
@@ -406,16 +385,10 @@
             document.removeEventListener('keydown', onKey, true);
         }
         function onKey(e) {
-            if (document.querySelector('.s34-tips-overlay, .s34-cl-overlay, .s34-mob-overlay, .s34-wel-overlay')) return; // Esc closes those first
+            if (document.querySelector('.s34-tips-overlay, .s34-cl-overlay, .s34-wel-overlay')) return; // Esc closes those first
             if (e.key !== 'Escape') return;
             e.stopPropagation();
-            // Setting a new hotkey? Esc just cancels that, not the whole window
             const active = document.activeElement;
-            if (active && active.classList && active.classList.contains('s34-hotkey')) {
-                e.preventDefault();
-                active.blur();
-                return;
-            }
             // Something typed in "Search settings"? Esc clears that first
             if (active && active.classList && active.classList.contains('s34-set-search') && active.value) {
                 e.preventDefault();
@@ -432,8 +405,7 @@
                 const el = fields[key];
                 const def = DEFAULTS[key];
                 let v;
-                if (el.classList.contains('s34-hotkey')) v = el.dataset.code || def;
-                else if (typeof def === 'boolean') v = el.checked;
+                if (typeof def === 'boolean') v = el.checked;
                 else if (typeof def === 'number') {
                     v = parseFloat(el.value);
                     if (isNaN(v)) v = def;
@@ -465,8 +437,6 @@
                 openQuickTips();
             } else if (act === 'changelog') {
                 openChangelog(null);
-            } else if (act === 'mobile') {
-                openMobileGuide();
             } else if (act === 'export') {
                 exportBackup();
             } else if (act === 'import') {
@@ -546,8 +516,7 @@
             slot.appendChild(gear);
         } else if (inNav) {
             // Pages without the sidebar (favourites, My Account, Options…): the
-            // top menu has it. (On phones that menu folds into the ☰ Menu, so
-            // there it stays in the corner.)
+            // top menu has it.
             return;
         } else {
             document.body.appendChild(gear);

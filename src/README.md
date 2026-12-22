@@ -17,7 +17,7 @@ All parts share one scope (the script is one big function), so a part can use an
 | `02` – `09` | Styles: dark site look, thumbnail grid, core, buttons & tags, the big extras block (`06a`–`06k`; `06k` = My Account / Options), search box, settings window, sidebar |
 | `10-colour-modes` | White / OLED made from the dark design, `injectStyles` (joins all styles – order matters) |
 | `11-helpers` | Small shared helpers |
-| `12-downloads` | Download key, file names, downloaded/viewed memory, own download folder |
+| `12-downloads` | Downloads, file names, downloaded/viewed memory, own download folder |
 | `13-fit-autoplay` | Single post: fit to the window, autoplay |
 | `14-tag-buttons` | The blacklist itself (full list in storage, rule34's cookie gets what fits), block / add-to-search buttons next to tags |
 | `15-hover-cloudflare` | Cloudflare check handling (the notice at the bottom), hover previews |
@@ -27,23 +27,22 @@ All parts share one scope (the script is one big function), so a part can use an
 | `19-settings-window` | The settings window (incl. search, Help, Privacy) |
 | `20-extras` | Favourites, hover info, sidebar "View" switches |
 | `20c-following` | Following (artists): new-post counts, the sidebar box, Manage window |
-| `20d-screenshot-mode` | Censored mode (X blurs every picture, video and comment) |
+| `20d-screenshot-mode` | Censored mode (blurs every picture, video and comment) |
 | `20e-support` | "Copy info for a bug report", the site check, the one-time rating nudge |
 | `20f-resume` | Continue where you left off ("Continue at page N") |
-| `21-batch-backup-privacy` | Batch download, download panel, video options, backup, privacy list |
-| `22-popup-info` | Popup: post info, comments, auto next |
+| `21-batch-backup-privacy` | Download panel, video options, backup, privacy list |
+| `22-popup-info` | Popup: post info |
 | `23-collections-stats` | Theater mode, windows, collections, stats, sidebar order, preloading, full-size view |
-| `24-tips-tour` | Quick tips, **CHANGELOG**, phone guide, welcome tour |
+| `24-tips-tour` | Quick tips, **CHANGELOG**, welcome tour |
 | `25-blacklist-window` | The Blacklist panel (window and inline on Options), the account's copy, the sidebar button |
 | `26-popup` | The popup viewer itself |
-| `26b-following-popup` | The Following window: circles, header, grid of the newest posts (G) |
+| `26b-following-popup` | The Following window: circles, header, grid of the newest posts |
 | `26c-home` | Home: rule34's start page in two columns (search, continue, recent, following) |
 | `23j-look-alike-detail` | (3.28) Look-alikes: the finer colour check per pair (variants aren't the same), your own answers teach it |
 | `23k-look-alike-compare` | (3.28) Compare two posts: slider / side by side, videos in sync, sound waveforms, your answer |
 | `23i-video-probe` | (3.28) Videos: length on the ▶ VID label and frames for look-alikes, read from the start of the file (a range) once per video |
-| `26o-phone-feed` | (3.28) Phones: the ▶ Feed – one post per screen, swipe up |
 | `26d-account` | My Account as tiles, Options in groups; rule34's theme / video server / suggestion settings |
-| `27-phone-start` | Phone menu, start-up (`init`), the logo, end of the main function |
+| `27-phone-start` | Start-up (`init`), the logo, end of the main function |
 
 Version bump: `@version` in `00-header.js` + a new entry at the top of `CHANGELOG` in `24-tips-tour.js`, then build.
 

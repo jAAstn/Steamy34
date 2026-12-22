@@ -27,38 +27,6 @@
             color: #e8e8ee !important; cursor: pointer; font-size: 14px;
         }
         .s34-tips .s34-tips-close:hover { background-color: rgba(255,255,255,0.12) !important; }
-        /* Computer / Phone switch */
-        .s34-tips-modes {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px;
-            margin: 0 20px 14px;
-            padding: 4px;
-            border-radius: 12px;
-            background-color: rgba(0,0,0,0.35) !important;
-            border: 1px solid rgba(255,255,255,0.08) !important;
-        }
-        .s34-tips .s34-tips-modes button {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            height: 34px;
-            padding: 0 !important;
-            border-radius: 9px;
-            border: none !important;
-            background: transparent !important;
-            color: #a9a9b3 !important;
-            font: 700 13px system-ui, -apple-system, Segoe UI, sans-serif;
-            cursor: pointer;
-        }
-        .s34-tips .s34-tips-modes button svg { display: block; }
-        .s34-tips .s34-tips-modes button:hover { color: #fff !important; }
-        .s34-tips .s34-tips-modes button.s34-on {
-            background: linear-gradient(135deg, rgba(255,95,143,0.28), rgba(139,61,255,0.28)) !important;
-            color: #fff !important;
-            box-shadow: inset 0 0 0 1px rgba(255,143,176,0.45);
-        }
         /* Groups as cards, one row per key / gesture */
         .s34-tips-body { overflow-y: auto; padding: 0 20px 8px; }
         .s34-tips-group { margin-bottom: 16px; }
@@ -91,11 +59,6 @@
         .s34-tips-row:first-child { border-top: none !important; }
         .s34-tips-keys { font-size: 12.5px; line-height: 1.9; color: #b8b8c2 !important; }
         .s34-tips-what { font-size: 13.5px; line-height: 1.5; color: #ececf1 !important; }
-        @media (max-width: 520px) {
-            .s34-tips-row { grid-template-columns: 1fr; gap: 4px; }
-            .s34-tips-head, .s34-tips-body, .s34-tips-foot { padding-left: 14px; padding-right: 14px; }
-            .s34-tips-modes { margin: 0 14px 12px; }
-        }
         .s34-tips kbd {
             display: inline-flex;
             align-items: center;
@@ -181,18 +144,9 @@
             vertical-align: -3px;
             margin: 0 2px;
         }
-        .s34-pv-help {
-            width: 22px;
-            height: 22px;
-            font-size: 13px;
-            cursor: pointer;
-            color: #dcdce0 !important;
-            opacity: .65;
-        }
-        .s34-pv-help:hover { opacity: 1; }
         .s34-panel-foot { flex-wrap: wrap; row-gap: 8px; }
         .s34-panel-foot .s34-btn { white-space: nowrap; }
-        /* "? Shortcuts & tips" under the sidebar settings button */
+        /* "? Quick tips" under the sidebar settings button */
         .s34-tipslink {
             display: flex;
             align-items: center;
@@ -639,7 +593,6 @@
         .s34-sync .s34-confirm-foot { justify-content: flex-end; }
         .s34-sync .s34-confirm-foot .s34-btn { min-width: 100px; }
         .s34-sync .s34-sync-input { display: block; width: 100%; box-sizing: border-box; min-height: 88px; margin: 0 0 8px; padding: 8px 10px !important; resize: vertical; font: 12px/1.4 ui-monospace, Consolas, monospace !important; word-break: break-all; }
-        @media (max-width: 420px) { .s34-sync-hint { display: none; } }
 
     `;
 

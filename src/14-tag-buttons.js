@@ -212,7 +212,7 @@
 
     // (Beta 3.8.3) rule34 now uses the blacklist cookie on its server, inside
     // every search - a damaged cookie made searches come back empty ("Nobody
-    // here but us chickens!"), seen on a phone after reloading during a
+    // here but us chickens!"), seen after reloading during a
     // Cloudflare check. On every page steamy34 compares the cookie with the
     // list and writes it fresh when it's damaged, missing or out of step.
     let blCookieRepaired = '';

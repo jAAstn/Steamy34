@@ -111,7 +111,7 @@
         action:  { prio: 0, gap: 0,    label: 'vote / favourite' },
         popup:   { prio: 0, gap: 250,  label: 'popup' },
         scroll:  { prio: 1, gap: 400,  label: 'scrolling' },
-        batch:   { prio: 2, gap: 900,  label: 'batch / collection download' },
+        batch:   { prio: 2, gap: 900,  label: 'collection download' },
         followNow: { prio: 2, gap: 900, label: 'Following "Check now"' },
         preload: { prio: 3, gap: 1000, label: 'next post in advance' },
         hover:   { prio: 3, gap: 1000, label: 'size on hover' },
@@ -303,12 +303,12 @@
             pill.className = 's34-cf-pill';
             pill.setAttribute('role', 'status');
             pill.innerHTML = `<span class="s34-cf-pill-icon">${CF_SHIELD_SVG}</span>
-                <span class="s34-cf-pill-text"><b>Quick check needed</b><small>Nothing new loads until it's solved<span class="s34-cf-key"> · press <kbd>R</kbd></span></small></span>
+                <span class="s34-cf-pill-text"><b>Quick check needed</b><small>Nothing new loads until it's solved</small></span>
                 <span class="s34-cf-why" tabindex="0" role="button" aria-label="Why is this needed?">?<span class="s34-cf-why-pop" role="tooltip"><b>Why is this needed?</b>rule34 is protected by Cloudflare, which now and then asks for a quick check that a real person is browsing. Until it's solved, rule34 turns down every request: no new pages, no post info in the popup, no hover previews, no Following updates. steamy34 pauses its loading meanwhile, so it doesn't make things worse. <b>Solve</b> opens the check right here – afterwards everything carries on.</span></span>
                 <button type="button" class="s34-cf-pill-solve">Solve</button>
                 <button type="button" class="s34-cf-pill-x" title="Hide – loading stays paused until the check is solved" aria-label="Hide">✕</button>`;
             pill.querySelector('.s34-cf-pill-solve').addEventListener('click', openCloudflarePanel);
-            // ? : the explanation on hover - and on a tap (phones can't hover)
+            // ? : the explanation on hover or click
             const why = pill.querySelector('.s34-cf-why');
             why.addEventListener('click', e => { e.stopPropagation(); why.classList.toggle('s34-on'); });
             why.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); why.classList.toggle('s34-on'); } });
@@ -344,18 +344,6 @@
             }, 400);
         }
     }
-
-    // (Beta 3.17.2, #10) R opens the check while the notice is up
-    document.addEventListener('keydown', e => {
-        if (e.code !== 'KeyR' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
-        const t = e.target;
-        if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
-        if (!document.querySelector('.s34-cf-pill.s34-show') || document.querySelector('.s34-cf-overlay')) return;
-        if (Object.keys(CONFIG).some(k => /Key$/.test(k) && CONFIG[k] === 'KeyR')) return; // your own key wins
-        e.preventDefault();
-        e.stopPropagation();
-        openCloudflarePanel();
-    }, true);
 
     function hideCloudflarePill() {
         const pill = document.querySelector('.s34-cf-pill');
@@ -530,8 +518,8 @@
         if (mediaCache.has(postUrl)) bumpPage(postUrl, kind, opts && opts.wanted);
         if (!mediaCache.has(postUrl)) {
             // With an API key (20h): hover previews ask the API for the file
-            // first - much less than the whole post page. (Not batch downloads:
-            // they need the post page anyway, for the tags in the file name.)
+            // first - much less than the whole post page. (Not collection
+            // downloads: they need the post page anyway, for the tags in the file name.)
             const viaApi = kind === 'hover' && hasApiKey()
                 ? apiPostMedia(postUrl).then(m => { if (m) { if (m.video) rememberMediaHost('video', m.video); if (m.image) rememberMediaHost('image', m.image); } return m; })
                 : Promise.resolve(null);
@@ -616,7 +604,6 @@
     }
 
     function setupHoverPreview(thumbs) {
-        if (NO_HOVER) return; // touch screens: a tap opens the post instead
         (thumbs || document.querySelectorAll('.image-list span.thumb')).forEach(thumb => {
             if (thumb.dataset.s34Hover) return;
             const img = thumb.querySelector('img');

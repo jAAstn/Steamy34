@@ -35,7 +35,7 @@
     // own colours (so White / Dark / OLED all work), plus a few helpers. Every
     // site link and form stays as it is. Setting sitePages.
     const SITE_PAGE = (params.get('page') || '').toLowerCase();
-    if (CONFIG.sitePages && ['artist', 'wiki', 'alias', 'icame'].includes(SITE_PAGE) && !isPhoneLayout()) {
+    if (CONFIG.sitePages && ['artist', 'wiki', 'alias', 'icame'].includes(SITE_PAGE)) {
         document.documentElement.classList.add('s34-pg', 's34-pg-' + SITE_PAGE);
         const st = document.createElement('style');
         st.id = 's34-site-pages';
@@ -77,7 +77,6 @@
             html.s34-pg-icame .s34-ic-bell { margin-left: 8px; vertical-align: middle; }
             html.s34-pg-icame .s34-ic-bell:not(.s34-following) { opacity: 0; transition: opacity .12s ease; }
             html.s34-pg-icame tr:hover .s34-ic-bell, html.s34-pg-icame .s34-ic-bell:focus-visible { opacity: 1; }
-            @media (hover: none) { html.s34-pg-icame .s34-ic-bell:not(.s34-following) { opacity: .7; } }
             html.s34-pg-icame .s34-ic-podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 12px; max-width: 920px; margin: 0 0 18px; }
             html.s34-pg-icame .s34-ic-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 12px 16px; border-radius: 18px; text-align: center; text-decoration: none !important;
                 background-color: var(--s34-panel, #1c1c20) !important; border: 1px solid var(--s34-border, #33333b) !important; }
@@ -89,12 +88,6 @@
             html.s34-pg-icame .s34-ic-step.s34-ic-1 .s34-ic-medal { font-size: 40px; }
             html.s34-pg-icame .s34-ic-step b { font-size: 16px; font-weight: 800; text-transform: capitalize; color: var(--s34-fg, #dcdce0) !important; }
             html.s34-pg-icame .s34-ic-step small { font: 700 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--s34-muted, #9a9aa3) !important; }
-            @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-                html.s34-pg-icame .s34-ic-podium { grid-template-columns: 1fr; }
-                html.s34-pg-icame .s34-ic-step { order: 0 !important; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 12px 14px !important; text-align: left; }
-                html.s34-pg-icame .s34-ic-step small { margin-left: auto; }
-                html.s34-pg-icame table.highlightable td.s34-ic-count { width: 38%; }
-            }
         `;
         (document.head || document.documentElement).appendChild(st);
         onReady(() => setTimeout(() => {
@@ -558,17 +551,6 @@
                     seg.s34Draw(readSiteCookie('theme') === 'dark' ? 'radThemeDark' : 'radThemeLight');
                     seg.querySelectorAll('button').forEach(b => { b.disabled = true; });
                 }
-            }
-        }
-        {
-            const tr = rowOf('select[name="mobile_layout"]');
-            if (tr) {
-                used.add(tr);
-                const sel = tr.querySelector('select');
-                const names = ['Automatic', 'Always', 'Never'];
-                const choices = Array.from(sel.options).map((o, i) => [o.value, names[i] || o.textContent.trim()]);
-                const seg = segment(choices, sel.value, v => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); });
-                row(display, 'rule34\'s phone layout', 'When the site uses its own phone pages', seg);
             }
         }
         {

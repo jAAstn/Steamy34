@@ -85,32 +85,17 @@
         clearTimeout(el._s34T);
         el._s34T = setTimeout(() => el.classList.remove('s34-show'), 1400);
     }
-    function showStripZoom(z) { showZoomBadge('Strip width ' + Math.round(z * 100) + ' %' + (z === 1 ? '' : ' · Ctrl + 0 resets')); }
+    function showStripZoom(z) { showZoomBadge('Strip width ' + Math.round(z * 100) + ' %'); }
     // (3.19) Ctrl + scroll on any picture: how much one wheel step (or a touchpad pinch) zooms
     function wheelZoomFactor(deltaY) { return Math.min(1.4, Math.max(0.7, Math.exp(-deltaY * 0.0015))); }
-    function showPictureZoom(z) { showZoomBadge('Zoom ' + Math.round(z * 100) + ' %' + (z === 1 ? '' : ' · Ctrl + 0 resets')); }
+    function showPictureZoom(z) { showZoomBadge('Zoom ' + Math.round(z * 100) + ' %'); }
     function stepStripZoom(deltaY) {
         const z = setStripZoom(stripZoom() * (deltaY < 0 ? 1.1 : 1 / 1.1));
         showStripZoom(z);
         return z;
     }
-    // Ctrl + 0 on a strip: back to the normal width; on a zoomed picture: back to
-    // fitted (when nothing is zoomed, the browser's own Ctrl + 0 does its thing).
-    // The post page sets postStripReset: it gives the reset to do, or null.
     let s34EditFromLink = false; // (3.19) post opened by the tag menu's "Edit the post's tags": no jump to the picture (14b)
     let postStripReset = null;
-    document.addEventListener('keydown', e => {
-        if (!(e.ctrlKey || e.metaKey) || e.altKey || !/^(Digit0|Numpad0)$/.test(e.code)) return;
-        const st = (typeof popupState !== 'undefined' && popupState) ? popupState.overlay.querySelector('.s34-pv-stage') : null;
-        let fn = null;
-        if (st && st.classList.contains('s34-pv-strip')) fn = stripZoom() !== 1 && st._s34StripReset;
-        else if (st && st.classList.contains('s34-pv-zoomed')) fn = () => { resetZoom(st); showPictureZoom(1); };
-        else if (!st && postStripReset) fn = postStripReset();
-        if (!fn) return;
-        e.preventDefault();
-        e.stopPropagation();
-        fn();
-    }, true);
 
     function getOriginalUrl() {
         const link = Array.from(document.querySelectorAll('a'))

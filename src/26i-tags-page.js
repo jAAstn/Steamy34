@@ -150,14 +150,6 @@
         html.s34-tgp .s34-tgp-type.tag-type-general { color: var(--s34-t-gen, #8ab4f8) !important; }
         html.s34-tgp .s34-tgp-type.tag-type-metadata { color: var(--s34-t-meta, #ffb86b) !important; }
         html.s34-tgp .s34-tgp-type + small { margin-left: 8px; font-size: 11.5px; color: var(--s34-muted, #9a9aa3) !important; }
-        @media (hover: none) { html.s34-tgp .s34-tgp-acts { opacity: 1; } }
-        @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-tgp table.s34-tgp-table tr.tableheader th:last-child, html.s34-tgp table.s34-tgp-table td:last-child small { display: none; }
-            html.s34-tgp table.s34-tgp-table tr:not(.tableheader) td { padding: 8px 8px !important; }
-            html.s34-tgp .s34-tgp-acts { display: flex; margin: 6px 0 0; }
-            html.s34-tgp .s34-tgp-acts > button, html.s34-tgp .s34-tgp-acts > a { min-width: 34px; height: 34px; }
-            html.s34-tgp table.s34-tgp-table td:nth-child(2) > span[class*="tag-type-"] a { overflow-wrap: anywhere; }
-        }
             /* (4.0) White: the tag colours dark enough for a light page */
         html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
 `;

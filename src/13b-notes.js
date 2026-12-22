@@ -177,7 +177,7 @@
             layer.classList.add('s34-notes-draw');
             const hint = document.createElement('div');
             hint.className = 's34-notes-hint';
-            hint.innerHTML = '<b>New note</b> – click the spot · Esc cancels';
+            hint.innerHTML = '<b>New note</b> – click the spot';
             layer.appendChild(hint);
             drawing.hint = hint;
         }
@@ -221,15 +221,13 @@
             ed.style.top = (pt.y * 100) + '%';
             ed.innerHTML = `<div class="s34-note-ed-head">Your note ${i + 1}<span>only you see it</span></div>
                 <textarea maxlength="${NOTE_MAX}" rows="3" placeholder="What's here?"></textarea>
-                <div class="s34-note-ed-row"><span role="button" tabindex="0" class="s34-note-btn s34-note-save">Save</span><span role="button" tabindex="0" class="s34-note-btn s34-note-cancel">Cancel</span><span role="button" tabindex="0" class="s34-note-btn s34-note-del">Delete</span></div>
-                <div class="s34-note-ed-keys">Ctrl + Enter saves · Esc cancels</div>`;
+                <div class="s34-note-ed-row"><span role="button" tabindex="0" class="s34-note-btn s34-note-save">Save</span><span role="button" tabindex="0" class="s34-note-btn s34-note-cancel">Cancel</span><span role="button" tabindex="0" class="s34-note-btn s34-note-del">Delete</span></div>`;
             const ta = ed.querySelector('textarea');
             ta.value = n.text;
             ['pointerdown', 'click', 'wheel'].forEach(t => ed.addEventListener(t, e => e.stopPropagation()));
             ed.addEventListener('keydown', e => {
-                e.stopPropagation(); // (no popup keys while you type)
+                e.stopPropagation();
                 if (e.key === 'Escape') { e.preventDefault(); cancel(); }
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
                 if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('s34-note-btn')) { e.preventDefault(); e.target.click(); }
             });
             const save = () => {
@@ -302,10 +300,7 @@
             const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
             return all.find(el => !el.classList.contains('s34-pv-placeholder') && visible(el)) || all.find(visible) || null;
         };
-        activeNotes = createNoteLayer(st.overlay, shown, id, n => {
-            const b = st.overlay.querySelector('.s34-pv-notebtn');
-            if (b) b.textContent = n ? '✎ Notes · ' + n : '✎ Note';
-        });
+        activeNotes = createNoteLayer(st.overlay, shown, id);
     }
 
     // The post page: the picture / video, and an "Add note" button under the download button
@@ -316,25 +311,10 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 's34-note-pagebtn';
-        btn.title = 'A note only you see – click a spot of the picture and type. Kept in steamy34, nothing goes to rule34. N hides / shows notes.';
+        btn.title = 'A note only you see – click a spot of the picture and type. Kept in steamy34, nothing goes to rule34.';
         const label = n => { btn.textContent = n ? '✎ Your notes · ' + n : '✎ Add a private note'; };
         btn.addEventListener('click', () => { if (activeNotes) activeNotes.startDraw(); });
         const dl = document.querySelector('.s34-dl-btn');
         if (dl && dl.parentNode) dl.after(btn); else (getPostSidebarSlot() || document.body).prepend(btn);
         activeNotes = createNoteLayer(document.body, getMedia, id, label);
     }
-
-    // N hides / shows your notes (popup and post page)
-    document.addEventListener('keydown', e => {
-        if (e.code !== 'KeyN' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
-        const t = e.target;
-        if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
-        if (!activeNotes || !activeNotes.count()) return;
-        if (Object.keys(CONFIG).some(k => /Key$/.test(k) && CONFIG[k] === 'KeyN')) return; // your own key wins
-        e.preventDefault();
-        e.stopPropagation();
-        const hide = !notesHidden();
-        setNotesHidden(hide);
-        activeNotes.apply();
-        showToast(hide ? 'Your notes are hidden – N shows them again.' : 'Your notes are shown.');
-    }, true);

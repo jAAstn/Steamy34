@@ -176,12 +176,8 @@
         .s34-tc.s34-tc-good { color: #7ee07e !important; }
         html.s34-tc-hover span.thumb .s34-tc { opacity: 0; }
         html.s34-tc-hover span.thumb:hover .s34-tc { opacity: 1; }
-        html.s34-selecting .image-list span.thumb .s34-tc { display: none !important; }
         /* "Below the picture": the ♥ and marks sit in the strip, the top right corner is free */
         html.s34-tx-below span.thumb .s34-tc { bottom: auto; top: 6px; }
-        @media ${typeof THUMB_NO_HOVER === 'string' ? THUMB_NO_HOVER : '(hover: none)'} {
-            html.s34-tc-hover span.thumb .s34-tc { opacity: 1; }
-        }
         .s34-vfan-card .s34-tc { right: 6px; top: 6px; bottom: auto; }
 
         /* (strong selectors: the tag list's group-title rules and the dark mode's "no backgrounds" must not reach it) */

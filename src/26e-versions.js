@@ -2,7 +2,7 @@
     // On the posts page "+N versions" (grouped with the API key) fans the
     // versions out over the grid - pick one and it opens in the popup ("Show
     // them in the grid" still unfolds them in place). In the popup, a post with
-    // versions gets a strip on the right (phones: under the picture) - from the
+    // versions gets a strip on the right - from the
     // page's groups, or from the post page's parent / child notice, which works
     // without the API key too. Its › hides it (remembered), a small tab brings it back.
 
@@ -18,9 +18,8 @@
         closeVersionFan();
         const all = versionGroupOf(first);
         if (!all) return;
-        const phone = isPhoneLayout();
         const fan = document.createElement('div');
-        fan.className = 's34-vfan' + (phone ? ' s34-vfan-phone' : '');
+        fan.className = 's34-vfan';
         fan.setAttribute('role', 'dialog');
         fan.setAttribute('aria-label', 'Versions of this picture');
         fan.innerHTML = '<div class="s34-vfan-cards"></div><div class="s34-vfan-foot"><b></b><button type="button" data-act="grid"></button><button type="button" data-act="close" aria-label="Close" title="Close (Esc)">✕</button></div>';
@@ -50,7 +49,7 @@
             b.addEventListener('click', e => { e.stopPropagation(); close(); openPopup(t); });
             cards.appendChild(b);
         });
-        if (!phone) {
+        {
             const r = first.getBoundingClientRect();
             const w = Math.max(320, Math.round((n - 1) * gap + 200));
             fan.style.width = w + 'px';
@@ -62,7 +61,7 @@
         setTimeout(() => fan.classList.add('s34-open'), 120); // (no animation frames in a background tab)
         const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
         const onDown = e => { if (!fan.contains(e.target) && !(e.target.closest && e.target.closest('.s34-var-badge'))) close(); };
-        const onScroll = () => { if (!phone) close(); };
+        const onScroll = () => close();
         function close() {
             if (!fan.isConnected) return;
             fan.remove();
@@ -173,7 +172,6 @@
                 b.addEventListener('click', () => {
                     if (!popupState || postIdFrom(popupState.postUrl) === b.dataset.id) return;
                     openPopup(t);
-                    if (isPhoneLayout() && popupState) { try { popupState.overlay.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }
                 });
                 box.appendChild(b);
             });

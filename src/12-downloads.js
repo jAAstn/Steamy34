@@ -247,10 +247,10 @@
     }
 
     // Download buttons: "⬇ Download" or "✓ Downloaded"
-    // Download button: "⬇ Download [B]" with "Original · maximum resolution"
+    // Download button: "⬇ Download" with "Original · maximum resolution"
     // underneath (or "✓ Downloaded" once you have it)
     function downloadButtonHtml() {
-        return '<span class="s34-dl-main">⬇ Download</span><kbd></kbd>' +
+        return '<span class="s34-dl-main">⬇ Download</span>' +
                '<span class="s34-dl-sub">Original file · maximum resolution</span>';
     }
 
@@ -440,7 +440,7 @@
             thumb.classList.toggle('s34-touched-now', touchedNow.has(id));
             // (Beta 3.8) The ⬇ and 👁 buttons show the state themselves (green /
             // blue, and they stay while not hovering) - the corner mark is only
-            // drawn for what has no button (switched off, or phones: no hover)
+            // drawn for what has no button (switched off, or no hover)
             const dlBtn = thumb.querySelector('.s34-tdl'), eyeBtn = thumb.querySelector('.s34-tseen');
             styleSeenButton(eyeBtn, seen);
             styleDlThumbButton(dlBtn, done);
@@ -450,7 +450,7 @@
                 const fd = fly.querySelector('[data-m="dl"]');
                 if (fd) fd.classList.toggle('s34-on', done);
             }
-            const usable = b => !!b && !thumbButtonsHidden();
+            const usable = b => !!b;
             let want = done ? 'dl' : seen ? 'seen' : '';
             if (want === 'dl' && usable(dlBtn)) want = '';
             if (want === 'seen' && usable(eyeBtn)) want = '';
@@ -512,7 +512,7 @@
 
     // Save a file under the given name. Resolves true/false.
     // First the proven way: load the file, then save it under the tag name
-    // (works everywhere, incl. private windows and phones). Only if that
+    // (works everywhere, incl. private windows). Only if that
     // fails, Tampermonkey's own downloader gets a try - it can't always
     // keep our file name, so it's just the backup. Both give up after a
     // while instead of hanging forever.
@@ -530,7 +530,7 @@
     let folderHandle;   // undefined = not loaded yet, null = none
 
     function folderPickerAvailable() {
-        return typeof window.showDirectoryPicker === 'function' && !isPhoneLayout();
+        return typeof window.showDirectoryPicker === 'function';
     }
 
     function folderDb() {
@@ -626,8 +626,7 @@
         if (!folderPickerAvailable()) {
             const note = document.createElement('small');
             note.className = 's34-folder-note';
-            note.textContent = isPhoneLayout() ? 'Not on phones – downloads go to Downloads.'
-                : navigator.brave ? 'Brave: turn on brave://flags/#file-system-access-api, restart Brave and reload this page.'
+            note.textContent = navigator.brave ? 'Brave: turn on brave://flags/#file-system-access-api, restart Brave and reload this page.'
                 : 'Not available in this browser (works in Chrome, Edge and Brave) – downloads go to Downloads.';
             ctl.appendChild(note);
             return;
@@ -843,7 +842,6 @@
             function onKey(e) {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
                 else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
-                else if (e.code === CONFIG.downloadKey) { e.preventDefault(); e.stopPropagation(); } // no double trigger
             }
             overlay.addEventListener('click', e => {
                 const act = e.target.closest('[data-act]');
@@ -889,7 +887,7 @@
         showToast('Downloading ' + filename.slice(0, 80) + (filename.length > 80 ? '…' : ''));
         console.log('[steamy34] Downloading:', url, '→', filename);
 
-        // Same saving as batch downloads: time limit, big files via the downloader
+        // Same saving everywhere: time limit, big files via the downloader
         // ((3.19) the Download button shows how far it is)
         dlBusy.set(busyKey, -1);
         showDlBusy(busyKey);
@@ -912,32 +910,4 @@
                       'Retry', () => downloadOriginal(url, historyInfo.tags, id, true, size, historyInfo.thumb), 12000);
         }
     }
-
-    // "KeyB" -> "B", "Digit5" -> "5", "F2" -> "F2"
-    function keyLabel(code) {
-        const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', Escape: 'Esc', Backquote: '`', Minus: '-', Equal: '=',
-            BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', PageUp: 'Page ↑', PageDown: 'Page ↓' };
-        const c = String(code || '');
-        // (3.23.1) a key like ArrowRight showed as "ArrowRight" - now →
-        if (KEY_NAMES[c]) return KEY_NAMES[c];
-        return c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
-    }
-
-    // Download hotkey: on a post page, or while the popup viewer is open
-    document.addEventListener('keydown', function (event) {
-        if (event.code !== CONFIG.downloadKey || event.ctrlKey || event.altKey ||
-            event.metaKey || event.shiftKey || event.repeat) return;
-
-        const t = event.target;
-        if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
-        if (document.querySelector('.s34-overlay:not(.s34-pv-overlay):not(.s34-under-popup)')) return; // settings etc. open
-
-        if (popupState) {
-            event.preventDefault();
-            popupDownload();
-        } else if (isPostView) {
-            event.preventDefault();
-            downloadOriginal();
-        }
-    }, true);
 

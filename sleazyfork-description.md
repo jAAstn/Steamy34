@@ -1,12 +1,12 @@
 # steamy34 · Beta
 
-An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much easier search and downloads with tag-named files – on your computer and on your Android phone.
+An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much easier search and downloads with tag-named files.
 
 > **A fan-made hobby project.** steamy34 is made for fun. It's free and will never be monetized: no ads, no paid features, no data collection. It isn't made by or connected to rule34.xxx.
 
 > **About the code.** steamy34 is designed by steamycorner, a designer (web design, corporate identity, 3D) rather than a programmer. The code is written with AI (Claude), and bug fixes are made the same way, so mistakes are possible. Each version is tested before release. Problems can be reported on Discord or in the Feedback tab.
 
-> **New in Beta 3.28.1: the phone feed redone, and compare two posts.** "▶ Feed" is full screen with just the post – swipe up for the next, swipe left for the details. "⇆ Compare" in View look-alikes puts two uploads on top of each other with a slider, videos in sync, the sound as waveforms. Also in 3.28: Videos show their length on the ▶ VID label. Look-alikes now find re-uploaded videos too (steamy34 compares a few frames from their start), and "View look-alikes" shows each upload's tags, score, rating and size. Variants (the same drawing with another outfit) no longer count as the same picture. The Following window has two tabs: who you follow, and your saved searches.
+> **New in Beta 3.28.1: compare two posts.** "⇆ Compare" in View look-alikes puts two uploads on top of each other with a slider, videos in sync, the sound as waveforms. Also in 3.28: Videos show their length on the ▶ VID label. Look-alikes now find re-uploaded videos too (steamy34 compares a few frames from their start), and "View look-alikes" shows each upload's tags, score, rating and size. Variants (the same drawing with another outfit) no longer count as the same picture. The Following window has two tabs: who you follow, and your saved searches.
 
 > **Since Beta 3.27: search and shuffle your collections and favourites.** Type tags or a post number – in one collection, in all of them, or in your favourites. rule34 has no search for favourites, so steamy34 reads your list once (gently, page by page – a long list takes a few minutes the first time) and remembers it on your device. "🔀 Shuffle" shows them in random order – on your favourites page, search and shuffle both work right on the page (3.27.2) – and the popup follows it. Your own order stays as it is.
 
@@ -36,7 +36,7 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 
 **Look**
 - Four colour modes: **Steamy** (clean black with the logo's magenta – the default), **Dark** (graphite), White and **Classic Dark** (rule34's older dark look, with mint) – rule34's own theme follows along, so pages don't flash white while they load
-- A calm sidebar: search, what you follow, view switches and your tools – in four tidy groups; recent searches and favourite tags open as small menus next to it (on phones: a sheet from the bottom)
+- A calm sidebar: search, what you follow, view switches and your tools – in four tidy groups; recent searches and favourite tags open as small menus next to it
 - Modern thumbnail layout (original ratios or square tiles), with a size slider
 - VID / GIF labels, plus artist and character tags right on the thumbnails – or keep the pictures clean: tags and buttons in a strip below, or only on hover
 - Rounded or square corners – your choice
@@ -44,28 +44,28 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 - My Account as tiles and Options in tidy groups, with the API field folded away
 
 **Viewing posts**
-- Popup viewer: open posts without leaving the page, browse with ← / → or WASD (at the end of the list the next page loads by itself), F / C / T for favourite, collection and theater mode, L to follow the artist, close with Esc, a middle click or a click beside the picture
-- Comments (all of them, with "More comments"), votes, favourites, post info and parent / child / pool links inside the popup
+- Popup viewer: open posts without leaving the page (at the end of the list the next page loads by itself), with buttons for favourite, collection, viewed and downloaded – close with the middle mouse button or a click beside the picture
+- Votes, favourites, post info and parent / child / pool links inside the popup
 - ♥ favourites both ways: ♥ again removes a favourite (with Undo) – on thumbnails, in the popup and right on your favourites page
 - **Versions** in the popup: a strip on the right with every version of the picture – "+N versions" on the posts page fans them out like cards
-- **Similar** strip in the popup: more posts from the same artist and character, Shift + ← / → to go through it while ← / → stay on the page
-- **Viewed / Downloaded** buttons in the popup (V and M) – Downloaded follows a real download right away
-- Slideshow (auto next post) with a timer, theater mode, zoom – **Ctrl + scroll** (or a touchpad pinch) zooms right where the mouse is, Ctrl + 0 goes back
-- **Video controls in steamy34's look** – popup and post pages: a seek bar that shows what's loaded, time, volume, speed, loop, full screen; the bar fades while a video plays. Space / K play or pause, J and . jump 5 seconds. Plus skip and A–B repeat
+- **Similar** strip in the popup: more posts from the same artist and character
+- **Viewed / Downloaded** buttons in the popup – Downloaded follows a real download right away
+- Theater mode and zoom – **Ctrl + scroll** (or a touchpad pinch) zooms right where the mouse is
+- **Video controls in steamy34's look** – popup and post pages: a seek bar that shows what's loaded, time, volume, speed, loop, full screen; the bar fades while a video plays. Plus skip and A–B repeat
 - Hover previews: videos play and score / resolution show when you hover a thumbnail
 - Post pages: a click on the picture shows it at its real size; long comic strips open in a reading column from the top – Ctrl + scroll makes it wider or narrower, remembered
 - Videos stall? Pick another video server in the settings
 
 **Search, following & saved searches**
 - Tags as bubbles you can add, remove or exclude with one click
-- **A menu for every tag:** right click (on phones: hold) – search just it, add / exclude, open in a new tab, follow, favourite tag, blacklist, hide for 24 hours / 7 days, blur, edit the post's tags, copy, wiki
+- **A menu for every tag:** right click – search just it, add / exclude, open in a new tab, follow, favourite tag, blacklist, hide for 24 hours / 7 days, blur, edit the post's tags, copy, wiki
 - **All of rule34's search tricks, made easy:** `a ~ b` for either one, wildcards, similar spelling – the special words read like words ("uploaded by bob", "versions of #1234")
 - Filter menus for score, size, sort, type, rating and shape – every sort both ways
 - **More filters:** posted before / from a month (e.g. everything up to Feb 2018), uploaded by, source site, versions of a post, file md5
 - Pinned filters that carry over to every new search
 - Recent searches and favourite tags, one click away
 - **Follow artists, characters and series:** one click on the bell next to the name – the sidebar lists everything you follow, each with a count of their new posts – new ones first, or drag them into your own order
-- **The Following window** (G): your artists as circles, their newest posts in a grid – Score, Size and every Sort, pinnable per artist, character or series – always newest first, posts since your last visit marked NEW, "Open as a search" for every filter and sort
+- **The Following window:** your artists as circles, their newest posts in a grid – Score, Size and every Sort, pinnable per artist, character or series – always newest first, posts since your last visit marked NEW, "Open as a search" for every filter and sort
 - **Saved searches:** the disk button next to Search saves a search with all its filters – under Following in the sidebar and in the Following window, with its new posts, NEW marks and a name of its own. A click asks: open as the posts page, or in the Following window (or set it once)
 
 **Blacklist**
@@ -80,42 +80,31 @@ An all-in-one upgrade for rule34.xxx: a cleaner look, a popup viewer, a much eas
 **Organising**
 - Download and viewed buttons on the thumbnails: green = downloaded, blue = viewed. Hover the eye to mark a post as viewed – or as downloaded without downloading it. Every thumbnail item has its own switch
 - Hides viewed, downloaded or **collected** posts if you like – or greys them out in place; a post you open never jumps away
-- Collections: your own folders of posts – optionally on all your devices (their posts are favourited too, so they're on your phone). With one collection (or "the one used last") the button saves straight away. **Watch later** is ready-made; **"Out once downloaded"** takes posts out when you download them
+- Collections: your own folders of posts – optionally on all your devices (their posts are favourited too, so they're on your other devices). With one collection (or "the one used last") the button saves straight away. **"Out once downloaded"** takes posts out when you download them
 - Collection tools: search, shuffle, pick a cover, sort the posts or drag them into your own order, add a note
 - **Search and shuffle your favourites** – on your favourites page, by tags or post number
-- **Batch select** (Q): tick posts, then download them, put them into a collection or – on your favourites page – unfavourite them in one go. Also on other people's favourites pages (since 3.27.3). The ♥ / 👁 / ⬇ on a ticked thumbnail work for every ticked post
 - A Downloads window with every post you downloaded, newest first
 - Your stats: top artists, characters and series you've downloaded
 
 **Downloads**
-- Press **B** on a post to download it (the key can be changed in the settings) – or the ⬇ on a thumbnail, without opening it. The Download button shows how far it is ("Downloading… 42 %")
+- Click the ⬇ on a thumbnail – or the Download button on a post – to download the original. The Download button shows how far it is ("Downloading… 42 %")
 - Downloads at maximum resolution, named `[character] [series] [artist] #post` (e.g. `[amelie lacroix] [overwatch] [someartist] #101.jpg`), the classic `Character_Series_Artist_Resolution` style – or **your own pattern** like `rule34_{id}` or just `{id}`
-- Optional own download folder – pick any folder once (Chrome, Edge and Brave on computers)
-- Batch download ticked posts or whole collections, with a progress panel (Pause / Cancel)
+- Optional own download folder – pick any folder once (Chrome, Edge and Brave)
+- A whole collection can be downloaded at once, with a progress panel (Pause / Cancel)
 - Asks before downloading a post a second time (can be switched off)
 - If the server doesn't answer, you get a message with a Retry button instead of a hanging download – and a clear message with what to do when Tampermonkey blocks downloads
 
-**On your phone (Android)**
-- **Compare two posts:** a slider to drag across (or side by side), videos in sync, the sound as waveforms; mark a wrong match as "alternative version" and the look-alike check learns from it
-- **▶ Feed:** one post per screen, full screen, swipe up for the next, swipe left for the details, double tap = ♥ favourite
-- Phone layout: in the popup the picture is on top, with info, tags and comments below
-- Swipe left / right to browse, swipe down or press Back to close
-- One ☰ Menu with steamy34's tools (switches, Collections, Stats, Blacklist, Downloads, Settings, tips) and all of rule34's pages
-- Their own thumbnail size (the Size slider in the menu); tag buttons and ♥ always visible, no data-hungry preloading
-- Quick tips with a Phone tab that lists all gestures
-- The Following window fills the screen; Back closes it
-
 **More**
+- **Compare two posts:** a slider to drag across (or side by side), videos in sync, the sound as waveforms; mark a wrong match as "alternative version" and the look-alike check learns from it
 - Infinite scrolling with "Page N" dividers – and "Continue at page N" when you come back to a search; an "End of results" card with "Save this search" at the end
 - New posts from what you follow show in the browser tab: "(12) rule34"
 - With an ad blocker on, no empty ad spaces next to or above the posts (without one, every ad stays as rule34 shows it)
 - Gentle on the site: page loads are spaced out, so Cloudflare checks come much less often. When one does come, a clear notice at the bottom of the screen shows it with a *Solve* button (and a *?* that explains why it matters) – without the check, rule34 loads nothing new. The check window also points to the optional API key, which makes checks rarer
 - A new top menu: every section opens its pages when you point at it; steamy34 Settings and My Account at the top right of every page
-- A welcome guide on first start – every feature in chapters, a keyboard map of all keys and every touch gesture – quick tips with all the shortcuts, and a short "What's new" after notable updates
-- Censored mode: press X (or Settings → Developer tools) and every picture, video and comment is blurred – the bigger on screen, the stronger. Share a screenshot safely
+- A welcome guide on first start – every feature in chapters – quick tips, and a short "What's new" after notable updates
+- Censored mode: in Settings → Developer tools, every picture, video and comment is blurred – the bigger on screen, the stronger. Share a screenshot safely
 - Settings with a search box: type a word and jump straight to the right option
-- Works with the keyboard (Tab, Enter) as well
-- Backup and restore of all your settings and data – e.g. to move everything to your phone. Or without a file: **Copy sync code** here, **Paste sync code** there – you pick the parts
+- Backup and restore of all your settings and data – e.g. to move everything to another browser. Or without a file: **Copy sync code** here, **Paste sync code** there – you pick the parts
 - **Optional: your rule34 API key** (Settings → API key) for new-post counts and hover previews – fewer Cloudflare checks. The key only goes to rule34's own API, stays in your browser and is never in a backup. steamy34 works just the same without it
 
 ## Good to know: the Cloudflare check
@@ -143,8 +132,7 @@ steamy34 collects **nothing**. It only talks to rule34.xxx itself, and everythin
 
 - A userscript manager: **Tampermonkey** or **Violentmonkey** (Chrome, Firefox, Edge, Waterfox and others).
 - **Chrome, Edge, Brave:** Tampermonkey needs permission to run scripts – on the extensions page open its **Details** and turn on **Allow User Scripts** (older versions: turn on **Developer mode**).
-- **Android:** install **Firefox** from the Play Store, add **Tampermonkey** (Firefox ⋮ → Extensions), then install steamy34 from this page. steamy34 switches to its phone layout by itself.
-- **Own download folder:** works in Chrome and Edge. In Brave, first turn on `brave://flags/#file-system-access-api`. Firefox and phones save to the normal Downloads folder.
+- **Own download folder:** works in Chrome and Edge. In Brave, first turn on `brave://flags/#file-system-access-api`. Firefox saves to the normal Downloads folder.
 - Some features (favourites, voting, comments, saving the blacklist to your account) need a rule34.xxx login. Everything else works without one.
 
 ## Feedback

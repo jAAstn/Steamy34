@@ -4,7 +4,7 @@
     //  pages. With a key the person pasted in Settings → API key themselves,
     //  steamy34 uses it for background work: new-post counts (Following,
     //  saved searches) and hover previews (finding the file). Anything that
-    //  fails falls back to the normal pages. (Batch downloads still read
+    //  fails falls back to the normal pages. (Collection downloads still read
     //  each post page - the file name needs its tag types.)
     //  The promises (each one is checked by the test suite):
     //   - the key only ever goes to rule34's own API (api.rule34.xxx), in

@@ -49,7 +49,7 @@
             color: #dcdce0 !important;
             font: 12.5px/1.35 system-ui, -apple-system, Segoe UI, sans-serif;
         }
-        .s34-tools .s34-follow-box, .s34-menu-tools .s34-follow-box { margin: 0; }
+        .s34-tools .s34-follow-box { margin: 0; }
         .s34-follow-head { display: flex; align-items: center; gap: 6px; padding: 0 4px 5px; }
         .s34-follow-head svg { flex: none; width: 14px; height: 14px; color: #ffb347 !important; }
         .s34-follow-head svg * { color: inherit !important; }
@@ -104,7 +104,6 @@
         }
         .s34-follow-box .s34-saved-x:hover, .s34-follow-box .s34-saved-x:focus-visible { opacity: 1; color: #ff6b6b !important; background-color: rgba(255,255,255,0.08) !important; }
         .s34-follow-box .s34-saved-x:focus-visible { outline: 2px solid #8ab4f8; }
-        @media (max-width: 760px) { .s34-follow-box .s34-saved-x { width: 34px; height: 34px; font-size: 12px; opacity: .8; } }
         .s34-follow-grouphead { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; font: 800 10.5px system-ui, -apple-system, Segoe UI, sans-serif; letter-spacing: .8px; text-transform: uppercase; color: #9a9aa6 !important; }
         .s34-follow-grouphead svg { width: 13px; height: 13px; color: #8ab4f8 !important; }
         .s34-follow-chip a { text-decoration: none !important; font-weight: 600; }
@@ -139,9 +138,9 @@
         .s34-follow-box { margin: 12px 0 0; }
         /* Collections · Stats · Blacklist · Settings: one calm 2×2 block */
         .s34-dock { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
-        .s34-tools .s34-dock, .s34-menu-tools .s34-dock { margin: 0; }
+        .s34-tools .s34-dock { margin: 0; }
         .s34-dock .s34-hub { display: contents; }
-        /* (Beta 3.8) Collections · Stats / Blacklist · Downloads (· Settings on phones) */
+        /* (Beta 3.8) Collections · Stats / Blacklist · Downloads · Settings */
         .s34-dock .s34-hub [data-hub="coll"] { order: 1; }
         .s34-dock .s34-hub [data-hub="stats"] { order: 2; }
         .s34-dock .s34-blbtn { order: 3; }
@@ -231,23 +230,6 @@
             color: #dcdce0 !important;
         }
         .s34-follow-chip button:hover { opacity: 1; color: #ff6b6b !important; }
-        /* "Follow which artist?" (L in the popup with several artists):
-           a bell instead of the checkbox, the number key on the right */
-        .s34-follow-menu .s34-cmenu-check,
-        .s34-follow-menu .s34-cmenu-item.s34-on .s34-cmenu-check { border: none !important; background: transparent !important; color: #b9b9c3 !important; }
-        .s34-follow-menu .s34-cmenu-item.s34-on .s34-cmenu-check { color: #ffb347 !important; }
-        .s34-follow-menu .s34-cmenu-check svg { width: 15px; height: 15px; }
-        .s34-follow-menu .s34-cmenu-item.s34-on .s34-cmenu-name { color: #ffcf8a !important; }
-        .s34-follow-menu kbd.s34-cmenu-n {
-            opacity: 1;
-            min-width: 18px;
-            padding: 1px 5px;
-            border-radius: 4px;
-            text-align: center;
-            background-color: rgba(255,255,255,0.1) !important;
-            color: #dcdce0 !important;
-            font: 700 11px system-ui, sans-serif;
-        }
         .s34-follow-empty { padding: 14px 4px; font-size: 13px; line-height: 1.55; opacity: .75; }
         .s34-follow-win .s34-follow-act, .s34-follow-win .s34-follow-addbtn {
             height: 30px;
@@ -271,10 +253,6 @@
             color: #fff !important;
         }
         .s34-follow-primary svg, .s34-follow-primary svg * { color: inherit !important; }
-        @media (max-width: 760px) {
-            .s34-chip .s34-chip-follow { padding: 0 8px 0 4px; }
-            .s34-chip .s34-chip-follow svg { width: 15px; height: 15px; }
-        }
 
         /* ---- The Following window (Beta 3.6): circles, header, grid ---- */
         html.s34-fw-open { overflow: hidden !important; }
@@ -499,25 +477,6 @@
             color: #8e8e9a !important;
             font-size: 12px;
         }
-        .s34-fw-foot kbd {
-            padding: 1px 6px;
-            border-radius: 4px;
-            border: 1px solid #3a3a44 !important;
-            background-color: #24242a !important;
-            color: #e8e8ee !important;
-            font: 700 11px system-ui, sans-serif;
-        }
-        /* Phones: the whole screen, lower rows, no key hints */
-        @media (max-width: 760px) {
-            .s34-fw-overlay { padding: 0; }
-            .s34-fw { --s34-fw-row: 140px; width: 100%; height: 100%; border-radius: 0; border: 0 !important; background: #18181c !important; }
-            .s34-fw-grid { gap: 2px; padding: 0 0 2px; }
-            .s34-fw-head { gap: 14px; padding: 14px; }
-            .s34-fw-big { width: 64px; height: 64px; }
-            .s34-fw-info { min-width: 0; }
-            .s34-fw-nm { font-size: 17px; }
-            .s34-fw-foot { display: none; }
-        }
 
         /* ---- Home: rule34's start page as a small home (Beta 3.6, 26c-home.js) ---- */
         html.s34-home-on div#static-index { display: block; text-align: left; align-items: stretch; }
@@ -580,7 +539,6 @@
         }
         .s34-home-btn:hover { border-color: #ff5f8f !important; }
         .s34-home-btn[hidden] { display: none !important; }
-        .s34-home-btn kbd { padding: 0 5px; border-radius: 4px; border: 1px solid #3a3a44 !important; background-color: #18181c !important; color: #e8e8ee !important; font: 700 11px system-ui, sans-serif; }
         .s34-home-chips { display: flex; flex-wrap: wrap; gap: 6px; }
         .s34-home a.s34-home-recent-item:is(:link, :visited) {
             max-width: 100%;
@@ -646,25 +604,6 @@
         .s34-home-bell svg { width: 16px; height: 16px; color: #ffb347 !important; }
         .s34-home-start-btns { display: flex; flex-wrap: wrap; gap: 8px; }
         .s34-home .s34-home-primary { border: 0 !important; background: linear-gradient(135deg, #ff5f8f, #8b3dff) !important; color: #fff !important; }
-        /* Phones: one column - search, following, continue, recent */
-        @media (max-width: 760px) {
-            .s34-home { padding: 12px 12px 36px; }
-            .s34-home-head { justify-content: center; text-align: center; }
-            .s34-home-head .s34-home-logo img { max-width: 220px !important; max-height: 80px; }
-            .s34-home-head #links { justify-content: center; }
-            .s34-home-main { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
-            .s34-home-search .space, .s34-home-search form, .s34-home-search .s34-sb { width: 100% !important; max-width: none !important; }
-            .s34-home-grid span.thumb:nth-child(n+9) { display: none !important; } /* 8 here - all of them in the window */
-            .s34-home-left { display: contents; }
-            .s34-home-search { order: 1; }
-            .s34-home-follow { order: 2; }
-            .s34-home-resume { order: 3; }
-            .s34-home-recent { order: 4; }
-            .s34-home-meta { order: 6; text-align: center; }
-            .s34-home-right { display: contents; }
-            .s34-home-tagline { order: 5; }
-            .s34-home-grid { --s34-fw-row: 120px; }
-        }
     
         /* (Beta 3.17.2, #15) an artist's search: name + bell above the posts */
         .s34-artist-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 12px; background-color: #1c1c20 !important; border: 1px solid #33333a !important; font: 600 13px system-ui, -apple-system, Segoe UI, sans-serif; }

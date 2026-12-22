@@ -5,7 +5,7 @@
         html.s34-square body *:not(.s34-spin, .s34-fw-av, .fluid_video_wrapper *),
         html.s34-square body *:not(.s34-spin, .s34-fw-av, .fluid_video_wrapper *)::before,
         html.s34-square body *:not(.s34-spin, .s34-fw-av, .fluid_video_wrapper *)::after { border-radius: 0 !important; }
-        /* Download panel (batch downloads / collections): progress, pause, cancel */
+        /* Download panel (collections): progress, pause, cancel */
         .s34-dlp {
             position: fixed;
             left: 16px;
@@ -41,7 +41,6 @@
             cursor: pointer;
         }
         .s34-dlp .s34-dlp-btns button:hover { background-color: #303038 !important; }
-        @media (max-width: 760px) { .s34-dlp { left: 10px; right: 10px; width: auto; max-width: none; bottom: 10px; } }
 
         /* Tag bars and marks sit on top of the thumbnail */
         .image-list span.thumb { position: relative; }
@@ -325,10 +324,6 @@
             opacity: .6;
         }
         .s34-toast .s34-toast-close:hover { opacity: 1; }
-        @media (max-width: 760px) {
-            .s34-toasts { width: calc(100vw - 24px); bottom: 14px; }
-            .s34-toast { width: 100%; }
-        }
 
         /* ---- Popup viewer ---- */
         html.s34-pv-open { overflow: hidden !important; }
@@ -341,7 +336,7 @@
             z-index: 99990;
             display: grid;
             grid-template-columns: 290px 1fr;
-            background-color: rgba(8,8,10,0.94) !important;
+            background-color: #08080a !important;
             font: 13px/1.4 system-ui, -apple-system, Segoe UI, sans-serif;
         }
         .s34-pv-side {
@@ -429,7 +424,6 @@
             align-items: center;
             justify-content: center;
             padding: 16px;
-            cursor: zoom-out;
         }
         .s34-pv-media {
             width: 100%;
@@ -465,7 +459,6 @@
         .s34-cf-api { display: flex; align-items: center; gap: 14px; margin: 12px 20px 0; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); font-size: 12.5px; line-height: 1.45; }
         .s34-cf-api span { opacity: .85; }
         .s34-cf-api .s34-btn { flex: none; white-space: nowrap; }
-        @media (max-width: 700px) { .s34-cf-api { flex-direction: column; align-items: stretch; } }
         .s34-cf-panel .s34-cf-frame { margin: 0 20px; width: calc(100% - 40px); border-radius: 12px; }
         .s34-cf-panel .s34-panel-foot { padding: 14px 20px 18px; border-top: none !important; gap: 8px; }
         .s34-cf-panel .s34-btn {
@@ -475,7 +468,7 @@
         .s34-cf-panel .s34-btn:hover { border-color: #ff5f8f !important; }
         .s34-cf-panel .s34-btn.s34-primary { background: linear-gradient(135deg, #ff5f8f, #8b3dff) !important; border: none !important; color: #fff !important; }
         .s34-cf-panel .s34-btn.s34-link { background: transparent !important; border-color: transparent !important; margin-right: auto; }
-        .s34-batch button svg, .s34-vopts button svg { display: inline-block; vertical-align: -2px; }
+        .s34-vopts button svg { display: inline-block; vertical-align: -2px; }
         .s34-cf-frame {
             display: block;
             width: 100%;

@@ -526,7 +526,7 @@
                 ftChips.appendChild(chip);
             });
             // open as a menu next to the sidebar: keep it inside the window as it grows
-            if (!ft.hidden && ft.classList.contains('s34-sb-pop') && !ft.classList.contains('s34-sb-sheet')) placePop();
+            if (!ft.hidden && ft.classList.contains('s34-sb-pop')) placePop();
         }
 
         function addFavTags(words) {
@@ -755,10 +755,8 @@
 
         // 🕘 Recent · ★ Tags: small menus (Beta 3.6 - before, lists that
         // opened inside the sidebar and made it scroll). One at a time.
-        //  - computer: right next to the sidebar (or below the button when
-        //    there's no room); a click elsewhere, Esc or scrolling closes it
-        //  - phone: a sheet that slides up from the bottom over the dimmed
-        //    page; a tap on the page, swiping it down or Back closes it
+        // Right next to the sidebar (or below the button when there's no room);
+        // a click elsewhere, Esc or scrolling closes it.
         const CLOCK_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
         const STAR_SVG_S = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
         const recentBtn = root.querySelector('[data-act="menu"]');
@@ -775,16 +773,12 @@
         buildMorePanel(morePanel, { addTerms });
         const POPS = { recent: { el: menu, btn: recentBtn }, tags: { el: ft, btn: tagsBtn }, more: { el: morePanel, btn: moreBtn } };
         let openPop = '';
-        let sheetBackdrop = null, sheetHistory = false;
-        const asSheet = () => isPhoneLayout();
 
         function placePop() {
             const p = POPS[openPop];
             if (!p) return;
             const el = p.el;
             el.classList.add('s34-sb-pop');
-            el.classList.toggle('s34-sb-sheet', asSheet());
-            if (asSheet()) { el.style.cssText = ''; return; } // (the sheet is placed by its CSS)
             const b = p.btn.getBoundingClientRect();
             const side = (root.closest('.sidebar, #sidebar') || root).getBoundingClientRect();
             const w = Math.min(320, innerWidth - 16);
@@ -804,54 +798,22 @@
         }
         function offPop(e) {
             const p = POPS[openPop];
-            if (e.target === sheetBackdrop) return; // (its own click closes - so the tap never reaches the page below)
             if (p && !p.el.contains(e.target) && !p.btn.contains(e.target) && !(e.target.closest && e.target.closest('.s34-ac-list'))) showPanel('');
         }
-        // (computer: the page or sidebar scrolled away under the menu)
+        // (the page or sidebar scrolled away under the menu)
         function offPopScroll(e) {
             const p = POPS[openPop];
-            if (p && !asSheet() && !p.el.contains(e.target)) showPanel('');
+            if (p && !p.el.contains(e.target)) showPanel('');
         }
-        function onSheetBack() { if (openPop && asSheet()) { sheetHistory = false; showPanel(''); } }
-
-        // Phones: drag the sheet down to close it (when its list is at the top)
-        function setupSheetSwipe(el) {
-            let start = null;
-            el.addEventListener('touchstart', e => {
-                start = null;
-                if (!el.classList.contains('s34-sb-sheet') || e.touches.length !== 1 || el.scrollTop > 0) return;
-                if (e.target.closest('input, textarea')) return;
-                start = { y: e.touches[0].clientY, t: Date.now() };
-            }, { passive: true });
-            el.addEventListener('touchmove', e => {
-                if (!start) return;
-                const dy = e.touches[0].clientY - start.y;
-                el.style.transform = dy > 0 ? `translateY(${dy}px)` : '';
-            }, { passive: true });
-            const end = e => {
-                if (!start) return;
-                const dy = ((e.changedTouches && e.changedTouches[0]) || {}).clientY - start.y;
-                const fast = dy > 40 && Date.now() - start.t < 300;
-                start = null;
-                if (dy > 90 || fast) showPanel('');
-                else { el.style.transition = 'transform .18s ease'; el.style.transform = ''; setTimeout(() => { el.style.transition = ''; }, 200); }
-            };
-            el.addEventListener('touchend', end, { passive: true });
-            el.addEventListener('touchcancel', end, { passive: true });
-        }
-        setupSheetSwipe(menu);
-        setupSheetSwipe(ft);
-        setupSheetSwipe(morePanel);
 
         function showPanel(which) {
-            const was = openPop;
             openPop = which;
             Object.entries(POPS).forEach(([k, p]) => {
                 const on = k === which;
                 p.el.hidden = !on;
                 p.btn.classList.toggle('s34-sb-open', on);
                 p.btn.setAttribute('aria-expanded', on ? 'true' : 'false');
-                if (!on) { p.el.classList.remove('s34-sb-pop', 's34-sb-sheet'); p.el.style.cssText = ''; }
+                if (!on) { p.el.classList.remove('s34-sb-pop'); p.el.style.cssText = ''; }
             });
             recentBtn.title = which === 'recent' ? 'Close your recent searches' : 'Your recent searches';
             tagsBtn.title = which === 'tags' ? 'Close your favourite tags' : 'Your favourite tags – one click puts one in the search';
@@ -859,32 +821,13 @@
             document.removeEventListener('keydown', onPopKey, true);
             document.removeEventListener('pointerdown', offPop, true);
             window.removeEventListener('scroll', offPopScroll, true);
-            if (sheetBackdrop) { sheetBackdrop.remove(); sheetBackdrop = null; }
-            document.documentElement.classList.remove('s34-sheet-open');
-            // Phones: the sheet took a Back step - give it back when closed another way
-            if (!which && was && sheetHistory) {
-                sheetHistory = false;
-                try { if (history.state && history.state.s34sheet) history.back(); } catch (e) {}
-            }
             if (!which) return;
             if (which === 'recent') renderMenu(); else if (which === 'tags') renderFavTags();
             placePop();
             document.addEventListener('keydown', onPopKey, true);
             document.addEventListener('pointerdown', offPop, true);
-            if (asSheet()) {
-                sheetBackdrop = document.createElement('div');
-                sheetBackdrop.className = 's34-sheet-backdrop';
-                sheetBackdrop.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); showPanel(''); });
-                document.body.appendChild(sheetBackdrop);
-                document.documentElement.classList.add('s34-sheet-open');
-                if (!sheetHistory) {
-                    try { history.pushState({ s34sheet: true }, ''); sheetHistory = true; } catch (e) {}
-                }
-            } else {
-                window.addEventListener('scroll', offPopScroll, true);
-            }
+            window.addEventListener('scroll', offPopScroll, true);
         }
-        window.addEventListener('popstate', () => { if (sheetHistory && !(history.state && history.state.s34sheet)) onSheetBack(); });
         recentBtn.addEventListener('click', () => showPanel(openPop === 'recent' ? '' : 'recent'));
         tagsBtn.addEventListener('click', () => showPanel(openPop === 'tags' ? '' : 'tags'));
         moreBtn.addEventListener('click', () => showPanel(openPop === 'more' ? '' : 'more'));
@@ -899,12 +842,8 @@
         input.replaceWith(root);
         root.after(ta, mirror);
 
-        // The site's phone layout has a "search options" gear next to its
-        // small search field. With the steamy34 search box it covered the
-        // tags and only unfolded a heading, so it's hidden (see SEARCH_CSS).
-
         // Move the site's Search button right under the filters and style it.
-        // The site's phone layout has none (or hides it) - then steamy34 adds its own.
+        // If the site has none (or hides it), steamy34 adds its own.
         let submitBtn = ta.form && ta.form.querySelector('input[type="submit"], button[type="submit"]');
         if (!submitBtn) {
             submitBtn = document.createElement('button');

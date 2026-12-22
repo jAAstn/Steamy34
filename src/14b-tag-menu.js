@@ -1,6 +1,6 @@
     // =====================================================================
     //  4c. TAG MENU (3.19, #11)
-    //  Right click (phones: hold) on any tag - the bubbles on thumbnails and
+    //  Right click on any tag - the bubbles on thumbnails and
     //  in the popup, and the tag list on rule34's pages - opens a menu with
     //  everything you can do with it. Settings → Tags can make a normal
     //  click open it too. Shift + right click: the browser's own menu.
@@ -218,11 +218,6 @@
         }, { id: 'copy' });
         item('wiki', 'Wiki page', null, { id: 'wiki', href: 'index.php?page=wiki&s=list&search=' + encodeURIComponent(tag), newTab: true });
 
-        const foot = document.createElement('div');
-        foot.className = 's34-tm-foot';
-        foot.textContent = '↑ ↓ and Enter · Esc closes';
-        menu.appendChild(foot);
-
         function close() {
             menu.remove();
             if (tagMenuKey === onKey) tagMenuKey = null;
@@ -242,7 +237,7 @@
                 list[n].focus();
                 return;
             }
-            // other keys (the popup's shortcuts…) are not for the page while the menu is open
+            // other keys are not for the page while the menu is open
             if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') { e.stopImmediatePropagation(); }
         }
         function off(e) { if (!menu.contains(e.target)) close(); }
@@ -276,7 +271,6 @@
     }
 
     // ---- where it opens ----
-    let tmSkipClick = 0; // a long press on a phone: don't follow the link after it
     document.addEventListener('contextmenu', e => {
         if (e.shiftKey) return; // the browser's own menu
         const t = tagMenuTarget(e.target);
@@ -286,10 +280,6 @@
         openTagMenu(t, { x: e.clientX, y: e.clientY });
     }, true);
     window.addEventListener('click', e => {
-        if (tmSkipClick && Date.now() - tmSkipClick < 800) {
-            const t0 = tagMenuTarget(e.target);
-            if (t0) { e.preventDefault(); e.stopPropagation(); tmSkipClick = 0; return; }
-        }
         if (CONFIG.tagClick !== 'menu' || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         const t = tagMenuTarget(e.target);
         if (!t) return;
@@ -297,23 +287,3 @@
         e.stopPropagation();
         openTagMenu(t, e.detail === 0 ? null : { x: e.clientX, y: e.clientY }); // (detail 0: Enter on the link - under the tag)
     }, true);
-    // Phones without a context menu event (iPhone): hold a tag for half a second
-    (() => {
-        let timer = 0, start = null;
-        document.addEventListener('touchstart', e => {
-            const t = e.touches.length === 1 && tagMenuTarget(e.target);
-            if (!t) return;
-            start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-            clearTimeout(timer);
-            timer = setTimeout(() => {
-                tmSkipClick = Date.now();
-                if (!document.querySelector('.s34-tmenu')) openTagMenu(t, start);
-            }, 500);
-        }, { passive: true, capture: true });
-        const cancel = () => clearTimeout(timer);
-        document.addEventListener('touchmove', e => {
-            if (start && e.touches[0] && Math.hypot(e.touches[0].clientX - start.x, e.touches[0].clientY - start.y) > 10) cancel();
-        }, { passive: true, capture: true });
-        document.addEventListener('touchend', cancel, { passive: true, capture: true });
-        document.addEventListener('touchcancel', cancel, { passive: true, capture: true });
-    })();

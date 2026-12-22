@@ -3,7 +3,7 @@
     // =====================================================================
     // rule34 keeps your favourites on your account - so with this on, every
     // post you put into a collection is also favourited. On another device
-    // (phone) the posts are then there, on the favourites page ("Favourites &
+    // the posts are then there, on the favourites page ("Favourites &
     // Collections"). The folder names stay on the device that made them.
     // Un-favourite a post - here or anywhere else - and it leaves its
     // collections too: here right away; from another device the next time
@@ -72,75 +72,13 @@
 
     const namesText = names => names.length === 1 ? `"${names[0]}"` : names.length + ' collections';
 
-    // ---- (Beta 3.9.2) iCame and Watch later in the popup ----
-    // iCame: rule34's own counter (public/icame.php, once every 24 hours) - the
-    // site's answer is shown as it is; posts you did it on stay lit.
+    // (My Account) iCame icon
     const SPLASH_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><g transform="rotate(38 12 12)">'
         + '<path d="M14.5 1.5c3.4 4 5.6 7.4 5.6 10.2a5.6 5.6 0 0 1-11.2 0c0-2.8 2.2-6.2 5.6-10.2z"/>'
         + '<path d="M5.6 9.5c2 2.4 3.3 4.4 3.3 6.1a3.3 3.3 0 0 1-6.6 0c0-1.7 1.3-3.7 3.3-6.1z"/>'
         + '<path d="M13 16.4c1.6 1.9 2.6 3.4 2.6 4.7a2.6 2.6 0 0 1-5.2 0c0-1.3 1-2.8 2.6-4.7z"/></g></svg>';
-    const CLOCK_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-    const ICAME_KEY = 'steamy34_icame';
-    function iCameDone(id) { try { return !!(GM_getValue(ICAME_KEY, {}) || {})[id]; } catch (e) { return false; } }
-    async function sendICame(btn) {
-        const id = popupState && postIdFrom(popupState.postUrl);
-        if (!id || (btn && btn.classList.contains('s34-busy'))) return;
-        // (Beta 3.9.2) rule34 allows one iCame every 24 hours - a second one isn't
-        // even sent (rule34 answered it with a whole page, which ended up in the message)
-        let m = {};
-        try { m = GM_getValue(ICAME_KEY, {}) || {}; } catch (e) {}
-        if (m[id]) { showToast('You already did iCame on this post.', 'Top list', () => window.open('index.php?page=icame', '_blank', 'noopener')); return; }
-        const last = Math.max(0, ...Object.values(m).map(Number).filter(Boolean));
-        const wait = last + 24 * 3600000 - Date.now();
-        if (wait > 0) { showToast(`rule34 allows one iCame every 24 hours – the next one in about ${Math.max(1, Math.ceil(wait / 3600000))} h.`); return; }
-        setBusy(btn, true);
-        let text = '';
-        try {
-            const r = await loadPage('public/icame.php?postid=' + encodeURIComponent(id), 'action');
-            const raw = String(r && r.html || '');
-            // only a short, plain answer is shown - a whole page never is
-            text = /<(html|head|body|style|script|!doctype)/i.test(raw) || raw.length > 300 ? '' : raw.replace(/<[^>]+>/g, '').trim();
-        } catch (e) { text = e && e.cloudflare ? 'Not sent – solve the quick check first.' : 'Not sent (' + (e.message || e) + ').'; }
-        setBusy(btn, false);
-        if (/not sent/i.test(text)) { showToast(text); return; }
-        try { m[id] = Date.now(); GM_setValue(ICAME_KEY, m); } catch (e) {}
-        styleICame(btn, id);
-        btn.classList.add('s34-pop');
-        setTimeout(() => btn.classList.remove('s34-pop'), 700);
-        showToast(text || 'iCame sent.', 'Top list', () => window.open('index.php?page=icame', '_blank', 'noopener'));
-    }
-    function styleICame(btn, id) {
-        if (!btn) return;
-        const on = iCameDone(id);
-        btn.classList.toggle('s34-on', on);
-        btn.title = on ? 'You did iCame on this post' : 'iCame – rule34\'s own counter (once every 24 hours)';
-    }
-
-    // Watch later: a collection of its own, made the first time it's used
-    const LATER_ID = 'watchlater';
-    function laterCollection(all) {
-        let c = all.find(x => x.id === LATER_ID);
-        if (!c) { c = { id: LATER_ID, name: 'Watch later', created: Date.now(), posts: [] }; all.unshift(c); }
-        return c;
-    }
-    function toggleLaterFor(id, thumb, tags) {
-        const all = getCollections();
-        const c = laterCollection(all);
-        const i = c.posts.findIndex(p => String(p.id) === String(id));
-        if (i >= 0) { c.posts.splice(i, 1); showToast('Taken off Watch later.'); }
-        else { c.posts.unshift({ id, thumb: thumb || '', time: Date.now(), tags: tags || '' }); showToast('On your Watch later list – it\'s in Collections.'); }
-        saveCollections(all);
-    }
-    function inWatchLater(id) { const c = getCollections().find(x => x.id === LATER_ID); return !!c && c.posts.some(p => String(p.id) === String(id)); }
-    function toggleWatchLater() {
-        const st = popupState;
-        if (!st) return;
-        toggleLaterFor(postIdFrom(st.postUrl), popupThumbSrc(st), popupTagList(st).join(' '));
-        stylePopupExtras();
-    }
-    // (Beta 3.9.3) A "More" row: Find source (SauceNAO), Similar (iqdb), Upscale
-    // (Waifu2x) - rule34's own links from the post page, opened in a new tab
-    // (steamy34 itself only ever talks to rule34) - and Report.
+    // (Beta 3.9.3) A "More" row: Find source (SauceNAO) and Similar -
+    // opened in a new tab (steamy34 itself only ever talks to rule34).
     function renderPopupMore() {
         const st = popupState;
         if (!st) return;
@@ -154,12 +92,8 @@
         }
         const abs = u => { try { return new URL(u, location.href).href; } catch (e) { return ''; } };
         const thumb = abs(popupThumbSrc(st));
-        const media = abs(st.mediaUrl || '');
-        const isPic = media && !/\.(mp4|webm|mkv|mov)(\?|$)/i.test(media);
         const links = [
-            ['🔍', 'Find source', thumb && 'https://saucenao.com/search.php?db=999&url=' + encodeURIComponent(thumb), 'Who made it? Reverse image search on SauceNAO (opens in a new tab)'],
-
-            ['⤢', 'Upscale', isPic && 'https://waifu2x.booru.pics/Home/fromlink?denoise=1&scale=2&url=' + encodeURIComponent(media), 'Twice the size with Waifu2x (opens in a new tab)']
+            ['🔍', 'Find source', thumb && 'https://saucenao.com/search.php?db=999&url=' + encodeURIComponent(thumb), 'Who made it? Reverse image search on SauceNAO (opens in a new tab)']
         ];
         row.replaceChildren();
         links.forEach(([ic, label, href, title]) => {
@@ -178,29 +112,11 @@
         sim.title = 'Posts with the same artist and character, as a strip along the bottom';
         sim.addEventListener('click', () => openSimilarStrip());
         row.insertBefore(sim, row.firstChild ? row.children[1] || null : null);
-        // (3.18) a private note on the picture
-        const note = document.createElement('button');
-        note.type = 'button';
-        note.className = 's34-pv-morebtn s34-pv-notebtn';
-        const nCount = getNotes(postIdFrom(st.postUrl)).length;
-        note.textContent = nCount ? '✎ Notes · ' + nCount : '✎ Note';
-        note.title = 'A note only you see – click a spot of the picture and type. Kept in steamy34, nothing goes to rule34. N hides / shows notes.';
-        note.addEventListener('click', () => { syncPopupNotes(); if (activeNotes) activeNotes.startDraw(); });
-        row.appendChild(note);
-        const rep = document.createElement('button');
-        rep.type = 'button';
-        rep.className = 's34-pv-morebtn s34-pv-report';
-        rep.textContent = '⚑ Report';
-        rep.title = 'Report this post to rule34\'s moderators';
-        rep.addEventListener('click', () => reportPost(postIdFrom(st.postUrl)));
-        row.appendChild(rep);
     }
 
     // (Beta 3.9.4 / 3.9.5) Similar: a strip of rule34's own posts - same artist
-    // and character. It stays open while you browse: ← / → go on through the
-    // page (also from a strip post - from where you left the page), Shift + ← / →
-    // go through the strip, the wheel scrolls it sideways. A new page post
-    // fills it again with that post's similar ones.
+    // and character. It stays open while you browse: the wheel scrolls it sideways.
+    // A new page post fills it again with that post's similar ones.
     async function openSimilarStrip(refresh) {
         const st = popupState;
         if (!st) return;
@@ -219,8 +135,7 @@
         if (!strip) {
             strip = document.createElement('div');
             strip.className = 's34-pv-simstrip';
-            strip.innerHTML = '<div class="s34-pv-strip-head"><b></b><span class="s34-pv-strip-keys"></span><button type="button" title="Close">✕</button></div><div class="s34-pv-strip-row"></div>';
-            strip.querySelector('.s34-pv-strip-keys').textContent = 'Shift + ' + browseKeyText() + ' through the strip · ' + browseKeyText() + ' the page';
+            strip.innerHTML = '<div class="s34-pv-strip-head"><b></b><button type="button" title="Close">✕</button></div><div class="s34-pv-strip-row"></div>';
             strip.addEventListener('click', e => e.stopPropagation());
             strip.querySelector('.s34-pv-strip-head button').addEventListener('click', () => strip.remove());
             const rowEl = strip.querySelector('.s34-pv-strip-row');
@@ -232,7 +147,7 @@
             }, { passive: false });
             stage.after(strip);
         }
-        strip._from = st.thumb; // ← / → go on from this page post
+        strip._from = st.thumb; // go on from this page post
         if (strip._q === q) { strip.querySelectorAll('.s34-on').forEach(x => x.classList.remove('s34-on')); return; } // same artist + character: same strip
         strip._q = q;
         const myQ = q;
@@ -273,80 +188,18 @@
                 try { b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
                 openPopup(t);
                 if (popupState) popupState.fromStrip = true; // (the strip stays as it is)
-                if (isPhoneLayout() && popupState) { try { popupState.overlay.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }
             });
             rowEl.appendChild(b);
         });
     }
 
-    // Shift + ← / → (or Shift + A / D): the next / previous post in the strip
-    function similarStripStep(e) {
-        const strip = popupState && popupState.overlay.querySelector('.s34-pv-simstrip');
-        if (!strip || !e.shiftKey || e.code === CONFIG.downloadKey) return false;
-        const mode = CONFIG.browseKeys;
-        let dir = 0;
-        if (mode !== 'wasd') { if (e.key === 'ArrowLeft') dir = -1; if (e.key === 'ArrowRight') dir = 1; }
-        if (mode !== 'arrows' && !dir) { if (e.code === 'KeyA') dir = -1; if (e.code === 'KeyD') dir = 1; }
-        if (!dir) return false;
-        const items = Array.from(strip.querySelectorAll('.s34-pv-strip-item'));
-        if (!items.length) return true;
-        const at = items.findIndex(x => x.classList.contains('s34-on'));
-        const next = items[at < 0 ? (dir > 0 ? 0 : items.length - 1) : at + dir];
-        if (next) next.click();
-        return true;
-    }
-
-    // Report: rule34's own (public/report.php), with a calm question instead of a browser prompt
-    function reportPost(id) {
-        if (!id || document.querySelector('.s34-report-overlay')) return;
-        const overlay = document.createElement('div');
-        overlay.className = 's34-overlay s34-confirm-overlay s34-report-overlay';
-        overlay.innerHTML = `
-            <div class="s34-confirm" role="dialog" aria-modal="true">
-                <div class="s34-confirm-icon">⚑</div>
-                <div class="s34-confirm-title">Report this post?</div>
-                <div class="s34-confirm-text">Why does it break rule34's rules? (Not for copyright takedowns – rule34 asks you to use its DMCA page for those.)</div>
-                <textarea class="s34-report-why" rows="3" maxlength="500" placeholder="Reason…"></textarea>
-                <div class="s34-confirm-foot">
-                    <button type="button" class="s34-btn" data-act="no">Cancel</button>
-                    <button type="button" class="s34-btn s34-primary" data-act="yes">Send report</button>
-                </div>
-            </div>`;
-        const box = overlay.querySelector('textarea');
-        box.addEventListener('keydown', e => e.stopPropagation());
-        const done = () => overlay.remove();
-        overlay.addEventListener('click', async e => {
-            const act = e.target.closest('[data-act]');
-            if (e.target === overlay || (act && act.dataset.act === 'no')) { done(); return; }
-            if (!act) return;
-            const why = box.value.trim();
-            if (!why) { box.focus(); return; }
-            act.disabled = true;
-            let res = '';
-            try {
-                const r = await loadPage('public/report.php?type=post&rid=' + encodeURIComponent(id) + '&reason=' + encodeURIComponent(encodeURI(why)), 'action');
-                res = String(r && r.html || '').trim();
-            } catch (err) { res = err && err.cloudflare ? 'cf' : 'error'; }
-            done();
-            if (res === 'limit') showToast('Report limit reached – your report was NOT sent. Try again later.');
-            else if (res === 'cf') showToast('Not sent – solve the quick check first.', 'Solve check', openCloudflarePanel);
-            else if (res === 'error') showToast('The report couldn\'t be sent – try again in a moment.');
-            else showToast('Report sent – thanks.');
-        });
-        document.body.appendChild(overlay);
-        box.focus();
-    }
-
-    // The popup's Later / iCame buttons follow the post shown
+    // The popup's More row and marks follow the post shown
     function stylePopupExtras() {
         const st = popupState;
         if (!st) return;
         try { renderPopupMore(); } catch (e) {}
         try { syncPopupNotes(); } catch (e) {}
         const id = postIdFrom(st.postUrl);
-        const later = st.overlay.querySelector('.s34-pv-later');
-        if (later) { const on = inWatchLater(id); later.classList.toggle('s34-on', on); later.title = on ? 'On your Watch later list – click to take it off' : 'Watch later – a list for posts to look at properly later'; }
-        styleICame(st.overlay.querySelector('.s34-pv-icame'), id);
         // (Beta 3.13) the viewed / downloaded buttons
         const marks = st.overlay.querySelector('.s34-pv-marks');
         if (marks) {
@@ -357,9 +210,9 @@
             dlBtn.hidden = !CONFIG.trackDownloads;
             const seen = isSeen(id, done);
             seenBtn.classList.toggle('s34-on', seen);
-            seenBtn.title = (seen ? 'Viewed – click to mark as not viewed' : 'Not viewed – click to mark as viewed') + ` (${keyLabel(CONFIG.markViewedKey)})`;
+            seenBtn.title = seen ? 'Viewed – click to mark as not viewed' : 'Not viewed – click to mark as viewed';
             dlBtn.classList.toggle('s34-on', !!done);
-            dlBtn.title = (done ? 'Downloaded – click to take the mark off' : 'Not downloaded – click to mark it as downloaded (nothing is downloaded)') + ` (${keyLabel(CONFIG.markDlKey)})`;
+            dlBtn.title = done ? 'Downloaded – click to take the mark off' : 'Not downloaded – click to mark it as downloaded (nothing is downloaded)';
         }
     }
 
@@ -467,7 +320,7 @@
         collSyncChecking = false;
         try { GM_setValue(COLLSYNC_LAST_KEY, Date.now()); } catch (e) {}
         if (!ids.size) return; // never trust an empty list
-        // Hearts everywhere follow the real list (favourited on your phone = ♥ here)
+        // Hearts everywhere follow the real list (favourited elsewhere = ♥ here)
         const old = getFavs();
         const favs = {};
         ids.forEach(id => { favs[id] = old[id] || Date.now(); });
@@ -501,21 +354,15 @@
         return params.get('page') === 'favorites' && params.get('s') === 'view' && !onOwnFavourites() && !!document.querySelector('.image-list span.thumb');
     }
 
-    // Batch select there too: a small bar with Select… and the Hide switches
-    // (they work on this page as well). Nothing here touches what's remembered
-    // as your favourites - only a ♥ you click does.
+    // Hide switches on other people's favourites pages too. Nothing here touches
+    // what's remembered as your favourites - only a ♥ you click does.
     function setupOthersFavourites() {
         if (!onOthersFavourites() || document.querySelector('.s34-favcoll-bar')) return;
         const bar = document.createElement('div');
         bar.className = 's34-favcoll-bar s34-favcoll-others';
-        bar.innerHTML = `<div class="s34-favcoll-top"><h2>Favourites</h2>
-            <div class="s34-favcoll-acts">
-                <button type="button" data-fa="select" class="s34-favcoll-primary" title="Tick posts, then download them, put them into a collection or add them to your own favourites (${keyLabel(CONFIG.selectKey)})">☐ Select…</button>
-            </div></div>
-            <p>Select posts to download them, put them into a collection${CONFIG.favButtons ? ' or add them to your own favourites' : ''} – several at once.</p>
+        bar.innerHTML = `<div class="s34-favcoll-top"><h2>Favourites</h2></div>
             <div class="s34-favcoll-view">${hideSwitchesHtml()}</div>`;
         wireHideSwitches(bar.querySelector('.s34-favcoll-view'));
-        bar.querySelector('[data-fa="select"]').addEventListener('click', () => setSelectMode(!selectMode));
         document.querySelector('.image-list').before(bar);
     }
 
@@ -567,20 +414,18 @@
             <div class="s34-favcoll-acts">
                 <button type="button" data-fa="viewed" title="Every favourite – also the ones on the other pages">${TB_EYE_SVG} Mark all as viewed</button>
                 <button type="button" data-fa="downloaded" title="Only marks them – nothing is downloaded">${TB_DL_SVG} Mark all as downloaded</button>
-                <button type="button" data-fa="select" class="s34-favcoll-primary" title="Tick posts, then download them, put them into a collection or unfavourite them">☐ Select…</button>
             </div></div>
             <p>${sync ? (cols.length
             ? '♥ = in your favourites · the folder shows which collection a post is in. Open a collection:'
             : 'Your favourites – and your collections, once you make some (on any device, they\'re favourited too).')
-            : 'Select posts to download them, put them into a collection or unfavourite several at once.'}</p><div class="s34-favcoll-list"></div>
+            : ''}</p><div class="s34-favcoll-list"></div>
             <div class="s34-favcoll-view">${hideSwitchesHtml()}</div>`;
         wireHideSwitches(bar.querySelector('.s34-favcoll-view'));
         bar.querySelector('.s34-favcoll-top').after(buildFavFind()); // (3.27) search + shuffle
         bar.querySelector('.s34-favcoll-acts').addEventListener('click', e => {
             const b = e.target.closest('[data-fa]');
             if (!b) return;
-            if (b.dataset.fa === 'select') setSelectMode(!selectMode);
-            else markAllFavourites(b.dataset.fa);
+            markAllFavourites(b.dataset.fa);
         });
         const row = bar.querySelector('.s34-favcoll-list');
         cols.forEach(c => {
@@ -594,40 +439,6 @@
         });
         list.before(bar);
         showCollectionChips();
-    }
-
-    // Batch "Unfavourite" (favourites page): one after another, gently; Undo
-    // puts them back (and into their collections)
-    // (opts.keep: from a ♥ on a ticked post - the selection and select mode stay)
-    async function batchUnfavourite(list, opts = {}) {
-        batchRunning = true;
-        batchStop = false;
-        const undone = [];
-        for (let i = 0; i < list.length && !batchStop; i++) {
-            const id = thumbPostId(list[i]);
-            batchStatus = `Unfavouriting ${i + 1} / ${list.length}…`;
-            renderBatchBar();
-            if (!(await removeFavourite(id, { kind: 'batch' }))) break;
-            showFavState(id, false);
-            undone.push({ id, gone: unfavouritedHere(id) });
-            if (!opts.keep) { selected.delete(list[i]); list[i].classList.remove('s34-selected'); }
-        }
-        batchRunning = false;
-        batchStatus = '';
-        if (opts.keep) renderBatchBar(); else setSelectMode(false);
-        showCollectionChips();
-        if (!undone.length) return;
-        showToast(`Unfavourited ${undone.length} post${undone.length === 1 ? '' : 's'}.`, 'Undo', async () => {
-            let back = 0;
-            for (const u of undone) {
-                if (!(await addFavourite(u.id, { quiet: true, kind: 'batch' }))) break;
-                showFavState(u.id, true);
-                if (u.gone.length) restoreToCollections(u.gone);
-                back++;
-            }
-            showCollectionChips();
-            showToast(`${back} post${back === 1 ? ' is' : 's are'} back in your favourites.`);
-        }, 15000);
     }
 
     function showCollectionChips(thumbs) {
@@ -653,7 +464,7 @@
         card.className = 's34-collsync-card';
         card.innerHTML = `
             <b>New: your collections on all your devices</b>
-            <p>steamy34 can also favourite every post you put into a collection – rule34 keeps favourites on your account, so they show up on your phone too, on your favourites page (then called "Favourites &amp; Collections"). Take a post out of your favourites anywhere, and it leaves its collections as well.</p>
+            <p>steamy34 can also favourite every post you put into a collection – rule34 keeps favourites on your account, so they show up on your other devices too, on your favourites page (then called "Favourites &amp; Collections"). Take a post out of your favourites anywhere, and it leaves its collections as well.</p>
             <p class="s34-collsync-small">Optional – collections work just like before without it. The folder names stay on this device. ${n.size ? `Turning it on favourites the ${n.size} post${n.size === 1 ? '' : 's'} already in your collections (in the background).` : ''} Needs a rule34 login. Change it any time in Settings → Downloads.</p>
             <div class="s34-collsync-btns">
                 <button type="button" class="s34-btn" data-a="local">Keep them on this device</button>

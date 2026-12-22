@@ -73,7 +73,6 @@
         .s34-tbtn.s34-busy { opacity: 1 !important; }
         .s34-tbtn.s34-busy svg { display: none; }
         .s34-tbtn .s34-spin { margin: 0; width: 12px; height: 12px; }
-        @media (hover: none), (max-width: 760px), (pointer: coarse) and (max-width: 1000px) { .s34-tbtns { display: none !important; } }
         /* Favourites pages: rule34 wraps each thumbnail in an extra box (with
            "Remove" under it on your own list) - the box steps aside so the
            thumbnails join the normal grid, and the ♥ does the removing */
@@ -85,7 +84,7 @@
         .image-list span.thumb.s34-unfaved:hover { opacity: .7; }
 
         /* Thumbnail extras only while hovering (the picture stays clean).
-           visibility too, so hidden chips can't catch taps on phones.
+           visibility too, so hidden chips can't catch clicks.
            VID / GIF labels, NEW, viewed / downloaded marks and favourited
            hearts always stay (while hovering, the score pill takes the
            labels' place). */
@@ -98,12 +97,6 @@
             opacity: 1 !important;
             visibility: visible;
             transition: opacity .15s;
-        }
-        /* Phones (no hover, or the phone layout): nothing to hover, so the
-           tags and ♥ are simply always there */
-        @media (hover: none), (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-tx-hover span.thumb :is(.s34-tagbar, .s34-tagbar:not(.s34-x)) { opacity: 1 !important; visibility: visible; }
-            html.s34-tx-hover span.thumb :is(.s34-fav-btn, .s34-fav-btn:not(.s34-faved)) { opacity: .85 !important; visibility: visible; }
         }
         .s34-fav-btn.s34-faved svg, .s34-pv-fav.s34-faved svg { fill: currentColor; }
         .s34-fav-btn svg, .s34-pv-fav svg { display: block; pointer-events: none; }
@@ -169,14 +162,14 @@
             return `
         html:not(.s34-sfw) :is(${sel}) img { filter: grayscale(1) blur(3px) brightness(.55) !important; transition: filter .2s; }
         html:not(.s34-sfw) :is(${sel}):hover img { filter: grayscale(.6) brightness(.85) !important; }
-        html:not(.s34-selecting) :is(${sel})::after {
+        :is(${sel})::after {
             content: "${label}"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
             z-index: 3; padding: 4px 10px; border-radius: 999px; pointer-events: none;
             background: rgba(0, 0, 0, .62); color: #fff; border: 1px solid rgba(255, 255, 255, .25);
             font: 700 12px/1.2 system-ui, sans-serif; letter-spacing: .3px; white-space: nowrap; transition: opacity .15s;
         }
-        html.s34-tx-below:not(.s34-selecting) :is(${sel})::after { top: calc((100% - var(--s34-strip)) / 2); }
-        html:not(.s34-selecting) :is(${sel}):hover::after { opacity: 0; }`;
+        html.s34-tx-below :is(${sel})::after { top: calc((100% - var(--s34-strip)) / 2); }
+        :is(${sel}):hover::after { opacity: 0; }`;
         }).join('')}
 
         /* Sidebar quick controls */
@@ -256,94 +249,6 @@
             accent-color: #2c5fcc;
             cursor: pointer;
         }
-        .s34-quick .s34-q-select {
-            display: block;
-            width: 100%;
-            height: 30px;
-            box-sizing: border-box;
-            margin: 2px 0 0 !important;
-            padding: 0 10px !important;
-            border-radius: 7px;
-            cursor: pointer;
-            font: 600 12.5px/28px system-ui, -apple-system, Segoe UI, sans-serif;
-            text-align: center;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            background-color: #222228 !important;
-            border: 1px solid #3a3a44 !important;
-        }
-        .s34-quick .s34-q-select:hover,
-        .s34-quick .s34-q-select.s34-on { border-color: #3a6fd4 !important; }
-
-        /* Select mode */
-        html.s34-selecting .image-list span.thumb { cursor: pointer; }
-        /* (Beta 3.16.4) nothing on the thumbnails but VID / GIF and the score - the tick box
-           moves to the right corner, so it doesn't cover the VID label */
-        html.s34-selecting .image-list span.thumb :is(.s34-tagbar, .s34-dl-mark, .s34-seen-mark, .s34-new-badge, .s34-var-badge) { display: none !important; }
-        /* (3.19) the ♥ and the buttons come back while hovering - in a column under the tick box */
-        html.s34-selecting .image-list span.thumb:not(:hover) :is(.s34-tbtns, .s34-fav-btn) { display: none !important; }
-        html.s34-selecting .image-list span.thumb .s34-fav-btn { top: 36px !important; bottom: auto !important; right: 6px !important; opacity: .9 !important; visibility: visible !important; }
-        html.s34-selecting .image-list span.thumb .s34-tbtns { top: 36px !important; }
-        html.s34-selecting .image-list span.thumb:has(.s34-fav-btn) .s34-tbtns { top: 64px !important; }
-        html.s34-selecting .image-list span.thumb .s34-tbtn { display: flex; }
-        html.s34-selecting .image-list span.thumb .s34-tseen-wrap { display: flex; }
-        html.s34-selecting .s34-fav-btn.s34-armed { box-shadow: 0 0 0 2px #ff6b7a, 0 1px 4px rgba(0,0,0,0.45); color: #ff6b7a !important; }
-        html.s34-selecting .image-list span.thumb::after {
-            content: '';
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            z-index: 6;
-            width: 18px;
-            height: 18px;
-            border-radius: 5px;
-            border: 2px solid #fff;
-            background-color: rgba(0,0,0,0.45);
-            box-shadow: 0 1px 4px rgba(0,0,0,0.6);
-            pointer-events: none;
-        }
-        html.s34-selecting .image-list span.thumb.s34-selected { outline: 3px solid #2c5fcc; outline-offset: -3px; }
-        html.s34-selecting .image-list span.thumb.s34-selected::after {
-            content: '✓';
-            color: #fff;
-            font: 700 13px/18px system-ui, sans-serif;
-            text-align: center;
-            background-color: #2c5fcc;
-            border-color: #2c5fcc;
-        }
-        .s34-batch {
-            position: fixed;
-            left: 50%;
-            bottom: 22px;
-            transform: translateX(-50%);
-            z-index: 99995;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 10px 8px 16px;
-            border-radius: 12px;
-            background-color: #1c1c22 !important;
-            border: 1px solid #3a3a44 !important;
-            color: #e8e8ec !important;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-            font: 13px/1.3 system-ui, -apple-system, Segoe UI, sans-serif;
-        }
-        .s34-batch-status { margin-right: 6px; white-space: nowrap; }
-        .s34-batch button {
-            height: 30px;
-            padding: 0 12px !important;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 12.5px;
-            background-color: #26262d !important;
-            border: 1px solid #3a3a44 !important;
-            color: #e8e8ec !important;
-        }
-        .s34-batch button:hover { border-color: #3a6fd4 !important; }
-        .s34-batch button.s34-batch-go { background-color: #2c5fcc !important; border-color: #2c5fcc !important; font-weight: 600; }
-        .s34-batch button:disabled { opacity: .45; cursor: default; }
-
         /* Video options (popup and single post) */
         .s34-vopts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .s34-vopts[hidden], .s34-pv-vopts[hidden] { display: none !important; }

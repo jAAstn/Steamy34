@@ -9,7 +9,7 @@
     //  thumbnails, the theater buttons…) and floating dark bars keep their
     //  dark look in every mode.
     // =====================================================================
-    const KEEP_DARK_RE = /s34-(sfw-label|badge|info|dl-mark|seen-mark|fav-btn|new-badge|bl-label|tagbar|chip|hover|loading|load|pv-tbar|cf-pill|cf-inline|cf-why|batch|fw-by)|span\.thumb\.s34-(selected|was)|s34-selecting/;
+    const KEEP_DARK_RE = /s34-(sfw-label|badge|info|dl-mark|seen-mark|fav-btn|new-badge|bl-label|tagbar|chip|hover|loading|load|pv-tbar|cf-pill|cf-inline|cf-why|fw-by)|span\.thumb\.s34-was/;
 
     function rgbToHsl(r, g, b) {
         r /= 255; g /= 255; b /= 255;
@@ -150,8 +150,7 @@
         white: `
             html.s34-theme-white #navbar li a:hover, html.s34-theme-white #subnavbar li a:hover { color: #1d1f24 !important; }
             html.s34-theme-white #subnavbar li.s34-sub-current a { color: #1d1f24 !important; }
-            html.s34-theme-white .s34-cm-user, html.s34-theme-white .s34-cm-head h3,
-            html.s34-theme-white .s34-auto-sec, html.s34-theme-white .s34-tipslink button:hover { color: #1d1f24 !important; }
+            html.s34-theme-white .s34-tipslink button:hover { color: #1d1f24 !important; }
             html.s34-theme-white .s34-set-head h2, html.s34-theme-white .s34-set-nav nav button:hover,
             html.s34-theme-white .s34-set .s34-set-advbtn:hover { color: #1d1f24 !important; }
             html.s34-theme-white .s34-tips kbd {
@@ -186,14 +185,12 @@
             html.s34-theme-white .s34-sb .s34-sb-save:hover { color: #1d1f24 !important; }
             html.s34-theme-white .s34-sb .s34-sb-save.s34-on, html.s34-theme-white .s34-saved-box .s34-follow-head svg { color: #2c5fcc !important; }
             html.s34-theme-white .s34-follow-box a.s34-follow-row.s34-follow-allrow:is(:link, :visited) { color: #b35c00 !important; }
-            html.s34-theme-white .s34-follow-menu .s34-cmenu-item.s34-on .s34-cmenu-check { color: #d97800 !important; }
-            html.s34-theme-white .s34-follow-menu .s34-cmenu-item.s34-on .s34-cmenu-name { color: #8a4a00 !important; }
             html.s34-theme-white .s34-sb .s34-pin.s34-on { color: #b35c00 !important; }
             /* Score and the "child posts" notice in the popup */
             html.s34-theme-white .s34-pv-score { color: #8a6100 !important; }
             html.s34-theme-white .s34-pv-notice { color: #7a4300 !important; }
             /* Light page behind pictures in the popup */
-            html.s34-theme-white .s34-pv-overlay { background-color: rgba(238,240,244,0.97) !important; }
+            html.s34-theme-white .s34-pv-overlay { background-color: #eef0f4 !important; }
             html.s34-theme-white .s34-overlay { background-color: rgba(30,32,40,0.35) !important; }
             html.s34-theme-white .s34-stat-tile b { -webkit-text-fill-color: transparent; }
             html.s34-theme-white ::-webkit-scrollbar-thumb { background: #c5c8d0 !important; }
@@ -209,7 +206,7 @@
                white text on the blue Download button */
             html.s34-theme-white #tag-sidebar > li[class*="tag-type-"] { background-color: #ffffff !important; }
             html.s34-theme-white #tag-sidebar > li[class*="tag-type-"] .tag-count { color: #4a4e57 !important; opacity: 1 !important; }
-            html.s34-theme-white .s34-dl-btn .s34-dl-main, html.s34-theme-white .s34-dl-btn kbd { color: #fff !important; opacity: 1 !important; }
+            html.s34-theme-white .s34-dl-btn .s34-dl-main { color: #fff !important; opacity: 1 !important; }
             html.s34-theme-white #tag-sidebar li a.r34-add-btn[data-state="in"] { color: #a35400 !important; }
         `,
         // (Beta 3.12, toned down in 3.13) Steamy – Steamy Design Guide → Steamy:
@@ -232,7 +229,7 @@
             /* the search box: a magenta line while you type */
             html.s34-theme-steamy .s34-sb-box:focus-within, html.s34-theme-steamy textarea.s34-search:focus { border-color: #ff3df2 !important; box-shadow: none !important; }
             /* windows and the popup: black */
-            html.s34-theme-steamy .s34-pv-overlay { background-color: rgba(5,4,7,0.98) !important; }
+            html.s34-theme-steamy .s34-pv-overlay { background-color: #050407 !important; }
             html.s34-theme-steamy .s34-end-card { background: #0b0a0e !important; }
             html.s34-theme-steamy :is(button, a, input, textarea, select):focus-visible { outline: 2px solid #ff3df2 !important; outline-offset: 2px; }
         `,
@@ -265,7 +262,7 @@
             BUTTON_CSS + AC_CSS + (CONFIG.searchChips ? SEARCH_CSS : '') + SETTINGS_CSS +
             // the big extras block, in its original order (src\06a-06i)
             EXTRA_CSS + WINDOWS_CSS + CONTROLS_CSS + POPUP_SIDE_CSS + COLLECTIONS_CSS +
-            POPUP_INFO_CSS + MISC_CSS + PHONE_CSS + TOUR_CSS + FOLLOW_CSS + ACCOUNT_CSS +
+            POPUP_INFO_CSS + MISC_CSS + TOUR_CSS + FOLLOW_CSS + ACCOUNT_CSS +
             (CONFIG.hideListTags && !isPostView ? HIDE_LIST_TAGS_CSS : '') +
             (!isPostView ? LIST_SIDEBAR_CSS : '') +
             (CONFIG.postTagChips && isPostView ? POST_TAGS_CSS : '');

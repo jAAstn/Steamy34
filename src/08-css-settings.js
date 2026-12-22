@@ -239,18 +239,6 @@
         /* (Beta 3.8) The label floated over the ♥ next to it - the browser's own
            tooltip (title) says it now, so nothing covers anything */
         .s34-dl-mark::after { display: none !important; }
-        .s34-dl-btn kbd {
-            display: inline-block;
-            margin-left: 6px;
-            padding: 2px 6px;
-            border-radius: 4px;
-            background-color: rgba(255,255,255,0.2) !important;
-            color: #fff !important;
-            font: bold 11px/1.2 monospace;
-        }
-
-        .s34-hotkey { cursor: pointer; text-align: center; font-weight: bold; width: 110px !important; }
-
         /* Slim "⚙ Settings" button in the sidebar (posts page, single posts) */
         .s34-gear.s34-inline {
             position: static;
@@ -289,7 +277,7 @@
         }
         .s34-brand img { display: block; width: 16px; height: 16px; border-radius: 4px; }
         .s34-brand small { font-size: 11px; font-weight: 400; color: inherit !important; }
-        .s34-tools .s34-brand, .s34-menu-tools .s34-brand { margin: 0; }
+        .s34-tools .s34-brand { margin: 0; }
         .s34-overlay {
             position: fixed;
             inset: 0;

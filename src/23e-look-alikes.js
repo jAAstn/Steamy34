@@ -396,7 +396,6 @@
             function onKey(e) {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
                 else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
-                else if (e.code === CONFIG.downloadKey) { e.preventDefault(); e.stopPropagation(); }
             }
             overlay.addEventListener('click', e => {
                 const act = e.target.closest('[data-act]');
@@ -443,7 +442,6 @@
         .s34-la-out { position: absolute; top: 9px; right: 9px; width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; font-size: 12px; line-height: 24px; padding: 0;
             color: #fff !important; background-color: rgba(0,0,0,.6) !important; opacity: 0; transition: opacity .15s; }
         .s34-la-card:hover .s34-la-out, .s34-la-out:focus-visible { opacity: 1; }
-        @media (hover: none) { .s34-la-out { opacity: .85; } }
         .s34-la-pair { display: flex; gap: 12px; justify-content: center; margin: 4px 0 10px; }
         .s34-la-pair figure { margin: 0; text-align: center; font-size: 11.5px; opacity: .9; }
         .s34-la-pair .s34-tile-img { width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; border-radius: 8px; overflow: hidden; background-color: rgba(0,0,0,.25) !important; }

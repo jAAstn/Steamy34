@@ -1,6 +1,6 @@
     // =====================================================================
     //  CENSORED MODE (was "screenshot mode" until Beta 3.4)
-    //  X (or Settings → Developer tools) blurs every picture and video:
+    //  Settings → Developer tools (or the small label) blurs every picture and video:
     //  thumbnails, the popup, post pages, hover previews, collections - and
     //  (setting censorComments, on by default) comment texts and names.
     //  Only what you see changes - downloads stay exactly as they are.
@@ -76,7 +76,7 @@
         document.querySelectorAll('.s34-sfw-set').forEach(cb => { cb.checked = on; });
         sfwWatch(on);
         showSfwLabel();
-        showToast(on ? `${CENSOR_NAME} on – pictures${CONFIG.censorComments ? ' and comments' : ''} are blurred, safe for screenshots. X turns it off.` : `${CENSOR_NAME} off.`);
+        showToast(on ? `${CENSOR_NAME} on – pictures${CONFIG.censorComments ? ' and comments' : ''} are blurred, safe for screenshots.` : `${CENSOR_NAME} off.`);
     }
 
     // Small label at the bottom right while it's on (click = off)
@@ -87,8 +87,8 @@
         label = document.createElement('button');
         label.type = 'button';
         label.className = 's34-sfw-label';
-        label.title = 'Click (or press X) to show everything again';
-        label.innerHTML = '<span></span><kbd>X</kbd>';
+        label.title = 'Click to show everything again';
+        label.innerHTML = '<span></span>';
         label.querySelector('span').textContent = CENSOR_NAME;
         label.addEventListener('click', () => setScreenshotMode(false));
         document.body.appendChild(label);
@@ -97,13 +97,4 @@
     function setupScreenshotMode() {
         showSfwLabel();
         sfwWatch(sfwOn());
-        document.addEventListener('keydown', e => {
-            if (e.code !== 'KeyX' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
-            const t = e.target;
-            if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
-            if (document.querySelector('.s34-overlay:not(.s34-pv-overlay):not(.s34-under-popup)')) return; // settings etc. open
-            if ([CONFIG.downloadKey, CONFIG.favKey, CONFIG.collectKey, CONFIG.theaterKey, CONFIG.followKey, CONFIG.followingKey].includes('KeyX')) return; // your own key wins
-            e.preventDefault();
-            setScreenshotMode(!sfwOn());
-        }, true);
     }

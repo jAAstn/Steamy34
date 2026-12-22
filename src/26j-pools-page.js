@@ -119,10 +119,6 @@
         html.s34-plp td.s34-plp-count::after { content: ' posts'; font-weight: 500; opacity: .7; }
         html.s34-plp td.s34-plp-public { display: none !important; }
         html.s34-plp .s34-plp-badge { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 99px; font: 600 11px system-ui, sans-serif; background-color: rgba(0,0,0,.7) !important; color: #fff !important; }
-        @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-plp table.s34-plp-grid tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-            html.s34-plp td.s34-plp-count { margin-left: 12px; }
-        }
     `;
     if (CONFIG.sitePages && params.get('page') === 'pool' && (params.get('s') || 'list') === 'list') {
         const st = document.createElement('style');

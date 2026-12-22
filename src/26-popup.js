@@ -2,8 +2,7 @@
     //  11. POPUP VIEWER (posts page)
     //  Clicking a thumbnail opens the post on top of the list: large media
     //  on the right, a compact sidebar with Download, info and tags on the
-    //  left, comments below the media. ← / → browse, Esc / middle click
-    //  closes. Phones: picture on top, swipe to browse, Back closes.
+    //  left. Esc / middle click closes.
     // =====================================================================
 
     let popupState = null;  // the post currently shown in the popup
@@ -85,34 +84,20 @@
         overlay.innerHTML = `
             <aside class="s34-pv-side">
                 <div class="s34-pv-top">
-                    <button type="button" class="s34-pv-nav" data-act="prev" title="Previous post (${browseKeyText('prev')})">‹</button>
-                    <button type="button" class="s34-pv-nav" data-act="next" title="Next post (${browseKeyText('next')})">›</button>
+                    <button type="button" class="s34-pv-nav" data-act="prev" title="Previous post">‹</button>
+                    <button type="button" class="s34-pv-nav" data-act="next" title="Next post">›</button>
                     <a class="s34-pv-full" target="_blank" rel="noopener" title="Open the full post page in a new tab">Full post ↗</a>
-                    <button type="button" class="s34-pv-iconbtn s34-pv-theaterbtn" data-act="theater" aria-label="Theater mode" title="Theater mode – hide this sidebar, picture uses the whole screen (${keyLabel(CONFIG.theaterKey)})">${THEATER_SVG}</button>
-                    <button type="button" class="s34-pv-iconbtn s34-pv-help s34-qmark" data-act="tips" aria-label="Shortcuts and quick tips" title="Shortcuts &amp; quick tips">?</button>
                     <button type="button" class="s34-pv-iconbtn s34-pv-close" data-act="close" aria-label="Close" title="Close (Esc or middle mouse button)">✕</button>
                 </div>
                 <div class="s34-dl-btn s34-inline" data-act="download"
                      title="Download the original file in maximum resolution, with tags in the filename">${downloadButtonHtml()}</div>
                 <div class="s34-pv-row2">
                     <button type="button" class="s34-pv-fav" data-act="fav"></button>
-                    <button type="button" class="s34-pv-collect" data-act="collect" title="Save this post in one of your own collections (${keyLabel(CONFIG.collectKey)})">${FOLDER_SVG}<span>Collection</span></button>
-                    <button type="button" class="s34-pv-later" data-act="later" title="Watch later – a list for posts to look at properly later">${CLOCK_SVG}<span>Later</span></button>
-                    <button type="button" class="s34-pv-icame" data-act="icame" title="iCame – rule34's own counter (once every 24 hours)">${SPLASH_SVG}<span>iCame</span></button>
+                    <button type="button" class="s34-pv-collect" data-act="collect" title="Save this post in one of your own collections">${FOLDER_SVG}<span>Collection</span></button>
                 </div>
                 <div class="s34-pv-marks">
-                    <button type="button" data-act="markseen" title="Viewed – click to mark as not viewed (${keyLabel(CONFIG.markViewedKey)})">${TB_EYE_SVG}<span>Viewed</span></button>
-                    <button type="button" data-act="markdl" title="Mark as downloaded without downloading – or take the mark off (${keyLabel(CONFIG.markDlKey)})">${TB_DL_SVG}<span>Downloaded</span></button>
-                </div>
-                <div class="s34-auto">
-                    <button type="button" class="s34-auto-toggle"></button>
-                    <div class="s34-auto-row">
-                        <span>Every</span>
-                        <input type="range" min="2" max="30" step="1" aria-label="Seconds per post">
-                        <b class="s34-auto-sec"></b>
-                    </div>
-                    <div class="s34-auto-bar"><i></i></div>
-                    <div class="s34-auto-note"></div>
+                    <button type="button" data-act="markseen" title="Viewed – click to mark as not viewed">${TB_EYE_SVG}<span>Viewed</span></button>
+                    <button type="button" data-act="markdl" title="Mark as downloaded without downloading – or take the mark off">${TB_DL_SVG}<span>Downloaded</span></button>
                 </div>
                 <div class="s34-pv-vopts"></div>
                 <div class="s34-pv-info"></div>
@@ -120,33 +105,28 @@
             </aside>
             <div class="s34-pv-main">
                 <div class="s34-pv-stage" data-act="close"></div>
-                <section class="s34-cm-section"></section>
             </div>
             <div class="s34-pv-tbar">
-                <button type="button" data-act="prev" title="Previous post (${browseKeyText('prev')})">‹</button>
-                <button type="button" data-act="next" title="Next post (${browseKeyText('next')})">›</button>
+                <button type="button" data-act="prev" title="Previous post">‹</button>
+                <button type="button" data-act="next" title="Next post">›</button>
                 <button type="button" data-act="theater" title="Leave theater mode">${THEATER_EXIT_SVG}</button>
                 <button type="button" data-act="close" title="Close (Esc or middle mouse button)">✕</button>
             </div>`;
-        overlay.querySelector('kbd').textContent = keyLabel(CONFIG.downloadKey);
         makeKeyClickable(overlay.querySelector('.s34-dl-btn'), 'Download the original file');
 
         overlay.addEventListener('click', e => {
             const actEl = e.target.closest('[data-act]');
             if (!actEl) return;
             const act = actEl.dataset.act;
-            // Only a click on the empty stage area closes, not on the media
-            // ((3.19) or beside the picture: the empty bands are part of it - setting)
+            // A click beside the picture closes the popup; a click on the
+            // picture itself does nothing (setting)
             if (act === 'close' && actEl.classList.contains('s34-pv-stage') && e.target !== actEl && !besideMedia(e)) return;
             if (act === 'close') closePopup();
             else if (act === 'prev') popupStep(-1);
             else if (act === 'next') popupStep(1);
             else if (act === 'download') popupDownload();
             else if (act === 'fav') popupFavourite();
-            else if (act === 'tips') openQuickTips();
             else if (act === 'theater') setTheater(!overlay.classList.contains('s34-pv-theater'));
-            else if (act === 'later') toggleWatchLater();
-            else if (act === 'icame') sendICame(actEl);
             else if (act === 'markseen' || act === 'markdl') popupToggleMark(act);
             else if (act === 'collect') {
                 const s = popupState;
@@ -160,7 +140,6 @@
         setTheater(GM_getValue(THEATER_KEY, false) === true, overlay);
 
         if (!CONFIG.favButtons) overlay.querySelector('.s34-pv-fav').remove();
-        setupAutoNextControls(overlay);
         overlay.querySelector('.s34-pv-vopts').appendChild(
             makeVideoOptions(() => overlay.querySelector('video.s34-pv-media')));
         setupPopupZoom(overlay);
@@ -176,32 +155,6 @@
             closePopup();
         });
 
-        // Phones: swipe left / right on the picture = next / previous post,
-        // swipe down (while at the top) = close. Not while zoomed in, and not
-        // on a video's control bar (that's for seeking).
-        const stageEl = overlay.querySelector('.s34-pv-stage');
-        let touch = null;
-        stageEl.addEventListener('touchstart', e => {
-            touch = null;
-            if (e.touches.length !== 1 || stageEl.classList.contains('s34-pv-zoomed')) return;
-            const t = e.touches[0];
-            if (e.target.tagName === 'VIDEO' && t.clientY > e.target.getBoundingClientRect().bottom - 70) return;
-            if (e.target.closest && e.target.closest('.s34-vp')) return; // ((3.20.1) steamy34's own video bar: dragging the timeline went to the next post)
-            touch = { x: t.clientX, y: t.clientY, time: Date.now(), top: overlay.scrollTop };
-        }, { passive: true });
-        stageEl.addEventListener('touchend', e => {
-            const start = touch;
-            touch = null;
-            if (!start || e.changedTouches.length !== 1 || Date.now() - start.time > 800) return;
-            const t = e.changedTouches[0];
-            const dx = t.clientX - start.x, dy = t.clientY - start.y;
-            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-                popupStep(dx < 0 ? 1 : -1);
-            } else if (dy > 90 && dy > Math.abs(dx) * 1.5 && start.top <= 0 && overlay.scrollTop <= 0) {
-                closePopup();
-            }
-        }, { passive: true });
-        stageEl.addEventListener('touchcancel', () => { touch = null; }, { passive: true });
         return overlay;
     }
 
@@ -303,8 +256,7 @@
         // Where the page was when the popup first opened (restored on close)
         const browsing = !!popupState;
         const start = browsing
-            ? { startThumb: popupState.startThumb, startScroll: popupState.startScroll, list: popupState.list,
-                pushedHistory: popupState.pushedHistory, prevScrollRestoration: popupState.prevScrollRestoration }
+            ? { startThumb: popupState.startThumb, startScroll: popupState.startScroll, list: popupState.list }
             : { startThumb: thumb, startScroll: window.scrollY, list: list || null };
         popupState = Object.assign({
             id: myId, thumb, overlay,
@@ -344,25 +296,9 @@
         }
         overlay.querySelector('.s34-pv-vopts').hidden = !isVideo;
 
-        // Auto next: the timer starts over for every post
-        autoNext.elapsed = 0;
-        overlay.querySelector('.s34-auto-bar i').style.width = '0%';
-        renderAutoNext();
-
-        // Comments below the media: back to the top, "loading" until the post page is read
+        // Back to the top
         overlay.querySelector('.s34-pv-main').scrollTop = 0;
-        overlay.scrollTop = 0; // phone layout: the whole popup scrolls
-
-        // Phones: the Back button closes the popup instead of leaving the page
-        if (!browsing && isPhoneLayout()) {
-            try {
-                popupState.prevScrollRestoration = history.scrollRestoration;
-                history.scrollRestoration = 'manual'; // closing must not jump the list
-                history.pushState({ s34pv: true }, '');
-                popupState.pushedHistory = true;
-            } catch (e) {}
-        }
-        renderComments(popupState, null);
+        overlay.scrollTop = 0;
 
         // ---- media: thumbnail first (instant), then the original ----
         const stage = overlay.querySelector('.s34-pv-stage');
@@ -382,10 +318,6 @@
             el.playsInline = true;
             el.autoplay = true;
             applyVideoPrefs(el); // your volume, loop and speed
-            if (autoNext.on) el.loop = false; // slideshow: play once, then next
-            el.addEventListener('ended', () => {
-                if (autoNext.on && popupState && popupState.id === myId) autoAdvance();
-            });
         }
         const candidates = directUrl ? [directUrl] : mediaCandidates(img, isVideo);
         let next = 0;
@@ -458,7 +390,6 @@
             if (!doc) return;
             renderPopupInfo(popupState, readPostInfo(doc));
             versionsFromPostDoc(doc, myId); // ((3.21) versions from the parent / child notice)
-            renderComments(popupState, readComments(doc));
             const tags = readPostTags(doc);
             if (Object.keys(tags).length) {
                 popupState.tags = tags;
@@ -473,7 +404,6 @@
             if (popupState && popupState.id === myId && !popupState.tagsFromPost) {
                 popupState.tagsFromPost = true;
                 renderPopupTags();
-                if (!popupState.commentsDone) renderComments(popupState, { comments: [], failed: true });
             }
         }, 15000);
     }
@@ -487,11 +417,9 @@
         });
     }
 
-    // byBack: closed by the phone's Back button (the history step is already taken)
-    function closePopup(byBack) {
+    function closePopup() {
         if (!popupState) return;
         const s = popupState;
-        if (autoNext.on) stopAutoNext();
         stopPopupMedia();
         s.overlay.remove();
         popupState = null;
@@ -500,19 +428,9 @@
         // (a moment later: the Esc that closed the popup mustn't close the window too)
         setTimeout(() => document.querySelectorAll('.s34-under-popup').forEach(o => o.classList.remove('s34-under-popup')), 0);
         // Still on the post you opened? Back to exactly where you were.
-        // (Browsed on with ← / →? Then the list stays at the last post.)
+        // (Browsed on? Then the list stays at the last post.)
         if (s.thumb === s.startThumb) window.scrollTo(0, s.startScroll);
-        if (s.pushedHistory) {
-            // Take back the extra history step from opening (unless Back did that)
-            try {
-                if (byBack !== true && history.state && history.state.s34pv) history.back();
-                setTimeout(() => { history.scrollRestoration = s.prevScrollRestoration || 'auto'; }, 600);
-            } catch (e) {}
-        }
     }
-
-    // Phones: the Back button closes the popup
-    window.addEventListener('popstate', () => { if (popupState) closePopup(true); });
 
     function popupStep(dir) {
         if (!popupState) return;
@@ -624,74 +542,6 @@
         const t = e.target;
         if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
         if (document.querySelector('.s34-overlay:not(.s34-under-popup)')) return; // settings / Cloudflare window on top
-        if (document.querySelector('.s34-follow-menu')) return; // "Follow which artist?" handles its own keys
-        if (e.key === 'Escape') { e.preventDefault(); closePopup(); return; }
-        if (e.ctrlKey || e.metaKey || e.altKey) return;          // Ctrl+D etc. stay the browser's
-        if (similarStripStep(e)) { e.preventDefault(); return; } // Shift + ← / →: through the Similar strip
-        const dir = browseDirection(e);
-        if (dir) { e.preventDefault(); popupStep(dir); return; }
-        if (e.code === CONFIG.downloadKey || e.repeat) return;    // the download key wins
-        const ov = document.querySelector('.s34-pv-overlay');
-        if (!ov) return;
-        // W / S scroll the picture & comments (when WASD is on)
-        if (CONFIG.browseKeys !== 'arrows' && (e.code === 'KeyW' || e.code === 'KeyS')) {
-            const main = ov.querySelector('.s34-pv-main');
-            const scroller = main && main.scrollHeight > main.clientHeight + 4 ? main : ov;
-            e.preventDefault();
-            scroller.scrollBy({ top: (e.code === 'KeyS' ? 1 : -1) * Math.round(scroller.clientHeight * 0.7), behavior: 'smooth' });
-            return;
-        }
-        // L (changeable): follow / unfollow the post's artist
-        if (e.code === CONFIG.followKey) {
-            e.preventDefault();
-            const artists = ((popupState.tags && popupState.tags.artist) || []).map(a => (a && a.tag) || a).filter(a => typeof a === 'string' && a);
-            if (!artists.length) { showToast('This post has no artist tag to follow.'); return; }
-            // one artist: follow right away (with Undo); several: a small menu to choose
-            followArtistByKey(artists, popupState.overlay.querySelector('.s34-chip-artist'));
-            return;
-        }
-        // V / M (changeable, Beta 3.13): viewed, marked as downloaded
-        if (e.code === CONFIG.markViewedKey || e.code === CONFIG.markDlKey) {
-            e.preventDefault();
-            popupToggleMark(e.code === CONFIG.markViewedKey ? 'markseen' : 'markdl');
-            return;
-        }
-        // Shift + C: the list of all collections (C alone may add straight away)
-        if (e.code === CONFIG.collectKey && e.shiftKey) {
-            e.preventDefault();
-            openCollectMenu(ov.querySelector('.s34-pv-collect'), popupCollectPosts(popupState), { menu: true });
-            return;
-        }
-        // F / C / T (changeable): favourite, collection, theater mode
-        const act = e.code === CONFIG.favKey ? 'fav' : e.code === CONFIG.collectKey ? 'collect' : e.code === CONFIG.theaterKey ? 'theater' : '';
-        if (act) {
-            const btn = ov.querySelector('.s34-pv-side [data-act="' + act + '"]') || ov.querySelector('[data-act="' + act + '"]');
-            if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
-        }
+        if (e.key === 'Escape') { e.preventDefault(); closePopup(); }
     }, true);
-
-    // ← / → and / or A / D (Settings → Viewing posts). A / D by key position
-    // (e.code), so it also fits AZERTY & co. The download key wins if it's A or D.
-    function browseDirection(e) {
-        const mode = CONFIG.browseKeys;
-        if (mode !== 'wasd') {
-            if (e.key === 'ArrowLeft') return -1;
-            if (e.key === 'ArrowRight') return 1;
-        }
-        if (mode === 'wasd' || mode === 'both') {
-            if (e.code === CONFIG.downloadKey || e.shiftKey) return 0;
-            if (e.code === 'KeyA') return -1;
-            if (e.code === 'KeyD') return 1;
-        }
-        return 0;
-    }
-
-    // "← / →", "A / D" or "← / → or A / D" for tips and tooltips
-    function browseKeyText(which) {
-        const arrows = which === 'prev' ? '←' : which === 'next' ? '→' : '← / →';
-        const wasd = which === 'prev' ? 'A' : which === 'next' ? 'D' : 'A / D';
-        if (CONFIG.browseKeys === 'wasd') return wasd;
-        if (CONFIG.browseKeys === 'both') return arrows + ' or ' + wasd;
-        return arrows;
-    }
 

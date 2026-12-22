@@ -5,7 +5,6 @@
     // left out, Other Sites / Discord / X and My Account sit on the right.
     // rule34's own menu stays in the page and is only rearranged (order, CSS):
     // its links and texts stay live - a section rule34 adds shows up by itself.
-    // Phones: the same groups in the ☰ Menu (27-phone-start.js).
     const TOPNAV_SUBS = {
         posts: [
             ['Video', 'video'],
@@ -117,7 +116,7 @@
         });
         return out;
     }
-    // The menu as groups (also used by the phone ☰ Menu): each section with its pages
+    // The menu as groups: each section with its pages
     function topNavGroups() {
         const nav = document.querySelector('#navbar');
         if (!nav) return [];
@@ -179,7 +178,7 @@
     const TOPNAV_X_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.2h1.7L7.4 4.73H5.58L16.67 19.2z"/></svg>';
     const TOPNAV_ORDER = { posts: 1, comments: 2, wiki: 3, aliases: 4, artists: 5, tags: 6, pools: 7, forum: 8, icame: 9, help: 10, other: 21, sites: 22, discord: 23, x: 24, account: 25 };
     function buildTopNav() {
-        if (!CONFIG.topMenu || isPhoneLayout()) return;
+        if (!CONFIG.topMenu) return;
         const nav = document.querySelector('#navbar');
         if (!nav || nav.querySelector('.s34-nav-drop')) return;
         const groups = topNavGroups();

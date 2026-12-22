@@ -69,7 +69,6 @@
         .s34-vp-fluid .fluid_controls_container, .s34-vp-fluid .fluid_initial_play, .s34-vp-fluid .fluid_initial_play_button_container, .s34-vp-fluid .fluid_html_on_pause_container, .s34-vp-fluid .fluid_timeline_preview_container { display: none !important; }
         /* the loop / speed under the video are in the bar now */
         html.s34-vp-on .s34-vopts .s34-vopt-loop, html.s34-vp-on .s34-vopts .s34-vopt-speed { display: none !important; }
-        @media (hover: none) { .s34-vp .s34-vp-btn { min-width: 40px; height: 40px; } .s34-vp-seek { height: 22px; } .s34-vp-track { height: 5px; } .s34-vp-knob { transform: scale(1); } }
 
         /* (3.19, #7) "Strip width 120 %" while you Ctrl + scroll a long strip */
         .s34-strip-zoom { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 8px); z-index: 2147483600; padding: 7px 14px; border-radius: 999px; background: rgba(16, 14, 20, .9) !important; color: #f4f1f8 !important; border: 1px solid rgba(255, 255, 255, .14); font: 600 13px/1.2 system-ui, sans-serif; pointer-events: none; opacity: 0; transition: opacity .15s, transform .15s; }
@@ -81,21 +80,15 @@
         span.thumb:hover .s34-note-mark { opacity: 0; pointer-events: none; }
         html.s34-tx-below span.thumb .s34-note-mark { bottom: calc(var(--s34-strip) + 6px); }
         html.s34-tx-below span.thumb:hover .s34-note-mark { opacity: 1; }
-        html.s34-selecting .image-list span.thumb .s34-note-mark { display: none !important; }
         /* (4.0, #2) Post page: rule34's picture column and ad column didn't shrink - at
            1280 px the page scrolled sideways (rule34's own layout too, by ~120 px) */
         #post-view > #right-col { min-width: 0 !important; }
         #post-view #right-col .flexi > div:not(.postViewSidebarRight) { min-width: 0 !important; }
-        /* (3.20.1) Tags on the picture (always on phones, or "On the picture"): the mark covered
+        /* (3.20.1) Tags on the picture ("On the picture"): the mark covered
            them - it goes to the top left, under VID / NEW (and "+N versions" moves under it) */
         html.s34-tx-on span.thumb:has(.s34-tagbar) .s34-note-mark { bottom: auto; top: 6px; }
         html.s34-tx-on span.thumb:has(.s34-tagbar):has(.s34-badge, .s34-new-badge) .s34-note-mark { top: 30px; }
         html.s34-tx-on span.thumb:has(.s34-tagbar):has(.s34-note-mark) .s34-var-badge { top: 58px; }
-        @media (hover: none), (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-tx-hover span.thumb:has(.s34-tagbar) .s34-note-mark { bottom: auto; top: 6px; }
-            html.s34-tx-hover span.thumb:has(.s34-tagbar):has(.s34-badge, .s34-new-badge) .s34-note-mark { top: 30px; }
-            html.s34-tx-hover span.thumb:has(.s34-tagbar):has(.s34-note-mark) .s34-var-badge { top: 58px; }
-        }
         .s34-note-pagebtn { display: block; width: 100%; margin: 6px 0; padding: 7px 10px; box-sizing: border-box; border: 1px solid rgba(255, 255, 255, .14); border-radius: 0; background: #241d2b; color: #f2eef7; font: 600 12px system-ui, sans-serif; text-align: left; cursor: pointer; }
         .s34-note-pagebtn:hover { border-color: rgba(255, 61, 242, .6); }
         /* Saved search: "+N new" */
@@ -131,9 +124,9 @@
             filter: blur(5px) !important;
             user-select: none;
         }
-        /* ...and comments: text and names (setting censorComments) - in the
-           popup and on the site's own post pages */
-        html.s34-sfw-text :is(.s34-cm-text, .s34-cm-user, .s34-cm-avatar, #comment-list [id^="cbody"], #comment-list .col1 a) {
+        /* ...and comments: text and names (setting censorComments) - on the
+           site's own post and comment pages */
+        html.s34-sfw-text :is(#comment-list [id^="cbody"], #comment-list .col1 a) {
             filter: blur(5px) !important;
             user-select: none;
         }
@@ -153,7 +146,6 @@
         .s34-fb-time { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: linear-gradient(90deg, #ff5f8f, #8b3dff); transform-origin: left; animation: s34-fb-time 10s linear forwards; }
         .s34-fb-nudge:hover .s34-fb-time { animation-play-state: paused; }
         @keyframes s34-fb-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-        @media (max-width: 760px) { .s34-fb-nudge { right: 12px; bottom: 76px; } }
         /* "Info for a bug report" window */
         .s34-debug-win .s34-win-body { display: flex; flex-direction: column; gap: 12px; }
         .s34-debug-text {
@@ -201,14 +193,6 @@
             box-shadow: 0 4px 14px rgba(0,0,0,0.35);
         }
         .s34-sfw-label span { color: inherit !important; }
-        @media (max-width: 760px) { .s34-sfw-label { bottom: 76px; } } /* above the messages on phones */
-        .s34-sfw-label kbd {
-            padding: 1px 6px;
-            border-radius: 4px;
-            background-color: rgba(255,255,255,0.14) !important;
-            color: #fff !important;
-            font: 700 11px system-ui, sans-serif;
-        }
 
         /* Ad spaces with an ad blocker on (right column, the box above the
            posts) - posts use the space */
@@ -232,47 +216,15 @@
             line-height: 1;
             cursor: pointer;
         }
-        .s34-pv-top .s34-pv-close, .s34-pv-top .s34-pv-theaterbtn { border: none !important; padding: 0 6px !important; }
-        .s34-pv-top .s34-pv-close { font-size: 18px; }
-        .s34-pv-top .s34-pv-help { padding: 0 !important; font-size: 13px; font-weight: 800; }
+        .s34-pv-top .s34-pv-close { border: none !important; padding: 0 6px !important; font-size: 18px; }
         .s34-cf-panel .s34-close { border: none !important; }
         /* Keyboard focus: a clear ring (mouse clicks don't show it) */
         .s34-pv-iconbtn:focus-visible, .s34-toast-close:focus-visible, .s34-close:focus-visible,
-        .s34-gear:focus-visible, .s34-blbtn:focus-visible, .s34-dl-btn:focus-visible,
-        .s34-menu-btn:focus-visible, .s34-menu-list a:focus-visible {
+        .s34-gear:focus-visible, .s34-blbtn:focus-visible, .s34-dl-btn:focus-visible {
             outline: 2px solid #b48cff !important;
             outline-offset: 2px;
         }
 
-        /* Phones: one Menu button (on the banner) + side panel */
-        html.s34-phone-menu label.tlabel { display: none !important; }
-        html.s34-phone-menu #header { position: relative; }
-        .s34-menu-btn {
-            position: absolute;
-            top: 15px;
-            right: 12px;
-            z-index: 60;
-            width: 42px;
-            height: 42px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 !important;
-            border-radius: 13px !important;
-            background-color: rgba(16,16,20,0.72) !important;
-            border: 1px solid rgba(255,255,255,0.22) !important;
-            color: #f4f4f6 !important; /* follows the colour mode (pure #fff wouldn't) */
-            backdrop-filter: blur(8px);
-            box-shadow: 0 4px 14px rgba(0,0,0,0.35);
-            cursor: pointer;
-        }
-        .s34-menu-btn svg { display: block; color: inherit !important; }
-        .s34-menu-btn.s34-menu-btn-fixed { position: fixed; top: 10px; right: 10px; z-index: 9990; }
-        /* steamy34's own tools: hidden, shown inside the menu panel */
-        .s34-menu-tools { display: none; }
-        .s34-menu .s34-menu-tools { display: flex; flex-direction: column; gap: 8px; }
-        .s34-menu .s34-menu-tools > * { margin: 0 !important; }
-        .s34-menu .s34-menu-tools .s34-tipslink { justify-content: space-around; }
         /* Icons on dark buttons keep the button's colour (White mode would
            otherwise paint them dark - dark on dark) */
         .s34-fav-btn svg, .s34-dl-mark svg, .s34-pv-tbar svg { color: inherit !important; }
@@ -282,91 +234,6 @@
         /* ...and the shapes inside them: the colour-mode rule paints every
            element grey, which turned favourited hearts grey instead of red */
         .s34-fav-btn svg *, .s34-pv-fav svg *, .s34-dl-mark svg *, .s34-pv-tbar svg * { color: inherit !important; }
-        .s34-menu-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 100002;
-            background-color: rgba(0,0,0,0.5) !important;
-            opacity: 0;
-            transition: opacity .18s;
-        }
-        .s34-menu-overlay.s34-show { opacity: 1; }
-        .s34-menu {
-            position: absolute;
-            top: 0;
-            right: 0;
-            bottom: 0;
-            width: min(320px, 86vw);
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 14px 14px 28px;
-            overflow-y: auto;
-            background-color: #17161c !important;
-            border-left: 1px solid rgba(255,255,255,0.08) !important;
-            box-shadow: -20px 0 50px rgba(0,0,0,0.5);
-            transform: translateX(100%);
-            transition: transform .2s ease;
-            font: 14px/1.3 system-ui, -apple-system, Segoe UI, sans-serif;
-            text-align: left;
-        }
-        .s34-menu-overlay.s34-show .s34-menu { transform: none; }
-        .s34-menu-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px; }
-        .s34-menu-head b { font-size: 19px; font-weight: 800; color: #f2f2f6 !important; }
-        .s34-menu .s34-menu-x {
-            width: 38px; height: 38px; padding: 0 !important; border-radius: 11px;
-            border: none !important; background-color: rgba(255,255,255,0.07) !important;
-            color: #e8e8ee !important; font-size: 15px; cursor: pointer;
-        }
-        .s34-menu-label {
-            margin: 12px 4px 4px;
-            font-size: 10.5px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #ff8fa3 !important;
-        }
-        .s34-menu-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-        .s34-menu .s34-menu-list a {
-            display: flex;
-            align-items: center;
-            min-height: 44px;
-            padding: 0 12px;
-            border-radius: 12px;
-            text-decoration: none !important;
-            font-weight: 600;
-            overflow-wrap: anywhere;
-            color: #e8e8ee !important;
-            background-color: rgba(255,255,255,0.045) !important;
-            border: 1px solid rgba(255,255,255,0.08) !important;
-        }
-        .s34-menu .s34-menu-list a:active { background-color: rgba(255,255,255,0.1) !important; }
-        /* (4.0) the sections with their pages (a ▾ opens them, full width below) */
-        .s34-menu-groups .s34-menu-cell { position: relative; display: flex; min-width: 0; }
-        .s34-menu-groups .s34-menu-cell > a { flex: 1; min-width: 0; }
-        .s34-menu-groups .s34-menu-cell:has(.s34-menu-more) > a { padding-right: 40px; }
-        .s34-menu .s34-menu-more {
-            position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
-            width: 38px; height: 38px; padding: 0 !important; border: 0 !important; border-radius: 10px;
-            background: none !important; color: #b9b9c3 !important; cursor: pointer;
-        }
-        .s34-menu .s34-menu-more::before {
-            content: ''; display: inline-block; vertical-align: middle;
-            border: 5px solid transparent; border-bottom: 0; border-top: 6px solid currentColor; transition: transform .15s ease;
-        }
-        .s34-menu-cell.s34-open .s34-menu-more::before { transform: rotate(180deg); }
-        .s34-menu-subs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 2px 8px; }
-        .s34-menu-subs[hidden] { display: none; }
-        .s34-menu .s34-menu-list .s34-menu-subs a {
-            min-height: 38px; padding: 0 13px; border-radius: 999px; font-weight: 500; font-size: 14px;
-            background-color: transparent !important;
-        }
-        .s34-menu .s34-menu-list a.s34-on {
-            background: linear-gradient(135deg, rgba(255,95,143,0.3), rgba(139,61,255,0.3)) !important;
-            border-color: rgba(255,143,176,0.55) !important;
-            color: #ffd6e6 !important;
-        }
 
     `;
 

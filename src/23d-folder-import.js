@@ -59,7 +59,7 @@
         if (!CONFIG.trackDownloads) return;
         const row = document.createElement('div');
         row.className = 's34-fi';
-        const canFolder = 'webkitdirectory' in document.createElement('input') && !isPhoneLayout();
+        const canFolder = 'webkitdirectory' in document.createElement('input');
         row.innerHTML = `<button type="button" class="s34-fi-pick">${FI_ICON}<span>${canFolder ? 'Mark a folder as downloaded' : 'Mark files as downloaded'}</span></button>`
             + '<span class="s34-fi-hint">Already have posts saved? steamy34 reads the file names – <b>rule34.xxx-1234567.jpg</b> or <b>… #1234567.jpg</b> – and marks those posts. Nothing is uploaded.</span>';
         const input = document.createElement('input');

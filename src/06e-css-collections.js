@@ -162,7 +162,6 @@
         .s34-win .s34-coll-menu button[hidden] { display: none; }
         .s34-win .s34-coll-menu .s34-coll-danger { color: #ff7a8a !important; }
         .s34-win .s34-win-tools.s34-coll-bar button.s34-win-primary { background: linear-gradient(135deg, #ff5f8f, #8b3dff) !important; border-color: transparent !important; white-space: nowrap; }
-        @media (max-width: 640px) { .s34-win-tools.s34-coll-bar { flex-wrap: wrap; } }
         /* (Beta 3.10) collection tools: note, sort, cover, drag to arrange */
         .s34-coll-notep { font-size: 11px; opacity: .7; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic; }
         .s34-win textarea.s34-coll-note { display: block; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 6px 2px; min-height: 30px; resize: none; border-radius: 0;
@@ -226,9 +225,6 @@
         .s34-stat-track i { display: block; height: 100%; border-radius: 999px; background-color: currentColor !important; }
         .s34-stat-bar b { font-size: 11px; text-align: right; color: #e8e8ee !important; }
         .s34-stat-bar.s34-blm-artist, .s34-stat-bar.s34-blm-character, .s34-stat-bar.s34-blm-copyright { border: none !important; background: none !important; }
-        @media (max-width: 640px) {
-            .s34-stat-tops, .s34-stat-tiles { grid-template-columns: 1fr 1fr; }
-        }
 
         /* Sidebar: Collections · Stats */
         .s34-hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 14px 0 -6px; }
@@ -294,7 +290,6 @@
         .s34-favcoll-acts button:hover { border-color: #ff5f8f; }
         .s34-favcoll-acts button svg { width: 14px; height: 14px; }
         .s34-favcoll-acts .s34-favcoll-primary { background: #ff5f8f !important; border-color: #ff5f8f !important; color: #fff !important; }
-        .s34-batch button.s34-armed { background: #c0392b !important; color: #fff !important; }
         .s34-favcoll-bar p { margin: 0 0 10px; opacity: .7; font-size: 13px; }
         .s34-favcoll-view { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 4px; }
         .s34-favcoll-view .s34-q-switch { margin: 0; }

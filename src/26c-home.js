@@ -7,7 +7,6 @@
     //   left:  Search · Continue where you left off · Recent and favourite
     //          tags · the post count as text (the counter pictures are hidden)
     //   right: New from who you follow - the circles and their newest posts
-    //  Phones: one column - search, following, continue, recent.
     //  The newest posts are one page load (each group of 20 artists), kept
     //  for 10 minutes in this tab (sessionStorage), so going back and forth
     //  doesn't load them again. Looking at them here doesn't count as a
@@ -50,7 +49,7 @@
         if (logo) { logo.classList.add('s34-home-logo'); head.appendChild(logo); }
         if (links) head.appendChild(links);
         // (3.23.1) steamy34 Settings at the right end of the bar, like in the top menu on every other page (a Discord wish)
-        if (!isPhoneLayout()) {
+        {
             const gear = document.createElement('div');
             gear.className = 's34-gear s34-gear-nav s34-home-gear';
             gear.title = 'steamy34 Settings · ' + CURRENT_VERSION;
@@ -176,7 +175,7 @@
             <div class="s34-home-follow-head">
                 <div class="s34-home-label">New from who you follow</div>
                 ${tot.n ? `<span class="s34-home-new">${escapeHtml(tot.text)}</span>` : ''}
-                <button type="button" class="s34-home-btn" data-h="more" title="Open the Following window – more posts, older ones as you scroll (${escapeHtml(keyLabel(CONFIG.followingKey))})">More <kbd>${escapeHtml(keyLabel(CONFIG.followingKey))}</kbd></button>
+                <button type="button" class="s34-home-btn" data-h="more" title="Open the Following window – more posts, older ones as you scroll">More</button>
             </div>
             <div class="s34-fw-circles s34-home-circles"></div>
             <div class="s34-fw-grid s34-home-grid"></div>

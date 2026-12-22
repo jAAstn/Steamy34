@@ -243,7 +243,7 @@
 
         /* Search button (the site's own, moved under the filters) */
         .s34-sb .s34-sb-submit {
-            display: block !important;            /* the site's phone layout hides its own */
+            display: block !important;
             visibility: visible !important;
             position: static !important;
             opacity: 1 !important;
@@ -309,8 +309,8 @@
             background-color: #18181c !important;
             border: 1px solid #3a3a44 !important;
         }
-        /* The site's "search options" gear (phone layout): hidden - it
-           covered the steamy34 search box and only unfolded a heading */
+        /* The site's "search options" gear: hidden - it covered the
+           steamy34 search box and only unfolded a heading */
         #displayOptsLink { display: none !important; }
         .s34-sb .s34-sb-btn:hover { border-color: #3a6fd4 !important; }
         .s34-sb-caret { display: inline-block; width: 11px; opacity: .7; }
@@ -346,53 +346,6 @@
         /* (Beta 3.17.2) its suggestions sit in the menu, under the field - floating, the menu's own
            scrolling cut them off after the first line */
         .s34-sb-pop ul.s34-ac-list { position: static !important; margin: 4px 0 0 !important; max-height: 240px; box-shadow: none; }
-        /* Phones: a sheet from the bottom over the dimmed page - bigger to tap,
-           swipe it down (or tap the page, or Back) to close */
-        .s34-sb .s34-sb-pop.s34-sb-sheet {
-            top: auto;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            width: auto;
-            max-height: 72vh;
-            padding: 24px 14px calc(16px + env(safe-area-inset-bottom, 0px));
-            border-radius: 16px 16px 0 0;
-            border-bottom: 0 !important;
-            overscroll-behavior: contain;
-            box-shadow: 0 -10px 40px rgba(0,0,0,0.6);
-            animation: s34-sheet-up .22s ease-out;
-        }
-        .s34-sb-pop.s34-sb-sheet::before {
-            content: '';
-            position: absolute;
-            top: 8px;
-            left: 50%;
-            width: 40px;
-            height: 4px;
-            margin-left: -20px;
-            border-radius: 2px;
-            background-color: #4a4a56 !important;
-        }
-        @keyframes s34-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
-        .s34-sheet-backdrop {
-            position: fixed;
-            inset: 0;
-            z-index: 100003;
-            background-color: rgba(0,0,0,0.5) !important;
-            animation: s34-sheet-fade .2s ease-out;
-        }
-        @keyframes s34-sheet-fade { from { opacity: 0; } }
-        html.s34-sheet-open { overflow: hidden !important; }
-        .s34-sb-sheet .s34-sb-item-main { padding: 9px 8px; font-size: 14px; }
-        .s34-sb .s34-sb-sheet .s34-sb-item-del { padding: 0 12px !important; font-size: 15px; }
-        .s34-sb-sheet .s34-sb-menu-head, .s34-sb-sheet .s34-ft-head > span { font-size: 11px; }
-        .s34-sb .s34-sb-sheet .s34-sb-clear-recent { height: 36px; font-size: 13px; }
-        .s34-sb-sheet .s34-ft-chips { gap: 7px; }
-        .s34-sb-sheet .s34-ft-chip { font-size: 13.5px; line-height: 32px; }
-        .s34-sb-sheet .s34-ft-name { padding: 0 13px; }
-        .s34-sb .s34-sb-sheet .s34-ft-edit { font-size: 13px; padding: 4px 8px !important; }
-        .s34-sb .s34-sb-sheet .s34-ft-input { height: 38px; font-size: 15px; }
-        @media (prefers-reduced-motion: reduce) { .s34-sb-pop.s34-sb-sheet, .s34-sheet-backdrop { animation: none; } }
         .s34-sb-menu-head {
             padding: 2px 5px 6px;
             font-size: 10.5px;

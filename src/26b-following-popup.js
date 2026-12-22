@@ -13,7 +13,7 @@
     //  A tile opens the normal popup viewer on top; its ← / → move through
     //  this grid and load more at the end. Closing it brings you back here.
     //  G (changeable) opens / closes the window, ← / → switch circles, Esc
-    //  closes. Phones: full screen, the Back button closes.
+    //  closes.
     //  Pages load through the shared line (15-hover-cloudflare.js): a circle's
     //  first page as 'popup', more while you scroll as 'scroll'. "All" merges
     //  the either/or searches (up to 20 artists each), newest first.
@@ -136,10 +136,9 @@
         const own = CONFIG.followOrder === 'own'; // ((3.19) your order: new posts don't move them)
         const rank = i => (i.kind === 'all' ? 0 : i.kind === 'artist' ? (i.count && !own ? 1 : 2) : (i.count && !own ? 3 : 4));
         const order = items.map((it, n) => [it, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0].key);
-        fwState = { overlay, key: '', order, seen: {}, views: new Map(), items: new Map(), pushedHistory: false, filters: {}, lastOf: {} };
-        const keys = CONFIG.browseKeys === 'wasd' ? '<kbd>A</kbd> <kbd>D</kbd>' : '<kbd>←</kbd> <kbd>→</kbd>';
+        fwState = { overlay, key: '', order, seen: {}, views: new Map(), items: new Map(), filters: {}, lastOf: {} };
         overlay.querySelector('.s34-fw-foot').innerHTML =
-            `<span><kbd>${escapeHtml(keyLabel(CONFIG.followingKey))}</kbd> open / close</span><span>${keys} previous / next</span><span><kbd>Esc</kbd> close</span><span>Scroll down for older posts</span>` +
+            `<span>Scroll down for older posts</span>` +
             `<button type="button" class="s34-fw-btn s34-fw-size" data-fw="size"></button>`;
         fwSetBig(GM_getValue(FW_BIG_KEY, false) === true, overlay);
 
@@ -183,10 +182,6 @@
 
         document.body.appendChild(overlay);
         document.documentElement.classList.add('s34-fw-open');
-        // Phones: the Back button closes the window instead of leaving the page
-        if (isPhoneLayout()) {
-            try { history.pushState({ s34fw: true }, ''); fwState.pushedHistory = true; } catch (e) {}
-        }
     }
 
     function closeFollowPopup(byBack) {
@@ -198,38 +193,21 @@
         fwState = null;
         st.overlay.remove();
         document.documentElement.classList.remove('s34-fw-open');
-        if (st.pushedHistory && byBack !== true) {
-            try { if (history.state && history.state.s34fw) history.back(); } catch (e) {}
-        }
         renderFollowBox();
     }
 
-    // Phones: Back closes the window (Back from a post opened in it only closes the post)
-    window.addEventListener('popstate', () => {
-        if (!fwState || !fwState.pushedHistory) return;
-        if (history.state && history.state.s34fw) return; // back from the post viewer: still in the window
-        closeFollowPopup(true);
-    });
-
-    // ---- Keys: G opens / closes, ← / → switch circles, Esc closes ----
+    // Esc closes the window
     document.addEventListener('keydown', e => {
         const t = e.target;
-        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!fwState || e.defaultPrevented || e.key !== 'Escape') return;
         if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
-        if (popupState) return; // the post viewer has the keys (Esc closes it first)
-        if (document.querySelector('.s34-overlay, .s34-cmenu, .s34-menu-overlay')) return; // a window or menu on top
-        const toggleKey = e.code === CONFIG.followingKey && !e.shiftKey && !e.repeat;
-        if (!fwState) {
-            if (toggleKey) { e.preventDefault(); openFollowPopup(); }
-            return;
-        }
-        if (e.key === 'Escape' || toggleKey) { e.preventDefault(); closeFollowPopup(); return; }
-        const dir = browseDirection(e);
-        if (dir) { e.preventDefault(); fwStep(dir); }
+        if (popupState) return; // the post viewer handles Esc first
+        if (document.querySelector('.s34-overlay, .s34-cmenu')) return; // a window or menu on top
+        e.preventDefault();
+        closeFollowPopup();
     }, true);
 
-    // (3.28, a Discord wish) Followed and saved searches are two tabs: the
-    // circles show one of them, ← / → stay inside it
+    // (3.28, a Discord wish) Followed and saved searches are two tabs
     const fwTabOf = k => fwIsSearch(k) ? 'search' : 'follow';
     function fwShowTab(tab) {
         const st = fwState;
@@ -252,13 +230,6 @@
             return `<button type="button" class="s34-fw-tab${on ? ' s34-on' : ''}" data-fw="tab" data-tab="${id}" role="tab" aria-selected="${on}">${label} <span class="s34-fw-tabn">${list.filter(i => i.kind !== 'all').length}</span>${n ? ` <span class="s34-fw-tabnew">${n} new</span>` : ''}</button>`;
         };
         box.innerHTML = one('follow', 'Followed', f) + one('search', 'Saved searches', s);
-    }
-
-    function fwStep(dir) {
-        const keys = fwOrderedItems().filter(i => fwTabOf(i.key) === fwTabOf(fwState.key)).map(i => i.key);
-        const i = keys.indexOf(fwState.key);
-        const next = keys[i + dir];
-        if (next) fwShow(next);
     }
 
     // ---- Showing one circle ----

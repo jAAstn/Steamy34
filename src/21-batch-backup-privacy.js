@@ -1,226 +1,5 @@
-    // ---- Batch download: select posts, then download them one by one ----
-    let selectMode = false;
-    let batchRunning = false;
-    let batchStop = false;
-    let batchStatus = '';
-    const selected = new Set();
 
-    // (Beta 3.13) Q (changeable): batch select on / off, on the posts page
-    // ((3.27.3) and on favourites pages, yours and other people's)
-    document.addEventListener('keydown', e => {
-        if (e.code !== CONFIG.selectKey || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
-        const t = e.target;
-        if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
-        if (popupState || document.querySelector('.s34-overlay, .s34-cmenu, .s34-menu-overlay, .s34-fw-overlay')) return;
-        if (!document.querySelector('.s34-q-select, .s34-favcoll-bar [data-fa="select"]')) return; // (only where the button is)
-        e.preventDefault();
-        setSelectMode(!selectMode);
-    }, true);
-
-    function setSelectMode(on) {
-        selectMode = on;
-        document.documentElement.classList.toggle('s34-selecting', on);
-        const btn = document.querySelector('.s34-q-select');
-        if (btn) {
-            btn.textContent = on ? '✕ Stop selecting' : '⬇ Batch download';
-            btn.classList.toggle('s34-on', on);
-        }
-        if (!on && !batchRunning) {
-            selected.forEach(t => t.classList.remove('s34-selected'));
-            selected.clear();
-        }
-        renderBatchBar();
-    }
-
-    function toggleSelected(thumb, force) {
-        const on = force !== undefined ? force : !selected.has(thumb);
-        if (on) selected.add(thumb); else selected.delete(thumb);
-        thumb.classList.toggle('s34-selected', on);
-        renderBatchBar();
-    }
-
-    // In select mode a click on a thumbnail selects it instead of opening it
-    // (registered before the popup viewer's click handler)
-    document.addEventListener('click', e => {
-        if (!selectMode) return;
-        const thumb = e.target.closest('.image-list span.thumb');
-        if (!thumb) return;
-        // (3.19) ♥, 👁 and ⬇ on a thumbnail work in select mode too (before, this
-        // click catcher swallowed them). On a ticked post - with more ticked - they
-        // act on the whole selection; otherwise just on that post, and a button
-        // never ticks or unticks it.
-        const collBtn = e.target.closest('.s34-tcoll');
-        const btn = !collBtn && e.target.closest('.s34-tbtn, .s34-fav-btn, .s34-tseen-fly');
-        if (btn) {
-            if (batchRunning) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-            if (!(selected.has(thumb) && selected.size > 1)) return; // (the button's own click: this post)
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            groupAction(btn, e.target);
-            return;
-        }
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (batchRunning) return;
-        // (Beta 3.16.2) its collection button: save the selection - this post included - instead of unselecting it
-        if (collBtn) { toggleSelected(thumb, true); collectSelected(collBtn, e.shiftKey); return; }
-        toggleSelected(thumb);
-    }, true);
-
-    // (3.19) A thumbnail button on a ticked post = for every ticked post
-    function groupAction(btn, target) {
-        const list = allThumbs().filter(t => selected.has(t)); // page order
-        const ids = list.map(t => thumbPostId(t)).filter(Boolean);
-        const n = ids.length, posts = n + ' post' + (n === 1 ? '' : 's');
-        if (btn.classList.contains('s34-tdl')) { batchDownload(list); return; }
-        if (btn.classList.contains('s34-fav-btn')) { groupFavourite(list, btn); return; }
-        const pick = btn.classList.contains('s34-tseen') ? btn : target.closest('[data-m]');
-        if (!pick) return;
-        if (pick === btn || pick.dataset.m === 'viewed') {
-            const on = pick === btn ? btn.dataset.seen !== 'true' : !pick.classList.contains('s34-on');
-            const before = ids.map(id => [id, isSeen(id, CONFIG.trackDownloads && isDownloaded(id))]);
-            ids.forEach(id => setThumbViewed(id, on));
-            showDownloadedState(list);
-            showToast(on ? `Marked ${posts} as viewed.` : `${posts} no longer marked as viewed.`, 'Undo', () => {
-                before.forEach(([id, was]) => setThumbViewed(id, was));
-                showDownloadedState(list);
-            });
-        } else if (pick.dataset.m === 'dl') {
-            const on = !pick.classList.contains('s34-on');
-            if (on) markDownloadedOnly(ids); else unmarkDownloaded(ids);
-            showDownloadedState(list);
-            if (typeof updateDownloadsCount === 'function') updateDownloadsCount();
-            showToast(on ? `Marked ${posts} as downloaded – nothing was downloaded.` : `${posts} no longer marked as downloaded.`);
-        }
-    }
-
-    // ♥ for the selection: favourites the ones that aren't yet (Undo takes them
-    // out again). All of them already favourites: ♥ twice unfavourites them
-    // (opts.addOnly, the bar on someone else's favourites: it never takes any out).
-    async function groupFavourite(list, btn, opts = {}) {
-        const ids = list.map(t => thumbPostId(t));
-        const add = ids.filter(id => id && !isFav(id));
-        if (!add.length && opts.addOnly) {
-            showToast(ids.length === 1 ? 'Already in your favourites ♥' : `All ${ids.length} are in your favourites already ♥`);
-            return;
-        }
-        if (!add.length) {
-            if (!btn.classList.contains('s34-armed')) {
-                btn.classList.add('s34-armed');
-                showToast(`All ${ids.length} are favourites – click ♥ again to unfavourite them.`, null, null, 4000);
-                setTimeout(() => btn.classList.remove('s34-armed'), 4000);
-                return;
-            }
-            btn.classList.remove('s34-armed');
-            batchUnfavourite(list, { keep: true });
-            return;
-        }
-        batchRunning = true;
-        batchStop = false;
-        const done = [];
-        for (let i = 0; i < add.length && !batchStop; i++) {
-            batchStatus = `Favouriting ${i + 1} / ${add.length}…`;
-            renderBatchBar();
-            const heart = (list[ids.indexOf(add[i])] || document).querySelector('.s34-fav-btn');
-            setBusy(heart, true);
-            const ok = await addFavourite(add[i], { quiet: true, kind: 'batch' });
-            setBusy(heart, false);
-            if (!ok) break;
-            showFavState(add[i], true);
-            done.push(add[i]);
-        }
-        batchRunning = false;
-        batchStatus = '';
-        renderBatchBar();
-        if (!done.length) return;
-        const p = n => n + ' post' + (n === 1 ? '' : 's');
-        showToast(`Added ${p(done.length)} to your favourites ♥` + (ids.length > add.length ? ` (${ids.length - add.length} already were)` : ''), 'Undo', async () => {
-            let back = 0;
-            for (const id of done) {
-                if (!(await removeFavourite(id, { kind: 'batch' }))) break;
-                showFavState(id, false);
-                back++;
-            }
-            showToast(`${p(back)} taken out of your favourites again.`);
-        }, 15000);
-    }
-    // the selected posts, in page order, ready for a collection
-    function selectedPosts() {
-        return allThumbs().filter(t => selected.has(t)).map(t => {
-            const img = t.querySelector('img');
-            return { id: thumbPostId(t), thumb: img ? img.getAttribute('src') : '', tags: img ? thumbTags(img).trim() : '' };
-        });
-    }
-    function collectSelected(anchor, forceMenu) {
-        const posts = selectedPosts();
-        if (posts.length) openCollectMenu(anchor, posts, { menu: !!forceMenu });
-    }
-
-    function renderBatchBar() {
-        let bar = document.querySelector('.s34-batch');
-        if (!selectMode && !batchRunning) {
-            if (bar) bar.remove();
-            return;
-        }
-        if (!bar) {
-            bar = document.createElement('div');
-            bar.className = 's34-batch';
-            bar.addEventListener('click', e => {
-                const act = e.target.closest('[data-act]');
-                if (!act) return;
-                const a = act.dataset.act;
-                if (a === 'every') {
-                    allThumbs().filter(t => t.offsetParent !== null).forEach(t => toggleSelected(t, true));
-                } else if (a === 'unfav') {
-                    // two clicks, so a slip can't unfavourite a whole page
-                    if (!act.classList.contains('s34-armed')) {
-                        act.classList.add('s34-armed');
-                        act.textContent = `Click again to unfavourite ${selected.size}`;
-                        setTimeout(() => { if (act.isConnected) renderBatchBar(); }, 4000);
-                        return;
-                    }
-                    const list = allThumbs().filter(t => selected.has(t));
-                    if (list.length) batchUnfavourite(list);
-                } else if (a === 'fav') {
-                    const list = allThumbs().filter(t => selected.has(t));
-                    if (list.length) groupFavourite(list, act, { addOnly: true });
-                } else if (a === 'all') {
-                    allThumbs().filter(t => t.offsetParent !== null && !t.classList.contains('s34-was-downloaded'))
-                        .forEach(t => toggleSelected(t, true));
-                } else if (a === 'none') {
-                    Array.from(selected).forEach(t => toggleSelected(t, false));
-                } else if (a === 'go') {
-                    const list = allThumbs().filter(t => selected.has(t)); // page order
-                    if (list.length) batchDownload(list);
-                } else if (a === 'collect') {
-                    collectSelected(act, e.shiftKey);   // (3.16.2: follows the collection rules; Shift = always the list)
-                } else if (a === 'stop') {
-                    batchStop = true;
-                } else if (a === 'done') {
-                    setSelectMode(false);
-                }
-            });
-            document.body.appendChild(bar);
-        }
-        const n = selected.size;
-        const favPage = onOwnFavourites();
-        const othersFavs = !favPage && onOthersFavourites(); // (3.27.3)
-        bar.innerHTML = batchRunning
-            ? `<span class="s34-batch-status"></span>
-               <button type="button" data-act="stop">Stop</button>`
-            : `<span class="s34-batch-status"><b>${n}</b> selected</span>
-               ${favPage || othersFavs ? '<button type="button" data-act="every" title="Select every loaded post">Select all</button>' : ''}
-               <button type="button" data-act="all" title="Select every loaded post you haven't downloaded yet">Select all new</button>
-               <button type="button" data-act="none">Clear</button>
-               <button type="button" data-act="collect" ${n ? '' : 'disabled'} title="Save the selected posts in a collection" class="s34-batch-icon">${FOLDER_SVG} Add to collection</button>
-               ${favPage ? `<button type="button" data-act="unfav" ${n ? '' : 'disabled'} title="Take the selected posts out of your favourites">♥ Unfavourite</button>` : ''}
-               ${othersFavs && CONFIG.favButtons ? `<button type="button" data-act="fav" ${n ? '' : 'disabled'} title="Add the selected posts to your own favourites">♥ Favourite</button>` : ''}
-               <button type="button" data-act="go" class="s34-batch-go" ${n ? '' : 'disabled'}>⬇ Download ${n || ''}</button>
-               <button type="button" data-act="done" title="Leave select mode">✕</button>`;
-        if (batchRunning) bar.querySelector('.s34-batch-status').textContent = batchStatus;
-    }
-
-    async function downloadThumb(thumb, kind = 'batch') {
+    async function downloadThumb(thumb, kind = 'popup') {
         const a = thumb.querySelector('a[href]');
         if (!a) return false;
         const doc = await fetchPostDoc(a.href, kind);
@@ -242,7 +21,7 @@
         return ok;
     }
 
-    // ---- Download panel: one floating card for batch & collection downloads ----
+    // ---- Download panel: one floating card for collection downloads ----
     // "12 / 40", a progress bar, Pause / Resume and Cancel. Pause waits for the
     // file that's loading right now, then holds. onCancel: also stop the caller.
     function openDownloadPanel(total, title, onCancel) {
@@ -296,47 +75,6 @@
         };
     }
 
-    async function batchDownload(list) {
-        primeDownloadFolder();   // (3.16.4: the folder question needs the click)
-        batchRunning = true;
-        batchStop = false;
-        let ok = 0, failed = 0;
-        const panel = openDownloadPanel(list.length, 'Downloading ' + list.length + ' posts', () => { batchStop = true; renderBatchBar(); });
-        for (let i = 0; i < list.length && !batchStop; i++) {
-            const thumb = list[i];
-            await panel.waitWhilePaused();
-            if (batchStop) break;
-            batchStatus = `Downloading ${i + 1} / ${list.length}…`;
-            panel.status(`Post ${i + 1} of ${list.length}…`);
-            renderBatchBar();
-            // Cloudflare check open? Wait until it's solved.
-            while (cloudflarePaused() && !batchStop) {
-                batchStatus = 'Paused – solve the Cloudflare check to continue';
-                panel.status(batchStatus);
-                renderBatchBar();
-                await pause(2000);
-            }
-            if (batchStop) break;
-            let done = await downloadThumb(thumb);
-            if (!done && cloudflarePaused()) {   // check came up mid-way: retry once after
-                while (cloudflarePaused() && !batchStop) await pause(2000);
-                if (!batchStop) done = await downloadThumb(thumb);
-            }
-            if (done) {
-                ok++;
-                selected.delete(thumb);
-                thumb.classList.remove('s34-selected');
-            } else {
-                failed++;
-            }
-            panel.item(done);
-            if (i < list.length - 1 && !batchStop) await pause(CONFIG.batchDelay);
-        }
-        batchRunning = false;
-        renderBatchBar();
-        panel.finish(batchStop);
-        if (failed) showToast(`${failed} download${failed === 1 ? '' : 's'} failed – those posts are still ticked, so you can try again.`, null, null, 10000);
-    }
 
     // ---- Video options: remembered volume, loop, speed ----
     const VIDEO_KEY = 'steamy34_video';
@@ -408,10 +146,10 @@
             if (v) { v.defaultPlaybackRate = r; v.playbackRate = r; }
             sel.blur();
         });
-        // (Beta 3.9.3) Frame by frame (also , and . keys) and a loop between two points (A–B)
+        // (Beta 3.9.3) Frame by frame and a loop between two points (A–B)
         const tools = document.createElement('div');
         tools.className = 's34-vopt-tools';
-        tools.innerHTML = '<button type="button" data-v="back" title="One frame back (,)">⏮</button><button type="button" data-v="fwd" title="One frame on (.)">⏭</button><button type="button" data-v="ab" title="Loop a part: click at the start, click at the end, click again to stop">A–B</button>';
+        tools.innerHTML = '<button type="button" data-v="back" title="One frame back">⏮</button><button type="button" data-v="fwd" title="One frame on">⏭</button><button type="button" data-v="ab" title="Loop a part: click at the start, click at the end, click again to stop">A–B</button>';
         const ab = { a: null, b: null };
         const abBtn = tools.querySelector('[data-v="ab"]');
         const showAb = () => {
@@ -433,21 +171,13 @@
             }
         });
         const keepLoop = () => { const v = getVideo(); if (v && ab.a != null && ab.b != null && v.currentTime >= ab.b) v.currentTime = ab.a; };
-        const onFrameKey = e => {
-            if (!box.isConnected || !getVideo() || e.ctrlKey || e.metaKey || e.altKey) return;
-            if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
-            if (e.key === ',') { e.preventDefault(); step(-1); }
-            else if (e.key === '.') { e.preventDefault(); step(1); }
-        };
-        document.addEventListener('keydown', onFrameKey, true);
         // (Beta 3.11.1) the popup builds new video tools each time it opens - once
-        // these are gone, their timer and key listener go too (before, they ran on)
+        // these are gone, their timer goes too (before, it ran on)
         let wasShown = false;
         const loopTimer = setInterval(() => {
             if (box.isConnected) { wasShown = true; keepLoop(); return; }
             if (!wasShown) return; // (not on the page yet)
             clearInterval(loopTimer);
-            document.removeEventListener('keydown', onFrameKey, true);
         }, 100);
         showAb();
         box.appendChild(tools);
@@ -479,7 +209,6 @@
             favs: getFavs(),
             votes: GM_getValue(VOTES_KEY, {}) || {},
             video: getVideoPrefs(),
-            autoNext: GM_getValue(AUTO_KEY, {}) || {},
             theater: GM_getValue(THEATER_KEY, false) === true,
             blacklist: readBlocklist(),
             blacklistDates: getBlTimes(),
@@ -633,11 +362,10 @@
         GM_setValue(VIEWED_KEY, Object.assign({}, obj(d.viewed), loadViewed()));
         GM_setValue(FAVS_KEY, Object.assign({}, obj(d.favs), getFavs()));
         GM_setValue(VOTES_KEY, Object.assign({}, obj(d.votes), GM_getValue(VOTES_KEY, {}) || {}));
-        // (Beta 3.11.1) video options, the Auto next timer and theater mode are
-        // settings too: only taken over when you ticked that box
+        // (Beta 3.11.1) video options and theater mode are settings too: only
+        // taken over when you ticked that box
         if (takeSettings) {
             if (d.video) GM_setValue(VIDEO_KEY, obj(d.video));
-            if (d.autoNext) GM_setValue(AUTO_KEY, obj(d.autoNext));
             if (typeof d.theater === 'boolean') GM_setValue(THEATER_KEY, d.theater);
         }
         try {
@@ -687,7 +415,7 @@
 
     // =====================================================================
     //  SYNC CODE (3.19.x, a Discord wish: "a string of data I swap between
-    //  phone and browser"). A backup as text: copy it here, send it to
+    //  browser"). A backup as text: copy it here, send it to
     //  yourself any way you like, paste it on the other device - it's added
     //  to what's there, like importing a backup. Nothing goes anywhere but
     //  your clipboard. Packed small (deflate + base64url); you pick the parts.
@@ -701,7 +429,7 @@
         ['bl', 'Blacklist', ['blacklist', 'blacklistDates', 'blurTags'], true, 'with blur tags'],
         ['notes', 'Private notes', ['privateNotes'], true, ''],
         ['marks', 'Viewed / downloaded marks, favourites, votes', ['downloaded', 'viewed', 'notViewed', 'downloadHistory', 'downloadPictures', 'favs', 'votes', 'tagTypes'], false, 'makes it long'],
-        ['settings', 'Settings', ['settings', 'video', 'autoNext', 'theater'], false, 'each device has its own']
+        ['settings', 'Settings', ['settings', 'video', 'theater'], false, 'each device has its own']
     ];
     function syncPartsText(d) {
         const names = SYNC_PARTS.filter(p => p[2].some(k => k in d)).map(p => p[1].toLowerCase());
@@ -885,7 +613,7 @@
     ];
     // Everything that's shown together as "Small preferences"
     const SMALL_PREF_KEYS = ['steamy34_sbmenu_open', 'steamy34_sb_panel', 'steamy34_fw_big', 'steamy34_sfw', 'steamy34_first_seen', 'steamy34_rate_asked', 'steamy34_sitecheck_warned', 'steamy34_blsort', 'steamy34_adblock_seen',
-        'steamy34_tips_seen', 'steamy34_changelog_seen', 'steamy34_mobile_seen', 'steamy34_marks_rev', 'steamy34_welcome_seen', 'steamy34_hints_seen', 'steamy34_vserver_applied'];
+        'steamy34_tips_seen', 'steamy34_changelog_seen', 'steamy34_marks_rev', 'steamy34_welcome_seen', 'steamy34_hints_seen', 'steamy34_vserver_applied'];
 
     function storedCount(v) {
         if (Array.isArray(v)) return v.length;

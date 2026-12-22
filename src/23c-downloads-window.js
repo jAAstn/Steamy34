@@ -218,10 +218,8 @@
     }
 
     // Settings in rule34's top menu ("steamy34 Settings"), on every page with
-    // that menu (computers - on phones it folds into ☰, which has Settings).
-    // Resolves true when it's there.
+    // that menu. Resolves true when it's there.
     function addNavSettings() {
-        if (isPhoneLayout()) return false;
         // ((4.0) with the new top menu it sits in the small row at the top right)
         const nav = document.querySelector('#header .s34-nav-util') || document.querySelector('#navbar');
         if (!nav) return false;

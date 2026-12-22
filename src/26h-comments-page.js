@@ -147,14 +147,6 @@
         html.s34-cmp .response-list > div.post:hover .content .footer, html.s34-cmp .response-list .content .footer:focus-within { opacity: 1; }
         html.s34-cmp .response-list .content .footer a { color: var(--s34-muted, #9a9aa3) !important; }
         html.s34-cmp #paginator { margin: 18px 0; }
-        @media (max-width: 760px), (pointer: coarse) and (max-width: 1000px) {
-            html.s34-cmp div.post.s34-cmp-card { flex-direction: column; gap: 10px; padding: 12px !important; }
-            html.s34-cmp div.post.s34-cmp-card > .col1 { width: 100% !important; }
-            html.s34-cmp div.post.s34-cmp-card > .col1 img { max-width: 100%; max-height: 260px; }
-            html.s34-cmp .s34-cmp-card .s34-cmp-reply, html.s34-cmp .response-list .content .footer { opacity: 1; }
-            html.s34-cmp .response-list .content .footer { position: static; margin-top: 6px; }
-            html.s34-cmp .s34-cmp-switch { margin-left: 0; }
-        }
             /* (4.0) White: the tag colours dark enough for a light page */
         html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
 `;
