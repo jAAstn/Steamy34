@@ -123,7 +123,8 @@
         function place() {
             if (dead) return;
             placeOnce();
-            if (!dead) raf = requestAnimationFrame(place);
+            // (3.28.3, Fable FC26) no notes and nothing being drawn: a slow check is enough
+            if (!dead) raf = (layer.childElementCount || drawing || editing) ? requestAnimationFrame(place) : (setTimeout(place, 400), 0);
         }
         function placeOnce() {
             if (dead) return;

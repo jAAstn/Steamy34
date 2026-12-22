@@ -223,6 +223,9 @@
         .s34-sw input:checked + .s34-sw-track { background: linear-gradient(135deg, #ff5f8f, #8b3dff) !important; }
         .s34-sw input:checked + .s34-sw-track::after { transform: translateX(18px); }
         .s34-sw input:focus-visible + .s34-sw-track { outline: 2px solid #8b3dff; outline-offset: 2px; }
+        /* (3.28.3, a Fable cleanup) 'all: unset' took the focus ring off steamy34's buttons:
+           keyboard users see where they are again (only on keyboard focus, never on a click) */
+        :is(button, a, [role="button"], [tabindex], select, summary)[class*="s34-"]:focus-visible { outline: 2px solid #8b3dff !important; outline-offset: 2px !important; }
         .s34-set .s34-set-advbtn {
             align-self: flex-start;
             padding: 4px 6px !important;

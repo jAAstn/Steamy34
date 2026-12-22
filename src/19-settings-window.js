@@ -9,7 +9,9 @@
     const HELP_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg>';
 
     function openSettings() {
-        if (document.querySelector('.s34-overlay')) return;
+        if (document.querySelector('.s34-set-overlay')) return;
+        // (3.28.3, Fable FC13) another window open: say so instead of doing nothing
+        if (document.querySelector('.s34-overlay')) { showToast('Close the open window first, then open Settings.'); return; }
 
         const overlay = document.createElement('div');
         overlay.className = 's34-overlay s34-set-overlay';
@@ -405,6 +407,19 @@
             overlay.remove();
             document.removeEventListener('keydown', onKey, true);
         }
+        // (3.28.3, FC13) unsaved changes: the first Esc / click beside the window
+        // only asks, a second one within 4 s closes without saving
+        let discardArmed = 0;
+        function closeAsked() {
+            const note = panel.querySelector('.s34-set-dirty');
+            if (note && !note.hidden && Date.now() - discardArmed > 4000) {
+                discardArmed = Date.now();
+                note.textContent = 'Unsaved changes – Save, or press Esc again to throw them away';
+                setTimeout(() => { if (note.isConnected) note.textContent = 'Unsaved changes'; }, 4000);
+                return;
+            }
+            close();
+        }
         function onKey(e) {
             if (document.querySelector('.s34-tips-overlay, .s34-cl-overlay, .s34-mob-overlay, .s34-wel-overlay')) return; // Esc closes those first
             if (e.key !== 'Escape') return;
@@ -423,7 +438,7 @@
                 active.dispatchEvent(new Event('input'));
                 return;
             }
-            close();
+            closeAsked();
         }
 
         function collect() {
@@ -482,7 +497,7 @@
                 }
             }
         });
-        overlay.addEventListener('mousedown', e => { if (e.target === overlay) close(); });
+        overlay.addEventListener('mousedown', e => { if (e.target === overlay) closeAsked(); });
         document.addEventListener('keydown', onKey, true);
 
         document.body.appendChild(overlay);

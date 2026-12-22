@@ -27,8 +27,15 @@ if (-not $Force -and (Test-Path $busyFile)) {
     }
 }
 $enc = New-Object System.Text.UTF8Encoding($false)
-$parts = Get-ChildItem (Join-Path $root 'src') -Filter '*.js' | Sort-Object Name
+# (3.28.3, Fable FC19) The order is fixed: name order with the hyphens left out,
+# compared letter by letter (13b, 13c, 13-fit · 26b … 26o, 26-popup). The old
+# Sort-Object followed Windows' language rules, which can differ between PCs.
+$parts = @(Get-ChildItem (Join-Path $root 'src') -Filter '*.js')
 if (-not $parts) { throw 'No parts in src\' }
+$partKeys = [string[]]($parts | ForEach-Object { ($_.Name -replace '-', '').ToLowerInvariant() })
+$partArr = [IO.FileInfo[]]$parts
+[Array]::Sort($partKeys, $partArr, [StringComparer]::Ordinal)
+$parts = $partArr
 $sb = New-Object System.Text.StringBuilder
 foreach ($p in $parts) { [void]$sb.Append([IO.File]::ReadAllText($p.FullName, $enc)) }
 $text = $sb.ToString()

@@ -11,7 +11,9 @@
     //    alternative version / not a look-alike.
     //  Opened from "View look-alikes" (⇆ Compare on a card).
     // ======================================================================
-    const LA_CMP_MAX_MB = 200;
+    // (3.28.3, a Fable cleanup) two whole videos are held in memory for the waveforms:
+    // phones get a lower limit, so a big pair can't crash the tab
+    const LA_CMP_MAX_MB = isPhoneLayout() ? 60 : 200;
 
     function openCompare(a, b) {
         a = String(a); b = String(b);

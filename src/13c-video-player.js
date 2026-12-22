@@ -129,7 +129,8 @@
         video.addEventListener('loadedmetadata', place);
         video.addEventListener('volumechange', showVol);
         video.addEventListener('ratechange', showRate);
-        document.addEventListener('fullscreenchange', () => { showFull(); place(); });
+        const onFullChange = () => { showFull(); place(); };
+        document.addEventListener('fullscreenchange', onFullChange); // (taken off in destroy - 3.28.3, Fable FC25)
 
         // ---- actions ----
         function togglePlay() { if (video.paused || video.ended) { const p = video.play(); if (p && p.catch) p.catch(() => {}); } else video.pause(); }
@@ -208,7 +209,7 @@
 
         showPlay(); showTime(); showVol(); showRate(); showLoop(); showFull(); place(); wake();
         const ctl = { video, host, bar, place, togglePlay, jump,
-            destroy() { try { ro && ro.disconnect(); } catch (e) {} window.removeEventListener('resize', place); bar.remove(); big.remove(); host.classList.remove('s34-vp-host', 's34-vp-idle', 's34-vp-paused'); } };
+            destroy() { try { ro && ro.disconnect(); } catch (e) {} window.removeEventListener('resize', place); document.removeEventListener('fullscreenchange', onFullChange); bar.remove(); big.remove(); host.classList.remove('s34-vp-host', 's34-vp-idle', 's34-vp-paused'); } };
         video._s34Vp = ctl;
         setTimeout(place, 50); setTimeout(place, 400);
         return ctl;

@@ -107,7 +107,7 @@
     }
     function unmuteTag(tag) {
         const m = getMutes();
-        delete m[String(tag).toLowerCase()];
+        delete m[unescapeHtml(String(tag)).toLowerCase().trim()]; // (3.28.3) the same name as muteTags keeps
         GM_setValue(MUTE_KEY, m);
     }
 

@@ -243,11 +243,15 @@
             if (!r.ok) { save(); throw new Error('HTTP ' + r.status); }
             if (/[?&]s=login\b/.test(r.url || '')) throw new Error('not logged in');
             const page = readFavPage(r.html);
+            // (3.28.3, Fable FC16) an empty page without rule34's list on it is an
+            // error page, not the end - the list isn't saved as complete then
+            if (!page.length && !/class="image-list|id="paginator"/.test(r.html)) { save(); throw new Error('favourites page ' + (n + 1) + ' looked wrong'); }
             if (!n) pageSize = page.length;
             const fresh = page.filter(a => !seen.has(a[0]));
             fresh.forEach(a => { seen.add(a[0]); (jumped ? tail : head).push(a); });
             markFavs(fresh.map(a => a[0]));
-            if (!page.length || !fresh.length || page.length < pageSize) {
+            // (3.28.3) a short page in the middle (deleted posts) isn't the end either
+            if (!page.length || !fresh.length) {
                 // (an empty first page is never trusted over a list you had)
                 if (!page.length && !n && known.size) break;
                 full = true;

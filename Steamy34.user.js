@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steamy34
 // @namespace    https://linktr.ee/steamycorner
-// @version      3.28.2-beta
+// @version      3.28.3-beta
 // @license      CC-BY-NC-SA-4.0
 // @author       steamycorner
 // @homepageURL  https://sleazyfork.org/en/scripts/606445-steamy34
@@ -166,7 +166,7 @@
         thumbSeenButton: true,   // "viewed" button on thumbnails (hover)
         thumbCollButton: true,   // collection button on thumbnails (hover; lit when in a collection)
         groupVariants: true,     // versions of one picture (parent / child) as one thumbnail - needs the API key
-        verAll: false,
+        verAll: false,           // (3.21) versions your search or filters hide also join "+N versions" - needs the API key
         phoneFeed: true,         // (3.28) phones: the ▶ Feed button (one post per screen, swipe up)
         videoLength: 'always',   // (3.28) video length on the ▶ VID label: 'always' / 'hover' / 'off' (read from the start of the file, once per video)
         tagCount: 'always',      // (3.22) tag counter: 'always' / 'hover' / 'off' - on thumbnails, the post page and the popup           // (3.21) versions: also the ones your search / filters leave out (looked up per group, API key)
@@ -267,7 +267,11 @@
             // Only keep keys that still exist, with the right type
             const clean = {};
             for (const k in saved) {
-                if (k in DEFAULTS && typeof saved[k] === typeof DEFAULTS[k]) clean[k] = saved[k];
+                if (!(k in DEFAULTS) || typeof saved[k] !== typeof DEFAULTS[k]) continue;
+                // (3.28.3, Fable FC3) a key setting is a key name, nothing else -
+                // a backup or sync code from elsewhere can't put HTML in the page this way
+                if (/Key$/.test(k) && typeof saved[k] === 'string' && !/^[A-Za-z0-9]{1,24}$/.test(saved[k])) continue;
+                clean[k] = saved[k];
             }
             return clean;
         } catch (e) {
@@ -752,6 +756,11 @@
     // window. (Before 15.6 these sat in GRID_CSS, so turning the modern
     // layout off broke the popup.)
     const CORE_CSS = `
+        /* (3.28.3, a Fable cleanup) the White theme's tag colours, once for every page (were in four parts) -
+           and the two small helpers early, so later rules can count on them */
+        html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
+        .s34-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .s34-hidden { display: none !important; }
         /* Square corners (setting "Rounded corners" off): everything steamy34
            draws and styles - except loading circles, the round pictures in
            the Following window and the video player */
@@ -2725,6 +2734,9 @@
         .s34-sw input:checked + .s34-sw-track { background: linear-gradient(135deg, #ff5f8f, #8b3dff) !important; }
         .s34-sw input:checked + .s34-sw-track::after { transform: translateX(18px); }
         .s34-sw input:focus-visible + .s34-sw-track { outline: 2px solid #8b3dff; outline-offset: 2px; }
+        /* (3.28.3, a Fable cleanup) 'all: unset' took the focus ring off steamy34's buttons:
+           keyboard users see where they are again (only on keyboard focus, never on a click) */
+        :is(button, a, [role="button"], [tabindex], select, summary)[class*="s34-"]:focus-visible { outline: 2px solid #8b3dff !important; outline-offset: 2px !important; }
         .s34-set .s34-set-advbtn {
             align-self: flex-start;
             padding: 4px 6px !important;
@@ -3021,7 +3033,6 @@
         .s34-pv-tbar button:hover { background-color: rgba(40,40,50,0.9) !important; }
 
         /* Popup: ♥ Favourite + 📁 Collection side by side */
-        .s34-pv-row2 { display: flex; gap: 8px; }
         .s34-pv-row2 > * { flex: 1; min-width: 0; }
         .s34-pv-collect, .s34-post-collect, .s34-pv-later, .s34-pv-icame {
             display: flex;
@@ -4313,7 +4324,8 @@
         .s34-mob-step b { display: block; font-size: 13.5px; margin-bottom: 2px; }
         .s34-mob-step span { font-size: 12.5px; line-height: 1.5; color: #c4c4cc !important; }
         .s34-mob-step em { font-style: normal; font-weight: 700; color: #e8e8ee !important; }
-        .s34-mob-step.s34-mob-optional { border-style: dashed !important; }        .s34-mob-opt { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; opacity: .55; margin-left: 6px; }
+        .s34-mob-step.s34-mob-optional { border-style: dashed !important; }
+        .s34-mob-opt { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; opacity: .55; margin-left: 6px; }
         .s34-mob-note {
             padding: 10px 13px;
             border-radius: 12px;
@@ -5754,7 +5766,6 @@
             .s34-sb .s34-sb-tools .s34-sb-btn svg { display: none; }
             .s34-sb .s34-sb-tools .s34-sb-btn { padding: 0 4px !important; }
         }
-        .s34-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .s34-sb .s34-sb-btn {
             min-width: 0;
             height: 26px;
@@ -6108,27 +6119,7 @@
         .s34-dl-mark.s34-seen-mark {
             background-color: rgba(20,20,24,0.8) !important;
         }
-        /* Label on hover: "Viewed" / "Downloaded" */
         .s34-dl-mark svg { display: block; width: 14px; height: 14px; pointer-events: none; }
-        .s34-dl-mark::after {
-            content: attr(data-label);
-            position: absolute;
-            top: 50%;
-            right: calc(100% + 5px);
-            transform: translateY(-50%);
-            padding: 3px 7px;
-            border-radius: 5px;
-            white-space: nowrap;
-            background-color: rgba(20,20,24,0.92);
-            color: #fff;
-            font: 600 11px/1.2 system-ui, -apple-system, Segoe UI, sans-serif;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity .12s;
-        }
-        /* (Beta 3.8) The label floated over the ♥ next to it - the browser's own
-           tooltip (title) says it now, so nothing covers anything */
-        .s34-dl-mark::after { display: none !important; }
         .s34-dl-btn kbd {
             display: inline-block;
             margin-left: 6px;
@@ -6220,7 +6211,8 @@
         }
         .s34-panel-head { border-bottom: 1px solid #2c2c33; }
         .s34-panel-head h2 { margin: 0; font-size: 16px; flex: 1; }
-        .s34-panel-head img { height: 40px; width: auto; display: block; }        .s34-panel-foot { border-top: 1px solid #2c2c33; justify-content: flex-end; }
+        .s34-panel-head img { height: 40px; width: auto; display: block; }
+        .s34-panel-foot { border-top: 1px solid #2c2c33; justify-content: flex-end; }
         .s34-btn {
             padding: 6px 14px;
             border-radius: 6px;
@@ -7080,11 +7072,48 @@
 
     // ---- Downloaded posts are remembered (post id -> time) ----
     const DOWNLOADED_KEY = 'steamy34_downloaded';
-    const DOWNLOADED_LIMIT = 50000;
+    const DOWNLOADED_LIMIT = 150000; // (3.28.3, was 50,000 - a folder import can be big)
     let downloaded = null;
     // If reading the stored list ever fails, nothing is saved over it
     // (saving would replace your whole history with an almost empty list)
     let downloadedUnreadable = false;
+
+    // (3.28.3) The same two-tab guard as the viewed marks (3.28.1): another tab
+    // saving its older copy at nearly the same moment could drop the marks this
+    // tab just set. Each tab watches the list for 2 minutes and puts them back.
+    // (3.28.3, Fable FC1) A mark taken off on purpose is written down where every
+    // tab sees it (3 minutes), so the guard never puts it back
+    const UNMARKED_KEY = 'steamy34_unmarked'; // { v: { id: time }, d: { id: time } }
+    function noteUnmarked(kind, ids) {
+        try {
+            const v = GM_getValue(UNMARKED_KEY, {}) || {}, now = Date.now(), out = { v: {}, d: {} };
+            ['v', 'd'].forEach(k => Object.entries(v[k] || {}).forEach(([id, t]) => { if (now - t < 180000) out[k][id] = t; }));
+            ids.forEach(id => { out[kind][String(id)] = now; });
+            GM_setValue(UNMARKED_KEY, out);
+        } catch (e) {}
+    }
+    // taken off (in any tab) after it was marked at `since`?
+    function unmarkedSince(kind, id, since) {
+        try { const v = GM_getValue(UNMARKED_KEY, {}) || {}; const t = v[kind] && v[kind][String(id)]; return !!t && t >= (since || 0); } catch (e) { return false; }
+    }
+    const downloadedRecent = new Map();    // id → when this tab marked it
+    const downloadedForgotten = new Set(); // unmarked here: never put back
+    try {
+        GM_addValueChangeListener(DOWNLOADED_KEY, (name, oldV, newV, remote) => {
+            if (!remote || !newV || typeof newV !== 'object' || downloadedUnreadable) return;
+            const now = Date.now(), lost = [];
+            downloadedRecent.forEach((t, id) => { if (now - t > 120000) downloadedRecent.delete(id); else if (!newV[id] && !downloadedForgotten.has(id) && !unmarkedSince('d', id, t)) lost.push(id); });
+            downloaded = newV;
+            if (!lost.length) return;
+            setTimeout(() => {
+                loadDownloaded();
+                if (downloadedUnreadable) return;
+                let put = 0;
+                lost.forEach(id => { if (!downloaded[id] && !downloadedForgotten.has(id) && !unmarkedSince('d', id, downloadedRecent.get(id))) { downloaded[id] = downloadedRecent.get(id) || Date.now(); put++; } });
+                if (put) { GM_setValue(DOWNLOADED_KEY, downloaded); bumpMarksRev(); }
+            }, 300 + Math.random() * 400);
+        });
+    } catch (e) {}
 
     function loadDownloaded() {
         try {
@@ -7118,6 +7147,7 @@
         if (info && info.thumb) rememberLookAlike(id, info.thumb); // (3.25) its fingerprint, for the look-alike question
         loadDownloaded(); // fresh copy (another tab may have added some)
         downloaded[id] = Date.now();
+        downloadedRecent.set(String(id), downloaded[id]); downloadedForgotten.delete(String(id));
         const ids = Object.keys(downloaded);
         if (ids.length > DOWNLOADED_LIMIT) {
             ids.sort((a, b) => downloaded[a] - downloaded[b])
@@ -7224,14 +7254,15 @@
         if (!CONFIG.trackDownloads) return [];
         loadDownloaded();
         const fresh = ids.filter(id => id && !downloaded[id]);
-        fresh.forEach(id => { downloaded[id] = Date.now(); touchedNow.add(id); });
+        fresh.forEach(id => { downloaded[id] = Date.now(); touchedNow.add(id); downloadedRecent.set(String(id), downloaded[id]); downloadedForgotten.delete(String(id)); });
         if (fresh.length && !downloadedUnreadable) { GM_setValue(DOWNLOADED_KEY, downloaded); bumpMarksRev(); }
         if (fresh.length) dropDownloadedFromCollections(fresh);
         return fresh;
     }
     function unmarkDownloaded(ids) {
         loadDownloaded();
-        ids.forEach(id => delete downloaded[id]);
+        ids.forEach(id => { delete downloaded[id]; downloadedRecent.delete(String(id)); downloadedForgotten.add(String(id)); });
+        noteUnmarked('d', ids);
         if (!downloadedUnreadable) { GM_setValue(DOWNLOADED_KEY, downloaded); bumpMarksRev(); }
     }
 
@@ -7283,7 +7314,7 @@
         GM_addValueChangeListener(VIEWED_KEY, (name, oldV, newV, remote) => {
             if (!remote || !newV || typeof newV !== 'object') return;
             const now = Date.now(), lost = [];
-            viewedRecent.forEach((t, id) => { if (now - t > 120000) viewedRecent.delete(id); else if (!newV[id] && !viewedForgotten.has(id)) lost.push(id); });
+            viewedRecent.forEach((t, id) => { if (now - t > 120000) viewedRecent.delete(id); else if (!newV[id] && !viewedForgotten.has(id) && !unmarkedSince('v', id, t)) lost.push(id); });
             viewed = newV;
             if (!lost.length) return;
             lost.forEach(id => { viewedPending[id] = viewedRecent.get(id); });
@@ -7296,6 +7327,8 @@
         viewedSaveTimer = null;
         if (!Object.keys(viewedPending).length) return;
         loadViewed(); // fresh copy: another tab may have added some
+        // (3.28.3, FC1) a mark another tab took off since is not put back
+        Object.keys(viewedPending).forEach(k => { if (unmarkedSince('v', k, viewedPending[k])) { delete viewedPending[k]; viewedRecent.delete(k); } });
         Object.assign(viewed, viewedPending);
         Object.keys(viewedPending).forEach(k => { viewedRecent.set(k, viewedPending[k] || Date.now()); delete viewedPending[k]; });
         const ids = Object.keys(viewed);
@@ -7307,11 +7340,17 @@
         if (!viewedUnreadable) GM_setValue(VIEWED_KEY, viewed);
         bumpMarksRev();
     }
+    // (3.28.3, Fable FC18) leaving the page (or the tab going to the background)
+    // writes marks that were still waiting, so nothing is lost
+    const flushViewed = () => { if (viewedSaveTimer) { clearTimeout(viewedSaveTimer); saveViewed(); } };
+    window.addEventListener('pagehide', flushViewed);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushViewed(); });
     // (Beta 3.7.4) The eye button on thumbnails: "not viewed after all"
     function forgetView(id) {
         if (!id) return;
         delete viewedPending[id];
         viewedForgotten.add(String(id)); viewedRecent.delete(String(id));
+        noteUnmarked('v', [id]);
         loadViewed();
         Object.assign(viewed, viewedPending);
         delete viewed[id];
@@ -7380,7 +7419,6 @@
                 mark.innerHTML = want === 'dl'
                     ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>'
                     : '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-                mark.dataset.label = want === 'dl' ? 'Downloaded' : 'Viewed – click to undo';
                 mark.title = want === 'dl' ? 'Downloaded – click to open' : 'Viewed – click to mark as not viewed';
             }
         });
@@ -7739,7 +7777,7 @@
             }
             function onKey(e) {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
-                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const f = document.activeElement && overlay.contains(document.activeElement) && document.activeElement.closest('[data-act]'); finish(f ? f.dataset.act === 'yes' : true); } // (3.28.3, FC14) Enter does what the focused button says
                 else if (e.code === CONFIG.downloadKey) { e.preventDefault(); e.stopPropagation(); } // no double trigger
             }
             overlay.addEventListener('click', e => {
@@ -7815,6 +7853,7 @@
         const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', Escape: 'Esc', Backquote: '`', Minus: '-', Equal: '=',
             BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', PageUp: 'Page ↑', PageDown: 'Page ↓' };
         const c = String(code || '');
+        if (!/^[A-Za-z0-9]{0,24}$/.test(c)) return '?'; // (3.28.3, FC3) only key names ever reach the page
         // (3.23.1) a key like ArrowRight showed as "ArrowRight" - now →
         if (KEY_NAMES[c]) return KEY_NAMES[c];
         return c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
@@ -7963,7 +8002,8 @@
         function place() {
             if (dead) return;
             placeOnce();
-            if (!dead) raf = requestAnimationFrame(place);
+            // (3.28.3, Fable FC26) no notes and nothing being drawn: a slow check is enough
+            if (!dead) raf = (layer.childElementCount || drawing || editing) ? requestAnimationFrame(place) : (setTimeout(place, 400), 0);
         }
         function placeOnce() {
             if (dead) return;
@@ -8309,7 +8349,8 @@
         video.addEventListener('loadedmetadata', place);
         video.addEventListener('volumechange', showVol);
         video.addEventListener('ratechange', showRate);
-        document.addEventListener('fullscreenchange', () => { showFull(); place(); });
+        const onFullChange = () => { showFull(); place(); };
+        document.addEventListener('fullscreenchange', onFullChange); // (taken off in destroy - 3.28.3, Fable FC25)
 
         // ---- actions ----
         function togglePlay() { if (video.paused || video.ended) { const p = video.play(); if (p && p.catch) p.catch(() => {}); } else video.pause(); }
@@ -8388,7 +8429,7 @@
 
         showPlay(); showTime(); showVol(); showRate(); showLoop(); showFull(); place(); wake();
         const ctl = { video, host, bar, place, togglePlay, jump,
-            destroy() { try { ro && ro.disconnect(); } catch (e) {} window.removeEventListener('resize', place); bar.remove(); big.remove(); host.classList.remove('s34-vp-host', 's34-vp-idle', 's34-vp-paused'); } };
+            destroy() { try { ro && ro.disconnect(); } catch (e) {} window.removeEventListener('resize', place); document.removeEventListener('fullscreenchange', onFullChange); bar.remove(); big.remove(); host.classList.remove('s34-vp-host', 's34-vp-idle', 's34-vp-paused'); } };
         video._s34Vp = ctl;
         setTimeout(place, 50); setTimeout(place, 400);
         return ctl;
@@ -9103,7 +9144,7 @@
     }
     function unmuteTag(tag) {
         const m = getMutes();
-        delete m[String(tag).toLowerCase()];
+        delete m[unescapeHtml(String(tag)).toLowerCase().trim()]; // (3.28.3) the same name as muteTags keeps
         GM_setValue(MUTE_KEY, m);
     }
 
@@ -9757,7 +9798,8 @@
             const why = pill.querySelector('.s34-cf-why');
             why.addEventListener('click', e => { e.stopPropagation(); why.classList.toggle('s34-on'); });
             why.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); why.classList.toggle('s34-on'); } });
-            document.addEventListener('pointerdown', e => { if (!why.contains(e.target)) why.classList.remove('s34-on'); }, true);
+            const whyOff = e => { if (!why.isConnected) { document.removeEventListener('pointerdown', whyOff, true); return; } if (!why.contains(e.target)) why.classList.remove('s34-on'); }; // (3.28.3, FC25: gone with its pill)
+            document.addEventListener('pointerdown', whyOff, true);
             // (Beta 3.9) The very first check: the explanation opens by itself, once
             let explained = true;
             try { explained = !!GM_getValue('steamy34_cf_explained', false); } catch (e) {}
@@ -10649,6 +10691,8 @@
     // the pinned filters? Add them right away - once, never in a loop.
     (function applyPinsOnArrival() {
         if (isPostView || params.get('page') !== 'post' || params.get('s') !== 'list' || params.get('pid')) return;
+        // (3.28.3, Fable FC23) arrived where the last redirect went: the guard has done its job
+        try { const t = sessionStorage.getItem('s34_pin_redirect'); if (t && location.pathname + location.search === t) sessionStorage.removeItem('s34_pin_redirect'); } catch (e) {}
         if (feedFromHash(location.hash)) return; // an old Following page: opens the Following window instead
         const q = (params.get('tags') || '').trim();
         const next = withPins(q === 'all' ? '' : q);
@@ -11802,7 +11846,9 @@
         if (!CONFIG.groupVariants || isPostView || !hasApiKey() || !thumbs.length || favMix) return; // (shuffled favourites stay in their mix)
         const ids = thumbs.map(t => parseInt(thumbPostId(t), 10)).filter(Boolean);
         if (ids.length < 2) return;
-        const tags = (params.get('tags') || '').replace(/\+/g, ' ').trim();
+        // ((3.28.3, a Fable note) rule34 takes each special word once: the search's own
+        // id: words (a date filter …) make way - the page's posts already follow them)
+        const tags = (params.get('tags') || '').replace(/\+/g, ' ').replace(/(^|\s)-?id:\S+/gi, ' ').trim();
         const q = (tags === 'all' ? '' : tags) + ' id:>=' + Math.min(...ids) + ' id:<=' + Math.max(...ids);
         let posts = [];
         try { posts = await apiPosts(q.trim(), 100); } catch (e) { return; }
@@ -12025,6 +12071,8 @@
     function saveTagTypes() {
         clearTimeout(tagTypeSaveTimer);
         tagTypeSaveTimer = null;
+        // ((3.28.3, a Fable cleanup) what another tab learned meanwhile is kept, not overwritten)
+        try { const stored = GM_getValue(TAGTYPE_KEY, {}) || {}; Object.keys(stored).forEach(k => { if (!tagTypes.has(k)) tagTypes.set(k, stored[k]); }); } catch (e) {}
         // Keep the newest entries if the memory gets too big
         if (tagTypes.size > TAGTYPE_LIMIT) {
             const keep = Array.from(tagTypes.entries()).slice(-Math.floor(TAGTYPE_LIMIT * 0.75));
@@ -12459,6 +12507,10 @@
     // page's own posts are put aside and load nothing until you go back
     let favMix = null;
 
+    // (3.28.3, Fable FC2) puts tidied-away pages back - all, or those whose
+    // parked thumbnails pass test(fragment) - before acting on their posts
+    let unparkPages = null;
+
     function setupInfiniteScroll() {
         const list = document.querySelector('.image-list');
         const paginator = document.querySelector('#paginator');
@@ -12532,6 +12584,7 @@
             block.appendChild(frag);
             block.style.height = '';
         }
+        unparkPages = test => Array.from(parked.entries()).forEach(([b, f]) => { if (!test || test(f)) unpark(b); });
 
         const cleanupObserver = CONFIG.cleanupFarPages
             ? new IntersectionObserver(entries => {
@@ -12676,7 +12729,9 @@
     const HELP_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg>';
 
     function openSettings() {
-        if (document.querySelector('.s34-overlay')) return;
+        if (document.querySelector('.s34-set-overlay')) return;
+        // (3.28.3, Fable FC13) another window open: say so instead of doing nothing
+        if (document.querySelector('.s34-overlay')) { showToast('Close the open window first, then open Settings.'); return; }
 
         const overlay = document.createElement('div');
         overlay.className = 's34-overlay s34-set-overlay';
@@ -13072,6 +13127,19 @@
             overlay.remove();
             document.removeEventListener('keydown', onKey, true);
         }
+        // (3.28.3, FC13) unsaved changes: the first Esc / click beside the window
+        // only asks, a second one within 4 s closes without saving
+        let discardArmed = 0;
+        function closeAsked() {
+            const note = panel.querySelector('.s34-set-dirty');
+            if (note && !note.hidden && Date.now() - discardArmed > 4000) {
+                discardArmed = Date.now();
+                note.textContent = 'Unsaved changes – Save, or press Esc again to throw them away';
+                setTimeout(() => { if (note.isConnected) note.textContent = 'Unsaved changes'; }, 4000);
+                return;
+            }
+            close();
+        }
         function onKey(e) {
             if (document.querySelector('.s34-tips-overlay, .s34-cl-overlay, .s34-mob-overlay, .s34-wel-overlay')) return; // Esc closes those first
             if (e.key !== 'Escape') return;
@@ -13090,7 +13158,7 @@
                 active.dispatchEvent(new Event('input'));
                 return;
             }
-            close();
+            closeAsked();
         }
 
         function collect() {
@@ -13149,7 +13217,7 @@
                 }
             }
         });
-        overlay.addEventListener('mousedown', e => { if (e.target === overlay) close(); });
+        overlay.addEventListener('mousedown', e => { if (e.target === overlay) closeAsked(); });
         document.addEventListener('keydown', onKey, true);
 
         document.body.appendChild(overlay);
@@ -13802,6 +13870,20 @@
     }
 
     let followCheckRunning = false;
+    // (3.28.3, Fable FC15) one tab checks at a time: the others see its claim
+    // (10 minutes at most) and leave it - five restored tabs used to load
+    // every artist five times, which is what brings the Cloudflare check
+    const FOLLOW_CLAIM_KEY = 'steamy34_follow_claim';
+    async function claimFollowCheck() {
+        const tok = Math.random().toString(36).slice(2);
+        try {
+            const c = GM_getValue(FOLLOW_CLAIM_KEY, null);
+            if (c && Date.now() - c.at < 600000) return false;
+            GM_setValue(FOLLOW_CLAIM_KEY, { at: Date.now(), tok });
+        } catch (e) { return true; }
+        await pause(300 + Math.random() * 700);
+        try { const c = GM_getValue(FOLLOW_CLAIM_KEY, null); return !c || c.tok === tok; } catch (e) { return true; }
+    }
     async function checkFollowing(force) {
         if (!CONFIG.checkFollowing || followCheckRunning) return;
         let d = getFollowing();
@@ -13809,6 +13891,7 @@
         const searches = getSavedSearches().filter(s => searchCountable(s.query)).length; // (saved searches: 20g)
         if ((!groups.length && !searches) || (!force && Date.now() - d.checkedAt < FOLLOW_CHECK_EVERY)) return;
         followCheckRunning = true;
+        if (!force && !(await claimFollowCheck())) { followCheckRunning = false; return; }
         try {
             for (let i = 0; i < groups.length; i++) {
                 if (cloudflarePaused()) break;
@@ -13850,6 +13933,7 @@
             saveFollowing(d);
         } finally {
             followCheckRunning = false;
+            try { GM_deleteValue(FOLLOW_CLAIM_KEY); } catch (e) {}
         }
     }
 
@@ -14286,7 +14370,7 @@
     function maybeAskForFeedback() {
         let first = 0, asked = false;
         try {
-            first = GM_getValue('steamy34_first_seen', 0) || 0;
+            first = GM_getValue(FIRST_SEEN_KEY, 0) || 0;
             asked = GM_getValue(FEEDBACK_ASKED_KEY, false) === true;
         } catch (e) { return; }
         if (!first || asked || Date.now() - first < 3 * 24 * 3600 * 1000 || isPostView) return;
@@ -15262,7 +15346,7 @@
         const thumbs = allThumbs();
         let n = 0;
         if (seenBefore) thumbs.forEach(t => {
-            if ((parseInt(thumbPostId(t), 10) || 0) > seenBefore && !t.querySelector('.s34-new-badge')) {
+            if ((parseInt(thumbPostId(t), 10) || 0) > seenBefore && postUnseen(thumbPostId(t)) && !t.querySelector('.s34-new-badge')) { // ((3.28.3) seen ones aren't NEW)
                 const b = document.createElement('span');
                 b.className = 's34-new-badge';
                 b.textContent = 'NEW';
@@ -15555,9 +15639,16 @@
         toggleSelected(thumb);
     }, true);
 
+    // (3.28.3, Fable FC2) The ticked posts in page order - also those on pages
+    // that infinite scroll tidied away (they're put back first)
+    function selectedThumbs() {
+        if (selected.size && unparkPages) unparkPages(f => Array.from(f.querySelectorAll('span.thumb')).some(t => selected.has(t)));
+        return allThumbs().filter(t => selected.has(t));
+    }
+
     // (3.19) A thumbnail button on a ticked post = for every ticked post
     function groupAction(btn, target) {
-        const list = allThumbs().filter(t => selected.has(t)); // page order
+        const list = selectedThumbs(); // page order
         const ids = list.map(t => thumbPostId(t)).filter(Boolean);
         const n = ids.length, posts = n + ' post' + (n === 1 ? '' : 's');
         if (btn.classList.contains('s34-tdl')) { batchDownload(list); return; }
@@ -15634,7 +15725,7 @@
     }
     // the selected posts, in page order, ready for a collection
     function selectedPosts() {
-        return allThumbs().filter(t => selected.has(t)).map(t => {
+        return selectedThumbs().map(t => {
             const img = t.querySelector('img');
             return { id: thumbPostId(t), thumb: img ? img.getAttribute('src') : '', tags: img ? thumbTags(img).trim() : '' };
         });
@@ -15658,6 +15749,7 @@
                 if (!act) return;
                 const a = act.dataset.act;
                 if (a === 'every') {
+                    if (unparkPages) unparkPages(); // (3.28.3) also the tidied-away pages
                     allThumbs().filter(t => t.offsetParent !== null).forEach(t => toggleSelected(t, true));
                 } else if (a === 'unfav') {
                     // two clicks, so a slip can't unfavourite a whole page
@@ -15667,18 +15759,19 @@
                         setTimeout(() => { if (act.isConnected) renderBatchBar(); }, 4000);
                         return;
                     }
-                    const list = allThumbs().filter(t => selected.has(t));
+                    const list = selectedThumbs();
                     if (list.length) batchUnfavourite(list);
                 } else if (a === 'fav') {
-                    const list = allThumbs().filter(t => selected.has(t));
+                    const list = selectedThumbs();
                     if (list.length) groupFavourite(list, act, { addOnly: true });
                 } else if (a === 'all') {
+                    if (unparkPages) unparkPages(); // (3.28.3) also the tidied-away pages
                     allThumbs().filter(t => t.offsetParent !== null && !t.classList.contains('s34-was-downloaded'))
                         .forEach(t => toggleSelected(t, true));
                 } else if (a === 'none') {
                     Array.from(selected).forEach(t => toggleSelected(t, false));
                 } else if (a === 'go') {
-                    const list = allThumbs().filter(t => selected.has(t)); // page order
+                    const list = selectedThumbs(); // page order
                     if (list.length) batchDownload(list);
                 } else if (a === 'collect') {
                     collectSelected(act, e.shiftKey);   // (3.16.2: follows the collection rules; Shift = always the list)
@@ -15855,9 +15948,12 @@
         video.playbackRate = p.rate;
         if (video.dataset.s34Prefs) return;
         video.dataset.s34Prefs = '1';
+        // (3.28.3, a Fable cleanup) saved once the volume stops moving, not on every step of a drag
+        let volTimer = null;
         video.addEventListener('volumechange', () => {
             if (video.dataset.s34AutoMuted) return;
-            setVideoPrefs({ volume: video.volume, muted: video.muted });
+            clearTimeout(volTimer);
+            volTimer = setTimeout(() => setVideoPrefs({ volume: video.volume, muted: video.muted }), 400);
         });
         // Some players reset the speed when a new source loads
         video.addEventListener('loadedmetadata', () => {
@@ -15977,7 +16073,10 @@
             savedSearches: getSavedSearches(),
             downloadPictures: getDlThumbs(), // (Beta 3.9: the Downloads window's pictures)
             notViewed: getUnseen(),          // (downloaded posts you switched to "not viewed")
-            privateNotes: getAllNotes()      // (3.18) your notes on posts
+            privateNotes: getAllNotes(),     // (3.18) your notes on posts
+            // (3.28.3, Fable FC12) your look-alike answers and muted tags
+            lookAlikeAnswers: { user: GM_getValue('steamy34_la_user', {}) || {}, not: GM_getValue('steamy34_la_not', {}) || {} },
+            muted: getMutes()
         };
     }
     function exportBackup() {
@@ -16069,6 +16168,14 @@
             Object.entries(obj(d.downloadPictures)).forEach(([id, src]) => { if (!pics[id] && typeof src === 'string') pics[id] = src; });
             GM_setValue(DLTHUMBS_KEY, pics);
             GM_setValue(UNSEEN_KEY, Object.assign({}, obj(d.notViewed), getUnseen()));
+            // (3.28.3, FC12) look-alike answers: this device's win for the same pair
+            const la = obj(d.lookAlikeAnswers);
+            if (Object.keys(obj(la.user)).length) GM_setValue('steamy34_la_user', Object.assign({}, obj(la.user), obj(GM_getValue('steamy34_la_user', {}))));
+            if (Object.keys(obj(la.not)).length) GM_setValue('steamy34_la_not', Object.assign({}, obj(la.not), obj(GM_getValue('steamy34_la_not', {}))));
+            // (3.28.3, FC12) muted tags: the later end wins, ended ones are dropped by getMutes
+            const mutes = getMutes();
+            Object.entries(obj(d.muted)).forEach(([t, until]) => { if (typeof until === 'number' && until > (mutes[t] || 0)) mutes[t] = until; });
+            if (Object.keys(obj(d.muted)).length) GM_setValue(MUTE_KEY, mutes);
         } catch (e) {}
         // (3.18) private notes: the file's notes are added, the same note isn't doubled
         try {
@@ -16095,7 +16202,9 @@
             if (typeof t === 'string' && t && !favLower.has(t.toLowerCase())) { favTags.push(t); favLower.add(t.toLowerCase()); }
         });
         GM_setValue(FAVTAGS_KEY, favTags);
-        if (d.pinnedFilters) setPins(obj(d.pinnedFilters));
+        // (3.28.3) this device's pins win: only taken over when it has none
+        // (pasting the phone's sync code used to wipe the computer's pins)
+        if (d.pinnedFilters && !Object.keys(getPins()).length) setPins(obj(d.pinnedFilters));
 
         // Collections: add the ones you don't have; same name -> posts merged
         // (their note, cover and order come along - this device's win if it has one)
@@ -16103,6 +16212,7 @@
         const extras = c => { const x = {}; if (typeof c.note === 'string' && c.note) x.note = c.note.slice(0, 500); if (c.cover) x.cover = c.cover; if (typeof c.sort === 'string') x.sort = c.sort; return x; };
         arr(d.collections).forEach(c => {
             if (!c || !c.name || !Array.isArray(c.posts)) return;
+            c.posts.forEach(p => { if (p && typeof p.id === 'number') p.id = String(p.id); }); // ((3.28.3) numbers as text, like here)
             const same = colls.find(x => x.name === c.name);
             if (same) {
                 c.posts.forEach(p => { if (p && p.id && !same.posts.some(q => q.id === p.id)) same.posts.push(p); });
@@ -16186,9 +16296,9 @@
         ['coll', 'Collections and Watch later', ['collections'], true, ''],
         ['follow', 'Following and saved searches', ['following', 'savedSearches'], true, ''],
         ['search', 'Recent searches, favourite tags, pins', ['history', 'favTags', 'pinnedFilters'], true, ''],
-        ['bl', 'Blacklist', ['blacklist', 'blacklistDates', 'blurTags'], true, 'with blur tags'],
+        ['bl', 'Blacklist', ['blacklist', 'blacklistDates', 'blurTags', 'muted'], true, 'with blur tags'],
         ['notes', 'Private notes', ['privateNotes'], true, ''],
-        ['marks', 'Viewed / downloaded marks, favourites, votes', ['downloaded', 'viewed', 'notViewed', 'downloadHistory', 'downloadPictures', 'favs', 'votes', 'tagTypes'], false, 'makes it long'],
+        ['marks', 'Viewed / downloaded marks, favourites, votes', ['downloaded', 'viewed', 'notViewed', 'downloadHistory', 'downloadPictures', 'favs', 'votes', 'tagTypes', 'lookAlikeAnswers'], false, 'makes it long'],
         ['settings', 'Settings', ['settings', 'video', 'autoNext', 'theater'], false, 'each device has its own']
     ];
     function syncPartsText(d) {
@@ -16369,11 +16479,33 @@
         ['steamy34_dateprobes', 'Search by date: lookups', 'Upload dates of the posts looked up for it - they make the next date search quicker', []],
         ['steamy34_sync_parts', 'Sync code choice', 'Which parts you put into a sync code last time', null],
         ['steamy34_sbmenu_open', 'Small preferences', 'Whether lists are folded, sort order, which tips / news / guides you\'ve seen, whether an ad blocker was found', null],
+        // (3.28.3, Fable FC12) the rest of what steamy34 keeps
+        ['steamy34_muted', 'Muted tags', 'Tags you muted for 24 hours or 7 days', {}],
+        ['steamy34_la_user', 'Look-alike answers', 'Your "Same picture / Version / Not alike" answers', {}],
+        ['steamy34_la_not', 'Look-alike "not the same"', 'Pairs you said aren\'t the same picture', {}],
+        ['steamy34_lookalikes', 'Look-alike fingerprints', 'A small fingerprint of each picture, to find look-alikes', {}],
+        ['steamy34_la_thumbs', 'Look-alike thumbnails', 'Thumbnail addresses of posts with a fingerprint', {}],
+        ['steamy34_la_detail', 'Look-alike second look', 'A finer colour grid per post, to tell variants apart', {}],
+        ['steamy34_la_vd', 'Look-alike measurements', 'How different each pair measured', {}],
+        ['steamy34_videoinfo', 'Video lengths', 'The length of each video read so far (for ▶ VID 0:42)', {}],
+        ['steamy34_videodetail', 'Video frames', 'Fingerprints of a few frames per video (look-alikes for videos)', {}],
+        ['steamy34_dlthumbs', 'Download pictures', 'The thumbnail of each download (for the Downloads window)', {}],
+        ['steamy34_unseen', 'Downloaded but not viewed', 'Downloaded posts whose eye you switched off', {}],
+        ['steamy34_pool_covers', 'Pool covers', 'The first post of each pool (for the pool cards)', {}],
+        ['steamy34_icame', 'iCame', 'Posts you clicked iCame on', {}],
+        ['steamy34_user_id', 'Your rule34 user number', 'To find your own favourites and profile', null],
+        ['steamy34_posts_row', 'Posts menu row', 'rule34\'s Posts menu as last seen (holds a link with your user number)', null],
+        ['steamy34_coll_last', 'Last collection', 'The collection you used last', null],
+        ['steamy34_collsync_last', 'Collections sync: last check', 'When your favourites list was last read', null],
+        ['steamy34_unmarked', 'Marks taken off', 'Marks you took off in the last 3 minutes (so other tabs don\'t bring them back)', {}],
+        ['steamy34_follow_claim', 'Following check running', 'Which tab is checking Following now (10 minutes at most)', null],
         ['steamy34_blsort', null, null, null]
     ];
     // Everything that's shown together as "Small preferences"
     const SMALL_PREF_KEYS = ['steamy34_sbmenu_open', 'steamy34_sb_panel', 'steamy34_fw_big', 'steamy34_sfw', 'steamy34_first_seen', 'steamy34_rate_asked', 'steamy34_sitecheck_warned', 'steamy34_blsort', 'steamy34_adblock_seen',
-        'steamy34_tips_seen', 'steamy34_changelog_seen', 'steamy34_mobile_seen', 'steamy34_marks_rev', 'steamy34_welcome_seen', 'steamy34_hints_seen', 'steamy34_vserver_applied'];
+        'steamy34_tips_seen', 'steamy34_changelog_seen', 'steamy34_mobile_seen', 'steamy34_marks_rev', 'steamy34_welcome_seen', 'steamy34_hints_seen', 'steamy34_vserver_applied',
+        'steamy34_cf_explained', 'steamy34_cmp_following', 'steamy34_collsync_asked', 'steamy34_feed_hint', 'steamy34_feed_sound', 'steamy34_feedback_asked',
+        'steamy34_more_sites', 'steamy34_notes_hidden', 'steamy34_settings_tab', 'steamy34_stripzoom', 'steamy34_saved', 'steamy34_bl_unknown'];
 
     function storedCount(v) {
         if (Array.isArray(v)) return v.length;
@@ -16614,6 +16746,9 @@
             catch (e) { if (e.cloudflare) { showToast('Vote not counted – solve the quick check first.', 'Solve check', openCloudflarePanel, 10000); return null; } throw e; }
             const body = r.html.trim();
             if (!r.ok) throw new Error('HTTP ' + r.status);
+            // (3.28.3, a Fable cleanup) rule34 answers a vote with the new score - anything
+            // else (a log-in page …) isn't a vote, and the ▲ isn't lit
+            if (!/^-?\d+$/.test(body)) { showToast('Vote not counted – are you logged in on rule34?'); return null; }
             const votes = GM_getValue(VOTES_KEY, {}) || {};
             votes[id] = Date.now();
             GM_setValue(VOTES_KEY, votes);
@@ -17501,10 +17636,16 @@
             if (/[?&]s=login\b/.test(r.url || '')) throw new Error('not logged in');
             const doc = new DOMParser().parseFromString(r.html, 'text/html');
             const found = Array.from(doc.querySelectorAll('.image-list span.thumb, span.thumb')).map(t => thumbPostId(t)).filter(Boolean);
+            // (3.28.3) A page that isn't a real list page (an error, a half page)
+            // is never "the end": nothing is changed then
+            if (!found.length && !doc.querySelector('.image-list, #paginator')) throw new Error('favourites page ' + (n + 1) + ' looked wrong');
             if (!n) pageSize = found.length;
             const fresh = found.filter(id => !ids.has(id));
             fresh.forEach(id => ids.add(id));
-            if (!found.length || !fresh.length || found.length < pageSize) return ids; // the end
+            // (3.28.3) Only an empty page (or one with nothing new) ends the list - a
+            // short page in the middle (deleted posts) used to cut the list short,
+            // which took hearts away and posts out of collections
+            if (!found.length || !fresh.length) return ids; // the end
         }
         throw new Error('too many favourites to read in one go');
     }
@@ -17768,7 +17909,8 @@
         const all = getDlThumbs();
         all[id] = src;
         const ids = Object.keys(all);
-        if (ids.length > DLTHUMBS_LIMIT) ids.slice(0, ids.length - DLTHUMBS_LIMIT).forEach(k => delete all[k]);
+        // (3.28.3, a Fable cleanup) the oldest downloads go first, not the lowest post numbers
+        if (ids.length > DLTHUMBS_LIMIT) { const when = loadDownloaded() || {}; ids.sort((a, b) => (when[a] || 0) - (when[b] || 0)).slice(0, ids.length - DLTHUMBS_LIMIT).forEach(k => delete all[k]); }
         GM_setValue(DLTHUMBS_KEY, all);
     }
 
@@ -18157,7 +18299,8 @@
         const favs = getFavs();
         const colls = getCollections();
         const times = [].concat(Object.values(downloadedMap), Object.values(viewedMap)).filter(Boolean);
-        const since = times.length ? Math.min(...times) : 0;
+        // (3.28.3) a loop, not Math.min(...times): 100,000+ marks overflow the call
+        const since = times.reduce((m, t) => (t < m ? t : m), times.length ? times[0] : 0);
 
         const tiles = [
             ['Downloaded', Object.keys(downloadedMap).length],
@@ -18232,7 +18375,12 @@
     function getCollections() {
         try {
             const v = GM_getValue(COLL_KEY, []);
-            return Array.isArray(v) ? v.filter(c => c && c.id && Array.isArray(c.posts)) : [];
+            // ((3.28.3, a Fable note) post numbers always as text: an older backup or an import
+            // with numbers made "is it in here?" miss and posts could be saved twice)
+            if (!Array.isArray(v)) return [];
+            const list = v.filter(c => c && c.id && Array.isArray(c.posts));
+            list.forEach(c => c.posts.forEach(p => { if (p && typeof p.id === 'number') p.id = String(p.id); }));
+            return list;
         } catch (e) { return []; }
     }
 
@@ -18631,15 +18779,16 @@
                 else if (act === 'dropdone') {
                     const all = getCollections();
                     const col = all.find(x => x.id === id);
-                    const before = col.posts.slice();
+                    // (3.28.3) Undo puts back only these posts (not an old copy of the whole collection)
+                    const gone = [];
+                    col.posts.forEach((p, i) => { if (isDownloaded(p.id)) gone.push({ col: id, name: col.name, entry: p, index: i }); });
                     col.posts = col.posts.filter(p => !isDownloaded(p.id));
-                    const n = before.length - col.posts.length;
+                    const n = gone.length;
                     saveCollections(all);
                     renderOne(id);
                     showToast(`Took ${n} downloaded post${n === 1 ? '' : 's'} out of "${col.name}".`, 'Undo', () => {
-                        const again = getCollections();
-                        const cc = again.find(x => x.id === id);
-                        if (cc) { cc.posts = before; saveCollections(again); if (current === id) renderOne(id); }
+                        restoreToCollections(gone);
+                        if (current === id) renderOne(id);
                     }, 9000);
                 }
                 else if (act === 'rename') {
@@ -19234,7 +19383,9 @@
     // A Discord wish (2026-11-30).
     const FI_PATTERNS = [
         /(?:^|[^a-z0-9])(?:rule34\.xxx|r34\.xxx|rule34xxx)[ _-]+\[?(\d{2,9})\]?(?!\d)/i,
-        /#(\d{2,9})(?!\d)/
+        // ((3.28.3, a Fable cleanup) only the " #1234567" steamy34 puts at the end of its own names
+        // (a " (2)" copy number may follow) - not any "#1" somewhere in a name)
+        /(?:^|\s)#(\d{2,9})(?:\s*\(\d+\))?(?:\.[a-z0-9]{2,5})?$/i
     ];
     const FI_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 13l2 2 4-4"/></svg>';
 
@@ -19675,10 +19826,13 @@
         function takeOut(ids) {
             const set = new Set(ids.map(String));
             const all = getCollections();
-            const before = JSON.parse(JSON.stringify(all));
+            // (3.28.3) Undo puts back only what was taken out - it used to write
+            // back a copy of every collection, losing what was added meanwhile
+            const gone = [];
             let n = 0;
             all.forEach(c => {
                 if (!scope.all && c.id !== scope.collection) return;
+                c.posts.forEach((p, i) => { if (set.has(String(p.id))) gone.push({ col: c.id, name: c.name, entry: p, index: i }); });
                 const k = c.posts.length;
                 c.posts = c.posts.filter(p => !set.has(String(p.id)));
                 n += k - c.posts.length;
@@ -19687,7 +19841,7 @@
             ids.forEach(id => { const card = w.body.querySelector(`.s34-la-card[data-id="${id}"]`); if (card) card.classList.add('s34-la-gone'); });
             w.body.querySelectorAll('.s34-la-group').forEach(gr => { if (gr.querySelectorAll('.s34-la-card:not(.s34-la-gone)').length < 2) gr.classList.add('s34-la-settled'); });
             showToast(`Took ${n} post${n === 1 ? '' : 's'} out.`, 'Undo', () => {
-                saveCollections(before);
+                restoreToCollections(gone);
                 if (w.overlay.isConnected) scan();
                 if (typeof w.onChange === 'function') w.onChange();
             }, 9000);
@@ -19762,7 +19916,7 @@
             }
             function onKey(e) {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
-                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const f = document.activeElement && overlay.contains(document.activeElement) && document.activeElement.closest('[data-act]'); finish(f ? f.dataset.act === 'yes' : true); } // (3.28.3, FC14) Enter does what the focused button says
                 else if (e.code === CONFIG.downloadKey) { e.preventDefault(); e.stopPropagation(); }
             }
             overlay.addEventListener('click', e => {
@@ -19860,7 +20014,12 @@
         return laNot;
     }
     const laPairKey = (a, b) => (+a < +b ? a + '|' + b : b + '|' + a);
-    function laMarkNotSame(a, b) { laNotLoad()[laPairKey(a, b)] = 1; try { GM_setValue(LA_NOT_KEY, laNot); } catch (e) {} }
+    // (3.28.3) a fresh copy before each change, so another tab's answers stay
+    function laNotFresh() {
+        try { const v = GM_getValue(LA_NOT_KEY, {}); laNot = v && typeof v === 'object' ? v : {}; } catch (e) { laNotLoad(); }
+        return laNot;
+    }
+    function laMarkNotSame(a, b) { laNotFresh()[laPairKey(a, b)] = 1; try { GM_setValue(LA_NOT_KEY, laNot); } catch (e) {} }
 
     // Every known fingerprint, parsed once (grows as new ones come in)
     const laIdx = { ids: [], p: [], seen: new Set() };
@@ -19895,10 +20054,12 @@
         const idx = laIndex(), not = laNotLoad(), best = new Map();
         for (let i = 0; i < idx.ids.length; i++) {
             const k = idx.ids[i];
-            if (k === id || not[laPairKey(id, k)]) continue;
+            if (k === id) continue;
+            // (3.28.3, Fable FC11) compare first, look the "not the same" answer up
+            // only for a hit - building a pair key for every stored print was slow
             for (const p of mine) {
                 const d = laSame(p, idx.p[i], LA_GROUP);
-                if (d >= 0 && (!best.has(k) || d < best.get(k))) best.set(k, d);
+                if (d >= 0 && (!best.has(k) || d < best.get(k)) && !not[laPairKey(id, k)]) best.set(k, d);
             }
         }
         // (3.28) a variant (futa version, other clothes …) isn't the same picture:
@@ -20260,7 +20421,7 @@
                 else if (typeof p.tags === 'string') tags = p.tags;
                 if (p.score != null && !/\bscore:/.test(tags)) tags = (tags + ' score:' + p.score).trim();
                 const t = Date.parse(String(p.saved_at || p.created_at || '').replace(' ', 'T')) || 0;
-                if (!out.has(id)) out.set(id, { id, thumb: /^https:\/\/[^/]*rule34\.xxx\//i.test(thumb) ? thumb : '', tags: tags.slice(0, 1500), time: t });
+                if (!out.has(id)) out.set(id, { id, thumb: /^https:\/\/([a-z0-9-]+\.)*rule34\.xxx\//i.test(thumb) ? thumb : '' /* (3.28.3, FC24) rule34.xxx or its own subdomains only */, tags: tags.slice(0, 1500), time: t });
             });
         } else {
             String(text || '').split(/[\r\n]+/).map(l => l.trim()).filter(Boolean).forEach(l => {
@@ -20281,7 +20442,8 @@
         const col = all.find(x => x.id === c.id);
         const now = Date.now();
         // (newest saved first in the collection, like posts you add by hand)
-        col.posts = found.posts.map((p, i) => Object.assign({ id: p.id, thumb: p.thumb || '', time: p.time || now - i }, p.tags ? { tags: p.tags } : {}))
+        // (3.28.3) favTried: "Collections on all your devices" doesn't favourite them all later
+        col.posts = found.posts.map((p, i) => Object.assign({ id: p.id, thumb: p.thumb || '', time: p.time || now - i, favTried: true }, p.tags ? { tags: p.tags } : {}))
             .sort((a, b) => b.time - a.time);
         saveCollections(all);
         try { markCollectionThumbs(); } catch (e) {}
@@ -20565,11 +20727,15 @@
             if (!r.ok) { save(); throw new Error('HTTP ' + r.status); }
             if (/[?&]s=login\b/.test(r.url || '')) throw new Error('not logged in');
             const page = readFavPage(r.html);
+            // (3.28.3, Fable FC16) an empty page without rule34's list on it is an
+            // error page, not the end - the list isn't saved as complete then
+            if (!page.length && !/class="image-list|id="paginator"/.test(r.html)) { save(); throw new Error('favourites page ' + (n + 1) + ' looked wrong'); }
             if (!n) pageSize = page.length;
             const fresh = page.filter(a => !seen.has(a[0]));
             fresh.forEach(a => { seen.add(a[0]); (jumped ? tail : head).push(a); });
             markFavs(fresh.map(a => a[0]));
-            if (!page.length || !fresh.length || page.length < pageSize) {
+            // (3.28.3) a short page in the middle (deleted posts) isn't the end either
+            if (!page.length || !fresh.length) {
                 // (an empty first page is never trusted over a list you had)
                 if (!page.length && !n && known.size) break;
                 full = true;
@@ -20981,10 +21147,15 @@
         return out;
     }
 
+    // (3.28.3, a Fable cleanup) "Data saver" on (phones, metered connections): only the
+    // small start of each video for its length - no frames (3 MB each)
+    const vpSaveData = () => { try { return !!(navigator.connection && navigator.connection.saveData); } catch (e) { return false; } };
+    // (3.28.3, a Fable cleanup) a video whose frame grids were trimmed away is read again
+    const vpGridsGone = id => { try { return !vpDetLoad()[id]; } catch (e) { return false; } };
     // Read one video: its length (and frames when look-alikes are on) - kept
     async function vpProbe(id, img) {
         const known = vpLoad()[id] || {};
-        const wantFrames = CONFIG.lookAlikeMarks && !known.ft; // ((3.28) ft: frames with their moments + colour grids)
+        const wantFrames = CONFIG.lookAlikeMarks && (!known.ft || vpGridsGone(id)) && !vpSaveData(); // ((3.28) ft: frames with their moments + colour grids)
         const most = wantFrames ? VP_FRAMES : VP_HEAD;
         let got = null, url = '';
         for (const u of mediaCandidates(img, true)) {
@@ -21034,7 +21205,7 @@
         const v = vpLoad()[id];
         if (!v) return true;
         if (v.x) return Date.now() - (v.t || 0) > 7 * 864e5; // couldn't read it: try again in a week
-        return (CONFIG.videoLength !== 'off' && !v.d) || (CONFIG.lookAlikeMarks && !v.ft);
+        return (CONFIG.videoLength !== 'off' && !v.d) || (CONFIG.lookAlikeMarks && (!v.ft || vpGridsGone(id)) && !vpSaveData());
     };
     function scanVideoThumbs(thumbs) {
         if (CONFIG.videoLength === 'off' && !CONFIG.lookAlikeMarks) return;
@@ -21109,13 +21280,17 @@
         if (!laStores[key]) { let v = {}; try { v = GM_getValue(key, {}) || {}; } catch (e) {} laStores[key] = { v: v && typeof v === 'object' ? v : {}, timer: null }; }
         return laStores[key].v;
     }
-    function laStoreSave(key, limit) {
+    // id: the entry just set - (3.28.3, a Fable cleanup) entries used in this visit are
+    // kept when the store is trimmed (number-like keys sort by number, not by age)
+    function laStoreSave(key, limit, id) {
         const s = laStores[key];
         if (!s) return;
+        if (!s.used) s.used = new Set();
+        if (id != null) s.used.add(String(id));
         clearTimeout(s.timer);
         s.timer = setTimeout(() => {
             const ks = Object.keys(s.v);
-            if (ks.length > limit) ks.slice(0, ks.length - limit).forEach(k => delete s.v[k]); // (the oldest first)
+            if (ks.length > limit) ks.filter(k => !s.used.has(k)).concat(ks.filter(k => s.used.has(k))).slice(0, ks.length - limit).forEach(k => delete s.v[k]);
             try { GM_setValue(key, s.v); } catch (e) {}
         }, 900);
     }
@@ -21153,16 +21328,22 @@
     function laMarkPair(a, b, same) {
         a = String(a); b = String(b);
         const key = laPairKey(a, b);
-        laUserLoad()[key] = same ? 1 : 0;
-        laStoreSave(LA_USER_KEY, 20000);
+        // (3.28.3) Your answers are saved at once, on a fresh copy: another tab's
+        // answers stay, and leaving the page right away loses nothing
+        const u = laUserLoad();
+        try { const fresh = GM_getValue(LA_USER_KEY, {}); if (fresh && typeof fresh === 'object') Object.keys(fresh).forEach(k => { if (!(k in u)) u[k] = fresh[k]; }); } catch (e) {}
+        u[key] = same ? 1 : 0;
+        const ks = Object.keys(u);
+        if (ks.length > 20000) ks.slice(0, ks.length - 20000).forEach(k => delete u[k]);
+        try { GM_setValue(LA_USER_KEY, u); } catch (e) {}
         laDetMaxCache = null;
-        if (same) { try { const n = laNotLoad(); if (n[key]) { delete n[key]; GM_setValue(LA_NOT_KEY, n); } } catch (e) {} }
+        if (same) { try { const n = laNotFresh(); if (n[key]) { delete n[key]; GM_setValue(LA_NOT_KEY, n); } } catch (e) {} }
         // measure it too (if it isn't yet), so the mark can teach the line
         if (!Array.isArray(laVarLoad()[key])) laVerdict(a, b).then(() => { laDetMaxCache = null; }).catch(() => {});
         if (typeof laRepaintSoon === 'function') laRepaintSoon();
     }
     const vpDetLoad = () => laStore(VP_DET_KEY);
-    function vpDetSet(id, grids) { vpDetLoad()[id] = grids; laStoreSave(VP_DET_KEY, 1500); }
+    function vpDetSet(id, grids) { vpDetLoad()[id] = grids; laStoreSave(VP_DET_KEY, 1500, id); }
 
     // A picture (blob) or a video's current frame → 12 × 12 cells, R G B as one hex digit each
     async function laDetailBlob(src) {
@@ -21208,7 +21389,7 @@
             if (!url) return null;
             const blob = await laFetch(url, 15000);
             const g = blob && await laDetailBlob(blob);
-            if (g) { d[id] = g; laStoreSave(LA_DET_KEY, 4000); }
+            if (g) { d[id] = g; laStoreSave(LA_DET_KEY, 4000, id); }
             return g || null;
         })().catch(() => null).finally(() => laDetWait.delete(id));
         laDetWait.set(id, p);
@@ -21246,7 +21427,7 @@
             diffs.push(best);
         }
         m[key] = diffs;
-        laStoreSave(LA_VAR_KEY, 20000);
+        laStoreSave(LA_VAR_KEY, 20000, key);
         if (key in laUserLoad()) laDetMaxCache = null;
         return laVarOf(key);
     }
@@ -21299,7 +21480,9 @@
     //    alternative version / not a look-alike.
     //  Opened from "View look-alikes" (⇆ Compare on a card).
     // ======================================================================
-    const LA_CMP_MAX_MB = 200;
+    // (3.28.3, a Fable cleanup) two whole videos are held in memory for the waveforms:
+    // phones get a lower limit, so a big pair can't crash the tab
+    const LA_CMP_MAX_MB = isPhoneLayout() ? 60 : 200;
 
     function openCompare(a, b) {
         a = String(a); b = String(b);
@@ -21799,6 +21982,23 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.28.3', date: '2026-12-22', notify: false, items: [
+            'Fix: pasting a sync code (or loading a backup) no longer replaces this device\'s pinned filters.',
+            'Fix: a tag you take off your blacklist here no longer comes back when you open rule34\'s Options page.',
+            'Fix: "Collections on all your devices" no longer trusts a half-read favourites list – ♥ marks and collection posts stay put.',
+            'Fix: imported saved posts are no longer all favourited by themselves.',
+            'Fix: downloaded marks are kept when two tabs save at the same moment (as viewed marks since 3.28.1). Also kept: up to 150,000 downloaded posts (was 50,000).',
+            'Fix: Undo after taking posts out of a collection puts back just those posts, and keeps what you added in the meantime.',
+            'Fix: your look-alike answers (Same / Version / Not alike) are saved at once and no longer lost between tabs. Stats opens again with very many marks.',
+            'Fix: a viewed or downloaded mark you take off stays off, also with other tabs open.',
+            'Fix: with infinite scroll, a selection now downloads / favourites / collects every ticked post, also on pages far up.',
+            'Fix: a blacklist tag removed on your account from another device goes away here too (when you open Options).',
+            'Backups and sync codes now carry your look-alike answers and muted tags; the Privacy list shows everything steamy34 keeps.',
+            'Safer: settings from a backup or sync code are checked before they are used.',
+            'Tidier: keyboard users see a focus ring on steamy34\'s buttons again; posts you have already seen no longer get a NEW mark; a vote only counts when rule34 took it; folder import reads only steamy34\'s own " #1234567" as a post number; Data saver on means no video frames for look-alikes; a muted tag with "&" can be un-muted.',
+            'Steadier: one part that breaks after a rule34 change no longer stops the rest; the phone feed tries a post again when it didn\'t load; only one tab checks Following at a time.',
+            'Smaller fixes: Enter in the download questions does what the focused button says; Settings asks before throwing away changes; faster look-alike marks with a big history; "What\'s new" is only ticked off once shown.'
+        ] },
         { v: 'Beta 3.28.2', date: '2026-12-21', notify: false, items: [
             'Fix: the phone feed can be closed again. ✕ and the sound button didn\'t react to a tap, and "⤢ Open" in the details left the feed without opening the post.',
             'Back leaves the phone feed in one press, also from full screen.'
@@ -21942,7 +22142,7 @@
             'Dark is graphite now – a step lighter, clearly between Steamy (black) and White – with the same magenta accent as Steamy.',
             'The OLED colour mode is gone: Steamy is black too. If you used OLED, you\'re on Steamy now.'
         ] },
-        { v: 'Beta 3.17', date: '2026-11-29', notify: true, items: [
+        { v: 'Beta 3.17', date: '2026-11-28', notify: true, items: [
             'New colour mode: Classic Dark – rule34\'s older dark look with mint green (an idea from the Discord). Settings → Look & feel. It replaces the light Classic mode (if you used it, you\'re on White now).',
             'My Account → Options: the Save bar at the bottom is calm now – no dark fade over the settings.',
             'Censored mode blurs explicit tag words too, and big pictures harder – plus the switch is in Settings → Developer tools now.',
@@ -22913,6 +23113,8 @@
             const t = e.target;
             if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
             if (e.key === 'Escape') return; // (the window closes itself)
+            // (3.28.3, Fable FC28) Tab, and Enter / Space on a button, still work here
+            if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && t && t.closest && t.closest('button, a, [role="button"]'))) return;
             const stage = scroller.querySelector('.s34-wel-stage[data-chapter="controls"]');
             if (stage && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
                 const keyEl = stage.querySelector(`.s34-kb-key[data-code="${e.code}"]`);
@@ -22988,10 +23190,14 @@
                 GM_setValue(TIPS_KEY, TIPS_VERSION);   // the changelog covers it - no tips on top
             } else {
                 if (compareVersions(CURRENT_VERSION, since) > 0) {
-                    GM_setValue(CHANGELOG_SEEN_KEY, CURRENT_VERSION);
                     // (Beta 3.8.2) A small update: no window, but a short note
-                    // once, so you know something changed
-                    setTimeout(() => showToast(`steamy34 updated to ${CURRENT_VERSION}`, 'What\'s new', () => openChangelog(since), 9000), 1200);
+                    // once, so you know something changed. (3.28.3, Fable FC27)
+                    // ticked off when the note really shows, not before
+                    setTimeout(() => {
+                        if (document.hidden) return; // (next time)
+                        GM_setValue(CHANGELOG_SEEN_KEY, CURRENT_VERSION);
+                        showToast(`steamy34 updated to ${CURRENT_VERSION}`, 'What\'s new', () => openChangelog(since), 9000);
+                    }, 1200);
                 }
                 if (tipsSeen < TIPS_VERSION) show = () => openQuickTips();
             }
@@ -23484,8 +23690,12 @@
             s.textContent = text || '';
         }
         async function lookupUnknownTypes() {
+            // (3.28.3, a Fable cleanup) a tag the server didn't know is asked again after a day, not on every open
+            const BL_UNKNOWN_KEY = 'steamy34_bl_unknown';
+            let gaveUp = {};
+            try { gaveUp = GM_getValue(BL_UNKNOWN_KEY, {}) || {}; } catch (e) {}
             const unknown = readBlocklist().map(t => t.toLowerCase())
-                .filter(t => !tagTypes.has(t) && !BL_FILTER_RE.test(t));
+                .filter(t => !tagTypes.has(t) && !BL_FILTER_RE.test(t) && !(Date.now() - (gaveUp[t] || 0) < 864e5));
             if (!unknown.length) return;
             lookingUp = true;
             let done = 0;
@@ -23500,9 +23710,11 @@
                     render();
                     return;
                 }
+                if (!tagTypes.has(t)) gaveUp[t] = Date.now();
                 done++;
                 if (done % 5 === 0) render();
             }
+            try { Object.keys(gaveUp).forEach(k => { if (Date.now() - gaveUp[k] > 864e5) delete gaveUp[k]; }); GM_setValue(BL_UNKNOWN_KEY, gaveUp); } catch (e) {}
             lookingUp = false;
             setStatus('');
             if (box.isConnected) render();
@@ -24552,7 +24764,7 @@
         if (CONFIG.thumbBadges) addThumbBadges(tiles);
         tiles.forEach((t, i) => {
             const who = thumbArtists(t, tags);
-            if (who.some(tag => seenOf[tag] && posts[i].id > seenOf[tag])) {
+            if (who.some(tag => seenOf[tag] && posts[i].id > seenOf[tag]) && postUnseen(posts[i].id)) { // ((3.28.3) seen ones aren't NEW)
                 const b = document.createElement('span');
                 b.className = 's34-new-badge';
                 b.textContent = 'NEW';
@@ -25302,14 +25514,27 @@
         const account = splitTags(tagsBox.value).map(unescapeHtml);
         const before = readBlocklist();
         const known = new Set(before.map(t => t.toLowerCase()));
-        const pickedUp = account.filter(t => !known.has(t.toLowerCase()));
-        if (pickedUp.length) writeBlocklist(before.concat(pickedUp), true); // (no "blacklisted now" dates)
+        // (3.28.3) Only tags that are new on the account since the last look
+        // (added on another device). A tag you removed here is still on the
+        // account until you save - it isn't put back.
+        const last = getAccountBlacklist();
+        const lastKnown = new Set((last ? last.tags : []).map(t => unescapeHtml(String(t)).toLowerCase()));
+        const pickedUp = account.filter(t => !known.has(t.toLowerCase()) && !lastKnown.has(t.toLowerCase()));
+        // (3.28.3, Fable FC17) and a tag that was on the account last time and is
+        // gone now was taken off on another device: it goes here too
+        const accountKnown = new Set(account.map(t => t.toLowerCase()));
+        const droppedElsewhere = last ? before.filter(t => lastKnown.has(t.toLowerCase()) && !accountKnown.has(t.toLowerCase())) : [];
+        const dropSet = new Set(droppedElsewhere.map(t => t.toLowerCase()));
+        if (pickedUp.length || droppedElsewhere.length) writeBlocklist(before.filter(t => !dropSet.has(t.toLowerCase())).concat(pickedUp), true); // (no "blacklisted now" dates)
         setAccountBlacklist(account);
 
         host.innerHTML = '<p class="s34-opt-picked" hidden></p><div class="s34-opt-blpanel"></div>';
-        if (pickedUp.length) {
+        if (pickedUp.length || droppedElsewhere.length) {
             const p = host.querySelector('.s34-opt-picked');
-            p.textContent = `✓ Took over ${pickedUp.length === 1 ? '1 tag' : pickedUp.length + ' tags'} from your account – ${pickedUp.length === 1 ? 'it\'s' : 'they\'re'} active in this browser now.`;
+            const parts = [];
+            if (pickedUp.length) parts.push(`✓ Took over ${pickedUp.length === 1 ? '1 tag' : pickedUp.length + ' tags'} from your account – ${pickedUp.length === 1 ? 'it\'s' : 'they\'re'} active in this browser now.`);
+            if (droppedElsewhere.length) parts.push(`✓ ${droppedElsewhere.length === 1 ? '1 tag was' : droppedElsewhere.length + ' tags were'} taken off your account elsewhere – off here too.`);
+            p.textContent = parts.join(' ');
             p.hidden = false;
         }
         const sync = () => {
@@ -25436,6 +25661,7 @@
         if (verCache.has(parentId)) return verCache.get(parentId);
         const get = async q => {
             const r = await loadPage('index.php?page=post&s=list&tags=' + encodeURIComponent(q), 'popup');
+            if (!r || !r.ok) throw new Error('versions page did not load'); // (3.28.3, a Fable cleanup: an error page isn't "no versions")
             const doc = new DOMParser().parseFromString(r.html, 'text/html');
             return Array.from(doc.querySelectorAll('.image-list span.thumb')).map(t => document.adoptNode(t));
         };
@@ -25447,7 +25673,7 @@
             .map(t => document.querySelector('.image-list span.thumb#s' + thumbPostId(t)) || t);
         const pid = String(parentId);
         thumbs.sort((a, b) => (thumbPostId(a) === pid ? -1 : thumbPostId(b) === pid ? 1 : parseInt(thumbPostId(a), 10) - parseInt(thumbPostId(b), 10)));
-        verCache.set(parentId, thumbs);
+        if (thumbs.length) verCache.set(parentId, thumbs); // (an empty answer is asked again next time)
         return thumbs;
     }
 
@@ -26107,7 +26333,6 @@
             html.s34-cmp .s34-cmp-switch { margin-left: 0; }
         }
             /* (4.0) White: the tag colours dark enough for a light page */
-        html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
 `;
     if (CONFIG.sitePages && params.get('page') === 'comment') {
         const st = document.createElement('style');
@@ -26276,7 +26501,6 @@
             html.s34-tgp table.s34-tgp-table td:nth-child(2) > span[class*="tag-type-"] a { overflow-wrap: anywhere; }
         }
             /* (4.0) White: the tag colours dark enough for a light page */
-        html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
 `;
     if (CONFIG.sitePages && params.get('page') === 'tags' && (params.get('s') || 'list') === 'list') {
         const st = document.createElement('style');
@@ -26515,7 +26739,6 @@
             html.s34-frv #forum .post, html.s34-frv .response-list > .post { grid-template-columns: 1fr; gap: 6px; padding: 12px !important; }
         }
             /* (4.0) White: the tag colours dark enough for a light page */
-        html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
 `;
     if (CONFIG.sitePages && params.get('page') === 'forum') {
         const view = params.get('s') === 'view';
@@ -26863,7 +27086,6 @@
             border: 1px solid var(--s34-border, rgba(255,255,255,.14)) !important; color: var(--s34-fg, #e8e8ee) !important; }
         html body .s34-tagsum .s34-tagsum-vote:hover, html body .s34-tagsum .s34-tagsum-vote:focus-visible { border-color: var(--s34-accent, #ff5f8f) !important; }
         html body .s34-tagsum .s34-tagsum-vote.s34-on { color: var(--s34-accent, #ff5f8f) !important; border-color: var(--s34-accent, #ff5f8f) !important; cursor: default; }
-        html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
         html.s34-theme-white body .s34-tagsum.s34-tc-low .s34-tagsum-word { color: #a35400 !important; }
         html.s34-theme-white body .s34-tagsum.s34-tc-good .s34-tagsum-word { color: #1e7b34 !important; }
     `;
@@ -27056,7 +27278,8 @@
         if (document.fullscreenElement) { st.wasFull = true; return; }
         if (!st.wasFull) return;
         st.wasFull = false;
-        if (document.visibilityState === 'visible' && Date.now() - (st.acted || 0) > 5000) closePhoneFeed();
+        // ((3.28.3, a Fable note) a download still running - its save can end the full screen late - never closes it)
+        if (document.visibilityState === 'visible' && Date.now() - (st.acted || 0) > 5000 && !dlBusy.size) closePhoneFeed();
     });
 
     function feedRealPhone() {
@@ -27152,7 +27375,8 @@
         if (x.media || x.loading) return;
         x.loading = getPostMedia(postPageUrl(x.id), 'popup').then(m => {
             x.loading = null;
-            if (!feedState || !x.el.isConnected || !m) return;
+            if (!feedState || !x.el.isConnected) return;
+            if (!m) { feedRetry(x); return; }
             const box = x.el.querySelector('.s34-feed-media');
             let el;
             if (m.video) {
@@ -27176,8 +27400,19 @@
             box.appendChild(el);
             x.media = el;
             if (feedState.items[feedState.active] === x) feedPlay(x);
-        }).catch(() => { x.loading = null; });
+        }).catch(() => { x.loading = null; feedRetry(x); });
     }
+    // (3.28.3, Fable FC8) a post that didn't load (a network blip, a Cloudflare
+    // check) is tried again, and again once the check is solved
+    function feedRetry(x) {
+        x.fails = (x.fails || 0) + 1;
+        if (x.fails > 2) return;
+        setTimeout(() => { if (feedState && x.el.isConnected && !x.media) feedLoad(x); }, 2000 * x.fails);
+    }
+    window.addEventListener('s34-cf-passed', () => {
+        if (!feedState) return;
+        feedState.items.forEach(x => { if (x.fails && !x.media && !x.loading && x.el.isConnected) { x.fails = 0; feedLoad(x); } });
+    });
     function feedUnload(x) {
         if (!x.media) return;
         if (x.media.tagName === 'VIDEO') { try { x.media.pause(); x.media.removeAttribute('src'); x.media.load(); } catch (e) {} }
@@ -27411,7 +27646,9 @@
             if (v) { v.muted = !st.sound; if (st.sound) feedPlay(x); }
         }
         else if (!x) return;
-        else if (what === 'fav') feedFav(x, false);
+        // (3.28.3, Fable FC10) its page was tidied away by infinite scroll: put it back first
+        if (x && x.thumb && !x.thumb.isConnected && unparkPages && !['close', 'sheet-off', 'sound'].includes(what)) unparkPages(f => f.contains(x.thumb));
+        if (what === 'fav') feedFav(x, false);
         else if (what === 'dl') { if (x.thumb.isConnected) thumbDownload(x.thumb, b); }
         else if (what === 'coll') {
             const img = x.thumb.querySelector('img');
@@ -27447,7 +27684,7 @@
         .s34-feed button { -webkit-tap-highlight-color: transparent; }
         .s34-feed-list { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
         .s34-feed-list::-webkit-scrollbar { display: none; }
-        .s34-feed-item { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
+        .s34-feed-item { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 100vh; } /* (3.28.3, Fable FC9: posts far off screen cost nothing to draw) */
         /* the post's own picture, blurred, fills the space around it: no black bars */
         .s34-feed-bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.45) saturate(1.2); transform: translateZ(0); }
         .s34-feed-media { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -28028,14 +28265,17 @@
         if (s.pushedHistory) {
             // Take back the extra history step from opening (unless Back did that)
             try {
-                if (byBack !== true && history.state && history.state.s34pv) history.back();
+                if (byBack !== true && history.state && history.state.s34pv) { popBackOwn = true; setTimeout(() => { popBackOwn = false; }, 1000); history.back(); }
                 setTimeout(() => { history.scrollRestoration = s.prevScrollRestoration || 'auto'; }, 600);
             } catch (e) {}
         }
     }
 
     // Phones: the Back button closes the popup
-    window.addEventListener('popstate', () => { if (popupState) closePopup(true); });
+    // (3.28.3, Fable FC29) the late event of our own history.back() (closing by
+    // Esc / ✕) never closes a popup that was opened again right after
+    let popBackOwn = false;
+    window.addEventListener('popstate', () => { if (popBackOwn) { popBackOwn = false; return; } if (popupState) closePopup(true); });
 
     function popupStep(dir) {
         if (!popupState) return;
@@ -28241,7 +28481,6 @@
         const siteMenu = !!document.querySelector('label.tlabel');
         const main = siteMenu ? read('#navbar a') : [];
         const sub = siteMenu ? read('#subnavbar a') : [];
-        if (siteMenu) console.log('[steamy34] Phone menu:', main.length, 'site links,', sub.length, 'section links.');
 
         // steamy34's own tools on the posts page (the gear is the anchor the
         // other tools are placed around, so they all end up in here)
@@ -28396,76 +28635,89 @@
     }
 
     onReady(() => {
-        if (isPostView && CONFIG.showDownloadButton) addDownloadButton();
-        if (isPostView) setupPageNotes(); // your private notes on the picture (3.18)
-        if (CONFIG.hideListTags && !isPostView) {
-            hideListTagsHeading();
-            hideSidebarImagesBelowTags();
-            // Banners are sometimes inserted late - check again
-            window.addEventListener('load', hideSidebarImagesBelowTags);
-            setTimeout(hideSidebarImagesBelowTags, 2000);
-        }
-        addSettingsButton();
-        setupPhoneMenu();      // phones: one Menu button instead of the site's two ☰
-        showFlashMessage();    // e.g. "Backup imported" after the reload
-        if (!isPostView && CONFIG.infiniteScroll) setupInfiniteScroll();
-        removeTagTooltips();
-        moveFollowedSearchesToRecent(); // followed / saved searches -> Recent (once, Beta 3.6: Following is for artists)
-        if (CONFIG.searchChips) setupChipSearch();
-        else if (CONFIG.searchMultiline) setupMultilineSearch();
-        setupTagBoxSuggestions(); // the tag box when you edit a post's tags (3.18)
-        setupQuickPanel();     // hide viewed / downloaded, size slider, select mode
-        addBlacklistButton();  // opens the blacklist window
-        addHub();              // Collections · Stats
-        addFollowBox();        // "Following": artists with "N new" each (above Collections · Stats)
-        addSavedBox();         // "Saved searches" under it (only once something is saved)
+        // (3.28.3, Fable FC7) each step on its own: one that breaks (rule34 changed a
+        // page, an odd stored value) no longer stops every step after it
+        const step = fn => { try { fn(); } catch (e) { console.warn('[steamy34] a start-up step failed:', e); } };
+        step(() => { if (isPostView && CONFIG.showDownloadButton) addDownloadButton(); });
+        step(() => { if (isPostView) setupPageNotes(); }); // your private notes on the picture (3.18)
+        step(() => {
+            if (CONFIG.hideListTags && !isPostView) {
+                hideListTagsHeading();
+                hideSidebarImagesBelowTags();
+                // Banners are sometimes inserted late - check again
+                window.addEventListener('load', hideSidebarImagesBelowTags);
+                setTimeout(hideSidebarImagesBelowTags, 2000);
+            }
+        });
+        step(() => { addSettingsButton(); });
+        step(() => { setupPhoneMenu(); });      // phones: one Menu button instead of the site's two ☰
+        step(() => { showFlashMessage(); });    // e.g. "Backup imported" after the reload
+        step(() => { if (!isPostView && CONFIG.infiniteScroll) setupInfiniteScroll(); });
+        step(() => { removeTagTooltips(); });
+        step(() => { moveFollowedSearchesToRecent(); }); // followed / saved searches -> Recent (once, Beta 3.6: Following is for artists)
+        step(() => {
+            if (CONFIG.searchChips) setupChipSearch();
+            else if (CONFIG.searchMultiline) setupMultilineSearch();
+        });
+        step(() => { setupTagBoxSuggestions(); }); // the tag box when you edit a post's tags (3.18)
+        step(() => { setupQuickPanel(); });     // hide viewed / downloaded, size slider, select mode
+        step(() => { addBlacklistButton(); });  // opens the blacklist window
+        step(() => { addHub(); });              // Collections · Stats
+        step(() => { addFollowBox(); });        // "Following": artists with "N new" each (above Collections · Stats)
+        step(() => { addSavedBox(); });         // "Saved searches" under it (only once something is saved)
         // an old Following page address opens the Following window; a normal
         // search for a followed artist / search counts as a visit (NEW marks)
-        if (!openFollowFromAddress()) { setupFeedPage(); setupSavedSearchPage(); }
-        if (isPostView) addFollowButtonsToRows(); // bell next to artists
-        else addArtistSearchFollow();             // an artist's search: name + bell above the posts (3.17.2)
-        setupHome();           // rule34's start page as a small home (search, continue, recent, following)
-        setupAccountHome();    // My Account as tiles (rule34 · steamy34 · Security)
-        setupOptionsPage();    // Options in groups, the blacklist as tag bubbles
-        setTimeout(() => checkFollowing(), 6000); // quiet "N new" count
-        trimDlHistory();
-        addPostCollectButton(); // single posts: "Save to collection"
-        addTipsLink();         // "? Shortcuts & tips" under the settings button
-        arrangeSidebarTools(); // Following above View; Collections · Stats · Blacklist · Settings as one 2×2 block
-        maybeShowQuickTips();  // once: the most important keys & clicks
-        setupScreenshotMode(); // Censored mode: X blurs every picture (safe screenshots)
-        checkSiteShape();      // rule34 changed its layout? a calm note instead of half-working features
-        maybeAskForRating();   // once ever, after a week of use
-        maybeAskForFeedback(); // once ever, after ~3 days: a small note bottom right (3.17.2)
-        setupResume();         // "Continue at page N" + remembers where you are
-        updateTabBadge();      // "(12) rule34" while there are new posts
-        if (isPostView) setupPostVideoOptions();
-        if (isPostView) setupPostVideoControls(); // (3.19) steamy34's video bar
-        if (isPostView) openEditFromHash(); // (3.19) "Edit the post's tags" from the tag menu
-        if ((CONFIG.hoverPreview || CONFIG.hoverHighRes) && !isPostView) setupHoverPreview();
-        if (CONFIG.blocklistButtons) addBlocklistButtons();
-        rememberSearch();
-        if (isPostView && CONFIG.addToSearchButtons) addSearchButtons();
-        if (CONFIG.thumbGrid && CONFIG.thumbLayout === 'justified') setThumbRatios();
-        if (CONFIG.thumbGrid && CONFIG.thumbBadges) addThumbBadges();
-        if (isPostView) rememberView(params.get('id')); // opening a post = viewed
-        showDownloadedState(); // ✓ / 👁 on posts you already downloaded / viewed
-        addFavButtons();
-        setupFavouritesPage(); // your favourites page: every ♥ filled, ♥ removes (the site's Remove links step aside)
-        setupCollectionsSync(); // collections on all devices (opt-in): "Favourites & Collections", background checks
-        setupThumbLongPress();  // phones: hold a thumbnail for its buttons (Beta 3.9.4)
-        setupHoverInfo();
-        learnTagTypes(document); // remember tag types from this page's tag list
-        setupTagSort();          // (3.26) post page: tags A–Z or most posts first
-        if (isPostView) setupPostLookAlikes(); // (3.26) "View look-alikes" on the post page
-        else { scanPageLookAlikes(); scanVideoThumbs(); } // (3.26) ≈ marks on posts that look the same as another · (3.28) video length
-        if (isPostView) {
-            // Remember which server holds the media, for hover previews later
-            const orig = getOriginalUrl();
-            if (orig) rememberMediaHost(/\.(mp4|webm)(\?|$)/i.test(orig) ? 'video' : 'image', orig);
-        }
-        if (!isPostView && CONFIG.thumbTagBar) setupTagBars();
-        if (!isPostView) foldEmptyAdColumn(); // empty ad column (ad blocker on) - checked right away
+        step(() => { if (!openFollowFromAddress()) { setupFeedPage(); setupSavedSearchPage(); } });
+        step(() => {
+            if (isPostView) addFollowButtonsToRows(); // bell next to artists
+            else addArtistSearchFollow();             // an artist's search: name + bell above the posts (3.17.2)
+        });
+        step(() => { setupHome(); });           // rule34's start page as a small home (search, continue, recent, following)
+        step(() => { setupAccountHome(); });    // My Account as tiles (rule34 · steamy34 · Security)
+        step(() => { setupOptionsPage(); });    // Options in groups, the blacklist as tag bubbles
+        step(() => { setTimeout(() => checkFollowing(), 6000); }); // quiet "N new" count
+        step(() => { trimDlHistory(); });
+        step(() => { addPostCollectButton(); }); // single posts: "Save to collection"
+        step(() => { addTipsLink(); });         // "? Shortcuts & tips" under the settings button
+        step(() => { arrangeSidebarTools(); }); // Following above View; Collections · Stats · Blacklist · Settings as one 2×2 block
+        step(() => { maybeShowQuickTips(); });  // once: the most important keys & clicks
+        step(() => { setupScreenshotMode(); }); // Censored mode: X blurs every picture (safe screenshots)
+        step(() => { checkSiteShape(); });      // rule34 changed its layout? a calm note instead of half-working features
+        step(() => { maybeAskForRating(); });   // once ever, after a week of use
+        step(() => { maybeAskForFeedback(); }); // once ever, after ~3 days: a small note bottom right (3.17.2)
+        step(() => { setupResume(); });         // "Continue at page N" + remembers where you are
+        step(() => { updateTabBadge(); });      // "(12) rule34" while there are new posts
+        step(() => { if (isPostView) setupPostVideoOptions(); });
+        step(() => { if (isPostView) setupPostVideoControls(); }); // (3.19) steamy34's video bar
+        step(() => { if (isPostView) openEditFromHash(); }); // (3.19) "Edit the post's tags" from the tag menu
+        step(() => { if ((CONFIG.hoverPreview || CONFIG.hoverHighRes) && !isPostView) setupHoverPreview(); });
+        step(() => { if (CONFIG.blocklistButtons) addBlocklistButtons(); });
+        step(() => { rememberSearch(); });
+        step(() => { if (isPostView && CONFIG.addToSearchButtons) addSearchButtons(); });
+        step(() => { if (CONFIG.thumbGrid && CONFIG.thumbLayout === 'justified') setThumbRatios(); });
+        step(() => { if (CONFIG.thumbGrid && CONFIG.thumbBadges) addThumbBadges(); });
+        step(() => { if (isPostView) rememberView(params.get('id')); }); // opening a post = viewed
+        step(() => { showDownloadedState(); }); // ✓ / 👁 on posts you already downloaded / viewed
+        step(() => { addFavButtons(); });
+        step(() => { setupFavouritesPage(); }); // your favourites page: every ♥ filled, ♥ removes (the site's Remove links step aside)
+        step(() => { setupCollectionsSync(); }); // collections on all devices (opt-in): "Favourites & Collections", background checks
+        step(() => { setupThumbLongPress(); });  // phones: hold a thumbnail for its buttons (Beta 3.9.4)
+        step(() => { setupHoverInfo(); });
+        step(() => { learnTagTypes(document); }); // remember tag types from this page's tag list
+        step(() => { setupTagSort(); });          // (3.26) post page: tags A–Z or most posts first
+        step(() => {
+            if (isPostView) setupPostLookAlikes(); // (3.26) "View look-alikes" on the post page
+            else { scanPageLookAlikes(); scanVideoThumbs(); } // (3.26) ≈ marks on posts that look the same as another · (3.28) video length
+        });
+        step(() => {
+            if (isPostView) {
+                // Remember which server holds the media, for hover previews later
+                const orig = getOriginalUrl();
+                if (orig) rememberMediaHost(/\.(mp4|webm)(\?|$)/i.test(orig) ? 'video' : 'image', orig);
+            }
+        });
+        step(() => { if (!isPostView && CONFIG.thumbTagBar) setupTagBars(); });
+        step(() => { if (!isPostView) foldEmptyAdColumn(); }); // empty ad column (ad blocker on) - checked right away
     });
 
     console.log('[steamy34] ' + CURRENT_VERSION + ' loaded (steamycorner - https://linktr.ee/steamycorner).' +

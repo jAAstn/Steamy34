@@ -292,7 +292,6 @@
             .s34-sb .s34-sb-tools .s34-sb-btn svg { display: none; }
             .s34-sb .s34-sb-tools .s34-sb-btn { padding: 0 4px !important; }
         }
-        .s34-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .s34-sb .s34-sb-btn {
             min-width: 0;
             height: 26px;

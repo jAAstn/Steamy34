@@ -183,11 +183,48 @@
 
     // ---- Downloaded posts are remembered (post id -> time) ----
     const DOWNLOADED_KEY = 'steamy34_downloaded';
-    const DOWNLOADED_LIMIT = 50000;
+    const DOWNLOADED_LIMIT = 150000; // (3.28.3, was 50,000 - a folder import can be big)
     let downloaded = null;
     // If reading the stored list ever fails, nothing is saved over it
     // (saving would replace your whole history with an almost empty list)
     let downloadedUnreadable = false;
+
+    // (3.28.3) The same two-tab guard as the viewed marks (3.28.1): another tab
+    // saving its older copy at nearly the same moment could drop the marks this
+    // tab just set. Each tab watches the list for 2 minutes and puts them back.
+    // (3.28.3, Fable FC1) A mark taken off on purpose is written down where every
+    // tab sees it (3 minutes), so the guard never puts it back
+    const UNMARKED_KEY = 'steamy34_unmarked'; // { v: { id: time }, d: { id: time } }
+    function noteUnmarked(kind, ids) {
+        try {
+            const v = GM_getValue(UNMARKED_KEY, {}) || {}, now = Date.now(), out = { v: {}, d: {} };
+            ['v', 'd'].forEach(k => Object.entries(v[k] || {}).forEach(([id, t]) => { if (now - t < 180000) out[k][id] = t; }));
+            ids.forEach(id => { out[kind][String(id)] = now; });
+            GM_setValue(UNMARKED_KEY, out);
+        } catch (e) {}
+    }
+    // taken off (in any tab) after it was marked at `since`?
+    function unmarkedSince(kind, id, since) {
+        try { const v = GM_getValue(UNMARKED_KEY, {}) || {}; const t = v[kind] && v[kind][String(id)]; return !!t && t >= (since || 0); } catch (e) { return false; }
+    }
+    const downloadedRecent = new Map();    // id → when this tab marked it
+    const downloadedForgotten = new Set(); // unmarked here: never put back
+    try {
+        GM_addValueChangeListener(DOWNLOADED_KEY, (name, oldV, newV, remote) => {
+            if (!remote || !newV || typeof newV !== 'object' || downloadedUnreadable) return;
+            const now = Date.now(), lost = [];
+            downloadedRecent.forEach((t, id) => { if (now - t > 120000) downloadedRecent.delete(id); else if (!newV[id] && !downloadedForgotten.has(id) && !unmarkedSince('d', id, t)) lost.push(id); });
+            downloaded = newV;
+            if (!lost.length) return;
+            setTimeout(() => {
+                loadDownloaded();
+                if (downloadedUnreadable) return;
+                let put = 0;
+                lost.forEach(id => { if (!downloaded[id] && !downloadedForgotten.has(id) && !unmarkedSince('d', id, downloadedRecent.get(id))) { downloaded[id] = downloadedRecent.get(id) || Date.now(); put++; } });
+                if (put) { GM_setValue(DOWNLOADED_KEY, downloaded); bumpMarksRev(); }
+            }, 300 + Math.random() * 400);
+        });
+    } catch (e) {}
 
     function loadDownloaded() {
         try {
@@ -221,6 +258,7 @@
         if (info && info.thumb) rememberLookAlike(id, info.thumb); // (3.25) its fingerprint, for the look-alike question
         loadDownloaded(); // fresh copy (another tab may have added some)
         downloaded[id] = Date.now();
+        downloadedRecent.set(String(id), downloaded[id]); downloadedForgotten.delete(String(id));
         const ids = Object.keys(downloaded);
         if (ids.length > DOWNLOADED_LIMIT) {
             ids.sort((a, b) => downloaded[a] - downloaded[b])
@@ -327,14 +365,15 @@
         if (!CONFIG.trackDownloads) return [];
         loadDownloaded();
         const fresh = ids.filter(id => id && !downloaded[id]);
-        fresh.forEach(id => { downloaded[id] = Date.now(); touchedNow.add(id); });
+        fresh.forEach(id => { downloaded[id] = Date.now(); touchedNow.add(id); downloadedRecent.set(String(id), downloaded[id]); downloadedForgotten.delete(String(id)); });
         if (fresh.length && !downloadedUnreadable) { GM_setValue(DOWNLOADED_KEY, downloaded); bumpMarksRev(); }
         if (fresh.length) dropDownloadedFromCollections(fresh);
         return fresh;
     }
     function unmarkDownloaded(ids) {
         loadDownloaded();
-        ids.forEach(id => delete downloaded[id]);
+        ids.forEach(id => { delete downloaded[id]; downloadedRecent.delete(String(id)); downloadedForgotten.add(String(id)); });
+        noteUnmarked('d', ids);
         if (!downloadedUnreadable) { GM_setValue(DOWNLOADED_KEY, downloaded); bumpMarksRev(); }
     }
 
@@ -386,7 +425,7 @@
         GM_addValueChangeListener(VIEWED_KEY, (name, oldV, newV, remote) => {
             if (!remote || !newV || typeof newV !== 'object') return;
             const now = Date.now(), lost = [];
-            viewedRecent.forEach((t, id) => { if (now - t > 120000) viewedRecent.delete(id); else if (!newV[id] && !viewedForgotten.has(id)) lost.push(id); });
+            viewedRecent.forEach((t, id) => { if (now - t > 120000) viewedRecent.delete(id); else if (!newV[id] && !viewedForgotten.has(id) && !unmarkedSince('v', id, t)) lost.push(id); });
             viewed = newV;
             if (!lost.length) return;
             lost.forEach(id => { viewedPending[id] = viewedRecent.get(id); });
@@ -399,6 +438,8 @@
         viewedSaveTimer = null;
         if (!Object.keys(viewedPending).length) return;
         loadViewed(); // fresh copy: another tab may have added some
+        // (3.28.3, FC1) a mark another tab took off since is not put back
+        Object.keys(viewedPending).forEach(k => { if (unmarkedSince('v', k, viewedPending[k])) { delete viewedPending[k]; viewedRecent.delete(k); } });
         Object.assign(viewed, viewedPending);
         Object.keys(viewedPending).forEach(k => { viewedRecent.set(k, viewedPending[k] || Date.now()); delete viewedPending[k]; });
         const ids = Object.keys(viewed);
@@ -410,11 +451,17 @@
         if (!viewedUnreadable) GM_setValue(VIEWED_KEY, viewed);
         bumpMarksRev();
     }
+    // (3.28.3, Fable FC18) leaving the page (or the tab going to the background)
+    // writes marks that were still waiting, so nothing is lost
+    const flushViewed = () => { if (viewedSaveTimer) { clearTimeout(viewedSaveTimer); saveViewed(); } };
+    window.addEventListener('pagehide', flushViewed);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushViewed(); });
     // (Beta 3.7.4) The eye button on thumbnails: "not viewed after all"
     function forgetView(id) {
         if (!id) return;
         delete viewedPending[id];
         viewedForgotten.add(String(id)); viewedRecent.delete(String(id));
+        noteUnmarked('v', [id]);
         loadViewed();
         Object.assign(viewed, viewedPending);
         delete viewed[id];
@@ -483,7 +530,6 @@
                 mark.innerHTML = want === 'dl'
                     ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>'
                     : '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-                mark.dataset.label = want === 'dl' ? 'Downloaded' : 'Viewed – click to undo';
                 mark.title = want === 'dl' ? 'Downloaded – click to open' : 'Viewed – click to mark as not viewed';
             }
         });
@@ -842,7 +888,7 @@
             }
             function onKey(e) {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
-                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const f = document.activeElement && overlay.contains(document.activeElement) && document.activeElement.closest('[data-act]'); finish(f ? f.dataset.act === 'yes' : true); } // (3.28.3, FC14) Enter does what the focused button says
                 else if (e.code === CONFIG.downloadKey) { e.preventDefault(); e.stopPropagation(); } // no double trigger
             }
             overlay.addEventListener('click', e => {
@@ -918,6 +964,7 @@
         const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', Escape: 'Esc', Backquote: '`', Minus: '-', Equal: '=',
             BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', PageUp: 'Page ↑', PageDown: 'Page ↓' };
         const c = String(code || '');
+        if (!/^[A-Za-z0-9]{0,24}$/.test(c)) return '?'; // (3.28.3, FC3) only key names ever reach the page
         // (3.23.1) a key like ArrowRight showed as "ArrowRight" - now →
         if (KEY_NAMES[c]) return KEY_NAMES[c];
         return c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');

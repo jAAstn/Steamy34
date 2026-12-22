@@ -97,7 +97,6 @@
             html.s34-frv #forum .post, html.s34-frv .response-list > .post { grid-template-columns: 1fr; gap: 6px; padding: 12px !important; }
         }
             /* (4.0) White: the tag colours dark enough for a light page */
-        html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
 `;
     if (CONFIG.sitePages && params.get('page') === 'forum') {
         const view = params.get('s') === 'view';

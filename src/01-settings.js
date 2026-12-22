@@ -45,7 +45,7 @@
         thumbSeenButton: true,   // "viewed" button on thumbnails (hover)
         thumbCollButton: true,   // collection button on thumbnails (hover; lit when in a collection)
         groupVariants: true,     // versions of one picture (parent / child) as one thumbnail - needs the API key
-        verAll: false,
+        verAll: false,           // (3.21) versions your search or filters hide also join "+N versions" - needs the API key
         phoneFeed: true,         // (3.28) phones: the ▶ Feed button (one post per screen, swipe up)
         videoLength: 'always',   // (3.28) video length on the ▶ VID label: 'always' / 'hover' / 'off' (read from the start of the file, once per video)
         tagCount: 'always',      // (3.22) tag counter: 'always' / 'hover' / 'off' - on thumbnails, the post page and the popup           // (3.21) versions: also the ones your search / filters leave out (looked up per group, API key)
@@ -146,7 +146,11 @@
             // Only keep keys that still exist, with the right type
             const clean = {};
             for (const k in saved) {
-                if (k in DEFAULTS && typeof saved[k] === typeof DEFAULTS[k]) clean[k] = saved[k];
+                if (!(k in DEFAULTS) || typeof saved[k] !== typeof DEFAULTS[k]) continue;
+                // (3.28.3, Fable FC3) a key setting is a key name, nothing else -
+                // a backup or sync code from elsewhere can't put HTML in the page this way
+                if (/Key$/.test(k) && typeof saved[k] === 'string' && !/^[A-Za-z0-9]{1,24}$/.test(saved[k])) continue;
+                clean[k] = saved[k];
             }
             return clean;
         } catch (e) {

@@ -43,7 +43,6 @@
         .s34-pv-tbar button:hover { background-color: rgba(40,40,50,0.9) !important; }
 
         /* Popup: ♥ Favourite + 📁 Collection side by side */
-        .s34-pv-row2 { display: flex; gap: 8px; }
         .s34-pv-row2 > * { flex: 1; min-width: 0; }
         .s34-pv-collect, .s34-post-collect, .s34-pv-later, .s34-pv-icame {
             display: flex;

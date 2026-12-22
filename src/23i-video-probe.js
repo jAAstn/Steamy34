@@ -121,10 +121,15 @@
         return out;
     }
 
+    // (3.28.3, a Fable cleanup) "Data saver" on (phones, metered connections): only the
+    // small start of each video for its length - no frames (3 MB each)
+    const vpSaveData = () => { try { return !!(navigator.connection && navigator.connection.saveData); } catch (e) { return false; } };
+    // (3.28.3, a Fable cleanup) a video whose frame grids were trimmed away is read again
+    const vpGridsGone = id => { try { return !vpDetLoad()[id]; } catch (e) { return false; } };
     // Read one video: its length (and frames when look-alikes are on) - kept
     async function vpProbe(id, img) {
         const known = vpLoad()[id] || {};
-        const wantFrames = CONFIG.lookAlikeMarks && !known.ft; // ((3.28) ft: frames with their moments + colour grids)
+        const wantFrames = CONFIG.lookAlikeMarks && (!known.ft || vpGridsGone(id)) && !vpSaveData(); // ((3.28) ft: frames with their moments + colour grids)
         const most = wantFrames ? VP_FRAMES : VP_HEAD;
         let got = null, url = '';
         for (const u of mediaCandidates(img, true)) {
@@ -174,7 +179,7 @@
         const v = vpLoad()[id];
         if (!v) return true;
         if (v.x) return Date.now() - (v.t || 0) > 7 * 864e5; // couldn't read it: try again in a week
-        return (CONFIG.videoLength !== 'off' && !v.d) || (CONFIG.lookAlikeMarks && !v.ft);
+        return (CONFIG.videoLength !== 'off' && !v.d) || (CONFIG.lookAlikeMarks && (!v.ft || vpGridsGone(id)) && !vpSaveData());
     };
     function scanVideoThumbs(thumbs) {
         if (CONFIG.videoLength === 'off' && !CONFIG.lookAlikeMarks) return;

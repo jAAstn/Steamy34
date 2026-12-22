@@ -733,14 +733,27 @@
         const account = splitTags(tagsBox.value).map(unescapeHtml);
         const before = readBlocklist();
         const known = new Set(before.map(t => t.toLowerCase()));
-        const pickedUp = account.filter(t => !known.has(t.toLowerCase()));
-        if (pickedUp.length) writeBlocklist(before.concat(pickedUp), true); // (no "blacklisted now" dates)
+        // (3.28.3) Only tags that are new on the account since the last look
+        // (added on another device). A tag you removed here is still on the
+        // account until you save - it isn't put back.
+        const last = getAccountBlacklist();
+        const lastKnown = new Set((last ? last.tags : []).map(t => unescapeHtml(String(t)).toLowerCase()));
+        const pickedUp = account.filter(t => !known.has(t.toLowerCase()) && !lastKnown.has(t.toLowerCase()));
+        // (3.28.3, Fable FC17) and a tag that was on the account last time and is
+        // gone now was taken off on another device: it goes here too
+        const accountKnown = new Set(account.map(t => t.toLowerCase()));
+        const droppedElsewhere = last ? before.filter(t => lastKnown.has(t.toLowerCase()) && !accountKnown.has(t.toLowerCase())) : [];
+        const dropSet = new Set(droppedElsewhere.map(t => t.toLowerCase()));
+        if (pickedUp.length || droppedElsewhere.length) writeBlocklist(before.filter(t => !dropSet.has(t.toLowerCase())).concat(pickedUp), true); // (no "blacklisted now" dates)
         setAccountBlacklist(account);
 
         host.innerHTML = '<p class="s34-opt-picked" hidden></p><div class="s34-opt-blpanel"></div>';
-        if (pickedUp.length) {
+        if (pickedUp.length || droppedElsewhere.length) {
             const p = host.querySelector('.s34-opt-picked');
-            p.textContent = `✓ Took over ${pickedUp.length === 1 ? '1 tag' : pickedUp.length + ' tags'} from your account – ${pickedUp.length === 1 ? 'it\'s' : 'they\'re'} active in this browser now.`;
+            const parts = [];
+            if (pickedUp.length) parts.push(`✓ Took over ${pickedUp.length === 1 ? '1 tag' : pickedUp.length + ' tags'} from your account – ${pickedUp.length === 1 ? 'it\'s' : 'they\'re'} active in this browser now.`);
+            if (droppedElsewhere.length) parts.push(`✓ ${droppedElsewhere.length === 1 ? '1 tag was' : droppedElsewhere.length + ' tags were'} taken off your account elsewhere – off here too.`);
+            p.textContent = parts.join(' ');
             p.hidden = false;
         }
         const sync = () => {

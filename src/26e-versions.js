@@ -105,6 +105,7 @@
         if (verCache.has(parentId)) return verCache.get(parentId);
         const get = async q => {
             const r = await loadPage('index.php?page=post&s=list&tags=' + encodeURIComponent(q), 'popup');
+            if (!r || !r.ok) throw new Error('versions page did not load'); // (3.28.3, a Fable cleanup: an error page isn't "no versions")
             const doc = new DOMParser().parseFromString(r.html, 'text/html');
             return Array.from(doc.querySelectorAll('.image-list span.thumb')).map(t => document.adoptNode(t));
         };
@@ -116,7 +117,7 @@
             .map(t => document.querySelector('.image-list span.thumb#s' + thumbPostId(t)) || t);
         const pid = String(parentId);
         thumbs.sort((a, b) => (thumbPostId(a) === pid ? -1 : thumbPostId(b) === pid ? 1 : parseInt(thumbPostId(a), 10) - parseInt(thumbPostId(b), 10)));
-        verCache.set(parentId, thumbs);
+        if (thumbs.length) verCache.set(parentId, thumbs); // (an empty answer is asked again next time)
         return thumbs;
     }
 

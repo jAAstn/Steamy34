@@ -80,6 +80,8 @@
     function saveTagTypes() {
         clearTimeout(tagTypeSaveTimer);
         tagTypeSaveTimer = null;
+        // ((3.28.3, a Fable cleanup) what another tab learned meanwhile is kept, not overwritten)
+        try { const stored = GM_getValue(TAGTYPE_KEY, {}) || {}; Object.keys(stored).forEach(k => { if (!tagTypes.has(k)) tagTypes.set(k, stored[k]); }); } catch (e) {}
         // Keep the newest entries if the memory gets too big
         if (tagTypes.size > TAGTYPE_LIMIT) {
             const keep = Array.from(tagTypes.entries()).slice(-Math.floor(TAGTYPE_LIMIT * 0.75));
@@ -514,6 +516,10 @@
     // page's own posts are put aside and load nothing until you go back
     let favMix = null;
 
+    // (3.28.3, Fable FC2) puts tidied-away pages back - all, or those whose
+    // parked thumbnails pass test(fragment) - before acting on their posts
+    let unparkPages = null;
+
     function setupInfiniteScroll() {
         const list = document.querySelector('.image-list');
         const paginator = document.querySelector('#paginator');
@@ -587,6 +593,7 @@
             block.appendChild(frag);
             block.style.height = '';
         }
+        unparkPages = test => Array.from(parked.entries()).forEach(([b, f]) => { if (!test || test(f)) unpark(b); });
 
         const cleanupObserver = CONFIG.cleanupFarPages
             ? new IntersectionObserver(entries => {

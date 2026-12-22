@@ -6,7 +6,7 @@ The installable script (one file – Tampermonkey and Sleazy Fork need one) is *
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-The build joins all `*.js` files in name order, checks the result with Node.js (if installed), and writes `Steamy34_v<version>.user.js`, named after `@version` in `00-header.js`. The previous version moves into `backups\` (the 10 newest are kept).
+The build joins all `*.js` files in name order with the hyphens left out (so `13b` and `13c` come before `13-fit`, and `26b` … `26o` before `26-popup`), checks the result with Node.js (if installed), and writes `Steamy34_v<version>.user.js`, named after `@version` in `00-header.js`. The previous version moves into `backups\` (the 10 newest are kept).
 
 All parts share one scope (the script is one big function), so a part can use anything defined in another – the order only matters for code that runs right away (settings, styles, start-up).
 

@@ -21,13 +21,17 @@
         if (!laStores[key]) { let v = {}; try { v = GM_getValue(key, {}) || {}; } catch (e) {} laStores[key] = { v: v && typeof v === 'object' ? v : {}, timer: null }; }
         return laStores[key].v;
     }
-    function laStoreSave(key, limit) {
+    // id: the entry just set - (3.28.3, a Fable cleanup) entries used in this visit are
+    // kept when the store is trimmed (number-like keys sort by number, not by age)
+    function laStoreSave(key, limit, id) {
         const s = laStores[key];
         if (!s) return;
+        if (!s.used) s.used = new Set();
+        if (id != null) s.used.add(String(id));
         clearTimeout(s.timer);
         s.timer = setTimeout(() => {
             const ks = Object.keys(s.v);
-            if (ks.length > limit) ks.slice(0, ks.length - limit).forEach(k => delete s.v[k]); // (the oldest first)
+            if (ks.length > limit) ks.filter(k => !s.used.has(k)).concat(ks.filter(k => s.used.has(k))).slice(0, ks.length - limit).forEach(k => delete s.v[k]);
             try { GM_setValue(key, s.v); } catch (e) {}
         }, 900);
     }
@@ -65,16 +69,22 @@
     function laMarkPair(a, b, same) {
         a = String(a); b = String(b);
         const key = laPairKey(a, b);
-        laUserLoad()[key] = same ? 1 : 0;
-        laStoreSave(LA_USER_KEY, 20000);
+        // (3.28.3) Your answers are saved at once, on a fresh copy: another tab's
+        // answers stay, and leaving the page right away loses nothing
+        const u = laUserLoad();
+        try { const fresh = GM_getValue(LA_USER_KEY, {}); if (fresh && typeof fresh === 'object') Object.keys(fresh).forEach(k => { if (!(k in u)) u[k] = fresh[k]; }); } catch (e) {}
+        u[key] = same ? 1 : 0;
+        const ks = Object.keys(u);
+        if (ks.length > 20000) ks.slice(0, ks.length - 20000).forEach(k => delete u[k]);
+        try { GM_setValue(LA_USER_KEY, u); } catch (e) {}
         laDetMaxCache = null;
-        if (same) { try { const n = laNotLoad(); if (n[key]) { delete n[key]; GM_setValue(LA_NOT_KEY, n); } } catch (e) {} }
+        if (same) { try { const n = laNotFresh(); if (n[key]) { delete n[key]; GM_setValue(LA_NOT_KEY, n); } } catch (e) {} }
         // measure it too (if it isn't yet), so the mark can teach the line
         if (!Array.isArray(laVarLoad()[key])) laVerdict(a, b).then(() => { laDetMaxCache = null; }).catch(() => {});
         if (typeof laRepaintSoon === 'function') laRepaintSoon();
     }
     const vpDetLoad = () => laStore(VP_DET_KEY);
-    function vpDetSet(id, grids) { vpDetLoad()[id] = grids; laStoreSave(VP_DET_KEY, 1500); }
+    function vpDetSet(id, grids) { vpDetLoad()[id] = grids; laStoreSave(VP_DET_KEY, 1500, id); }
 
     // A picture (blob) or a video's current frame → 12 × 12 cells, R G B as one hex digit each
     async function laDetailBlob(src) {
@@ -120,7 +130,7 @@
             if (!url) return null;
             const blob = await laFetch(url, 15000);
             const g = blob && await laDetailBlob(blob);
-            if (g) { d[id] = g; laStoreSave(LA_DET_KEY, 4000); }
+            if (g) { d[id] = g; laStoreSave(LA_DET_KEY, 4000, id); }
             return g || null;
         })().catch(() => null).finally(() => laDetWait.delete(id));
         laDetWait.set(id, p);
@@ -158,7 +168,7 @@
             diffs.push(best);
         }
         m[key] = diffs;
-        laStoreSave(LA_VAR_KEY, 20000);
+        laStoreSave(LA_VAR_KEY, 20000, key);
         if (key in laUserLoad()) laDetMaxCache = null;
         return laVarOf(key);
     }

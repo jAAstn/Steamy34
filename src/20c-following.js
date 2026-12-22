@@ -534,6 +534,20 @@
     }
 
     let followCheckRunning = false;
+    // (3.28.3, Fable FC15) one tab checks at a time: the others see its claim
+    // (10 minutes at most) and leave it - five restored tabs used to load
+    // every artist five times, which is what brings the Cloudflare check
+    const FOLLOW_CLAIM_KEY = 'steamy34_follow_claim';
+    async function claimFollowCheck() {
+        const tok = Math.random().toString(36).slice(2);
+        try {
+            const c = GM_getValue(FOLLOW_CLAIM_KEY, null);
+            if (c && Date.now() - c.at < 600000) return false;
+            GM_setValue(FOLLOW_CLAIM_KEY, { at: Date.now(), tok });
+        } catch (e) { return true; }
+        await pause(300 + Math.random() * 700);
+        try { const c = GM_getValue(FOLLOW_CLAIM_KEY, null); return !c || c.tok === tok; } catch (e) { return true; }
+    }
     async function checkFollowing(force) {
         if (!CONFIG.checkFollowing || followCheckRunning) return;
         let d = getFollowing();
@@ -541,6 +555,7 @@
         const searches = getSavedSearches().filter(s => searchCountable(s.query)).length; // (saved searches: 20g)
         if ((!groups.length && !searches) || (!force && Date.now() - d.checkedAt < FOLLOW_CHECK_EVERY)) return;
         followCheckRunning = true;
+        if (!force && !(await claimFollowCheck())) { followCheckRunning = false; return; }
         try {
             for (let i = 0; i < groups.length; i++) {
                 if (cloudflarePaused()) break;
@@ -582,6 +597,7 @@
             saveFollowing(d);
         } finally {
             followCheckRunning = false;
+            try { GM_deleteValue(FOLLOW_CLAIM_KEY); } catch (e) {}
         }
     }
 

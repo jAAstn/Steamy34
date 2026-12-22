@@ -164,7 +164,8 @@
         const favs = getFavs();
         const colls = getCollections();
         const times = [].concat(Object.values(downloadedMap), Object.values(viewedMap)).filter(Boolean);
-        const since = times.length ? Math.min(...times) : 0;
+        // (3.28.3) a loop, not Math.min(...times): 100,000+ marks overflow the call
+        const since = times.reduce((m, t) => (t < m ? t : m), times.length ? times[0] : 0);
 
         const tiles = [
             ['Downloaded', Object.keys(downloadedMap).length],
@@ -239,7 +240,12 @@
     function getCollections() {
         try {
             const v = GM_getValue(COLL_KEY, []);
-            return Array.isArray(v) ? v.filter(c => c && c.id && Array.isArray(c.posts)) : [];
+            // ((3.28.3, a Fable note) post numbers always as text: an older backup or an import
+            // with numbers made "is it in here?" miss and posts could be saved twice)
+            if (!Array.isArray(v)) return [];
+            const list = v.filter(c => c && c.id && Array.isArray(c.posts));
+            list.forEach(c => c.posts.forEach(p => { if (p && typeof p.id === 'number') p.id = String(p.id); }));
+            return list;
         } catch (e) { return []; }
     }
 
@@ -638,15 +644,16 @@
                 else if (act === 'dropdone') {
                     const all = getCollections();
                     const col = all.find(x => x.id === id);
-                    const before = col.posts.slice();
+                    // (3.28.3) Undo puts back only these posts (not an old copy of the whole collection)
+                    const gone = [];
+                    col.posts.forEach((p, i) => { if (isDownloaded(p.id)) gone.push({ col: id, name: col.name, entry: p, index: i }); });
                     col.posts = col.posts.filter(p => !isDownloaded(p.id));
-                    const n = before.length - col.posts.length;
+                    const n = gone.length;
                     saveCollections(all);
                     renderOne(id);
                     showToast(`Took ${n} downloaded post${n === 1 ? '' : 's'} out of "${col.name}".`, 'Undo', () => {
-                        const again = getCollections();
-                        const cc = again.find(x => x.id === id);
-                        if (cc) { cc.posts = before; saveCollections(again); if (current === id) renderOne(id); }
+                        restoreToCollections(gone);
+                        if (current === id) renderOne(id);
                     }, 9000);
                 }
                 else if (act === 'rename') {

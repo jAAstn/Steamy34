@@ -100,6 +100,9 @@
             catch (e) { if (e.cloudflare) { showToast('Vote not counted – solve the quick check first.', 'Solve check', openCloudflarePanel, 10000); return null; } throw e; }
             const body = r.html.trim();
             if (!r.ok) throw new Error('HTTP ' + r.status);
+            // (3.28.3, a Fable cleanup) rule34 answers a vote with the new score - anything
+            // else (a log-in page …) isn't a vote, and the ▲ isn't lit
+            if (!/^-?\d+$/.test(body)) { showToast('Vote not counted – are you logged in on rule34?'); return null; }
             const votes = GM_getValue(VOTES_KEY, {}) || {};
             votes[id] = Date.now();
             GM_setValue(VOTES_KEY, votes);

@@ -231,7 +231,7 @@
         const thumbs = allThumbs();
         let n = 0;
         if (seenBefore) thumbs.forEach(t => {
-            if ((parseInt(thumbPostId(t), 10) || 0) > seenBefore && !t.querySelector('.s34-new-badge')) {
+            if ((parseInt(thumbPostId(t), 10) || 0) > seenBefore && postUnseen(thumbPostId(t)) && !t.querySelector('.s34-new-badge')) { // ((3.28.3) seen ones aren't NEW)
                 const b = document.createElement('span');
                 b.className = 's34-new-badge';
                 b.textContent = 'NEW';

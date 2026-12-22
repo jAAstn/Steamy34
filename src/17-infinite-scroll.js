@@ -229,7 +229,9 @@
         if (!CONFIG.groupVariants || isPostView || !hasApiKey() || !thumbs.length || favMix) return; // (shuffled favourites stay in their mix)
         const ids = thumbs.map(t => parseInt(thumbPostId(t), 10)).filter(Boolean);
         if (ids.length < 2) return;
-        const tags = (params.get('tags') || '').replace(/\+/g, ' ').trim();
+        // ((3.28.3, a Fable note) rule34 takes each special word once: the search's own
+        // id: words (a date filter …) make way - the page's posts already follow them)
+        const tags = (params.get('tags') || '').replace(/\+/g, ' ').replace(/(^|\s)-?id:\S+/gi, ' ').trim();
         const q = (tags === 'all' ? '' : tags) + ' id:>=' + Math.min(...ids) + ' id:<=' + Math.max(...ids);
         let posts = [];
         try { posts = await apiPosts(q.trim(), 100); } catch (e) { return; }

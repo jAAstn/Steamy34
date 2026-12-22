@@ -505,14 +505,17 @@
         if (s.pushedHistory) {
             // Take back the extra history step from opening (unless Back did that)
             try {
-                if (byBack !== true && history.state && history.state.s34pv) history.back();
+                if (byBack !== true && history.state && history.state.s34pv) { popBackOwn = true; setTimeout(() => { popBackOwn = false; }, 1000); history.back(); }
                 setTimeout(() => { history.scrollRestoration = s.prevScrollRestoration || 'auto'; }, 600);
             } catch (e) {}
         }
     }
 
     // Phones: the Back button closes the popup
-    window.addEventListener('popstate', () => { if (popupState) closePopup(true); });
+    // (3.28.3, Fable FC29) the late event of our own history.back() (closing by
+    // Esc / ✕) never closes a popup that was opened again right after
+    let popBackOwn = false;
+    window.addEventListener('popstate', () => { if (popBackOwn) { popBackOwn = false; return; } if (popupState) closePopup(true); });
 
     function popupStep(dir) {
         if (!popupState) return;

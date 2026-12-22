@@ -204,7 +204,7 @@
     function maybeAskForFeedback() {
         let first = 0, asked = false;
         try {
-            first = GM_getValue('steamy34_first_seen', 0) || 0;
+            first = GM_getValue(FIRST_SEEN_KEY, 0) || 0;
             asked = GM_getValue(FEEDBACK_ASKED_KEY, false) === true;
         } catch (e) { return; }
         if (!first || asked || Date.now() - first < 3 * 24 * 3600 * 1000 || isPostView) return;

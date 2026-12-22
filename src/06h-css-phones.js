@@ -166,7 +166,8 @@
         .s34-mob-step b { display: block; font-size: 13.5px; margin-bottom: 2px; }
         .s34-mob-step span { font-size: 12.5px; line-height: 1.5; color: #c4c4cc !important; }
         .s34-mob-step em { font-style: normal; font-weight: 700; color: #e8e8ee !important; }
-        .s34-mob-step.s34-mob-optional { border-style: dashed !important; }        .s34-mob-opt { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; opacity: .55; margin-left: 6px; }
+        .s34-mob-step.s34-mob-optional { border-style: dashed !important; }
+        .s34-mob-opt { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; opacity: .55; margin-left: 6px; }
         .s34-mob-note {
             padding: 10px 13px;
             border-radius: 12px;

@@ -308,10 +308,13 @@
         function takeOut(ids) {
             const set = new Set(ids.map(String));
             const all = getCollections();
-            const before = JSON.parse(JSON.stringify(all));
+            // (3.28.3) Undo puts back only what was taken out - it used to write
+            // back a copy of every collection, losing what was added meanwhile
+            const gone = [];
             let n = 0;
             all.forEach(c => {
                 if (!scope.all && c.id !== scope.collection) return;
+                c.posts.forEach((p, i) => { if (set.has(String(p.id))) gone.push({ col: c.id, name: c.name, entry: p, index: i }); });
                 const k = c.posts.length;
                 c.posts = c.posts.filter(p => !set.has(String(p.id)));
                 n += k - c.posts.length;
@@ -320,7 +323,7 @@
             ids.forEach(id => { const card = w.body.querySelector(`.s34-la-card[data-id="${id}"]`); if (card) card.classList.add('s34-la-gone'); });
             w.body.querySelectorAll('.s34-la-group').forEach(gr => { if (gr.querySelectorAll('.s34-la-card:not(.s34-la-gone)').length < 2) gr.classList.add('s34-la-settled'); });
             showToast(`Took ${n} post${n === 1 ? '' : 's'} out.`, 'Undo', () => {
-                saveCollections(before);
+                restoreToCollections(gone);
                 if (w.overlay.isConnected) scan();
                 if (typeof w.onChange === 'function') w.onChange();
             }, 9000);
@@ -395,7 +398,7 @@
             }
             function onKey(e) {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
-                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+                else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const f = document.activeElement && overlay.contains(document.activeElement) && document.activeElement.closest('[data-act]'); finish(f ? f.dataset.act === 'yes' : true); } // (3.28.3, FC14) Enter does what the focused button says
                 else if (e.code === CONFIG.downloadKey) { e.preventDefault(); e.stopPropagation(); }
             }
             overlay.addEventListener('click', e => {

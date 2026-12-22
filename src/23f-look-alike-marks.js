@@ -38,7 +38,12 @@
         return laNot;
     }
     const laPairKey = (a, b) => (+a < +b ? a + '|' + b : b + '|' + a);
-    function laMarkNotSame(a, b) { laNotLoad()[laPairKey(a, b)] = 1; try { GM_setValue(LA_NOT_KEY, laNot); } catch (e) {} }
+    // (3.28.3) a fresh copy before each change, so another tab's answers stay
+    function laNotFresh() {
+        try { const v = GM_getValue(LA_NOT_KEY, {}); laNot = v && typeof v === 'object' ? v : {}; } catch (e) { laNotLoad(); }
+        return laNot;
+    }
+    function laMarkNotSame(a, b) { laNotFresh()[laPairKey(a, b)] = 1; try { GM_setValue(LA_NOT_KEY, laNot); } catch (e) {} }
 
     // Every known fingerprint, parsed once (grows as new ones come in)
     const laIdx = { ids: [], p: [], seen: new Set() };
@@ -73,10 +78,12 @@
         const idx = laIndex(), not = laNotLoad(), best = new Map();
         for (let i = 0; i < idx.ids.length; i++) {
             const k = idx.ids[i];
-            if (k === id || not[laPairKey(id, k)]) continue;
+            if (k === id) continue;
+            // (3.28.3, Fable FC11) compare first, look the "not the same" answer up
+            // only for a hit - building a pair key for every stored print was slow
             for (const p of mine) {
                 const d = laSame(p, idx.p[i], LA_GROUP);
-                if (d >= 0 && (!best.has(k) || d < best.get(k))) best.set(k, d);
+                if (d >= 0 && (!best.has(k) || d < best.get(k)) && !not[laPairKey(id, k)]) best.set(k, d);
             }
         }
         // (3.28) a variant (futa version, other clothes …) isn't the same picture:

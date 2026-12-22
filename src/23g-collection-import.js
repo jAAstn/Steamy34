@@ -30,7 +30,7 @@
                 else if (typeof p.tags === 'string') tags = p.tags;
                 if (p.score != null && !/\bscore:/.test(tags)) tags = (tags + ' score:' + p.score).trim();
                 const t = Date.parse(String(p.saved_at || p.created_at || '').replace(' ', 'T')) || 0;
-                if (!out.has(id)) out.set(id, { id, thumb: /^https:\/\/[^/]*rule34\.xxx\//i.test(thumb) ? thumb : '', tags: tags.slice(0, 1500), time: t });
+                if (!out.has(id)) out.set(id, { id, thumb: /^https:\/\/([a-z0-9-]+\.)*rule34\.xxx\//i.test(thumb) ? thumb : '' /* (3.28.3, FC24) rule34.xxx or its own subdomains only */, tags: tags.slice(0, 1500), time: t });
             });
         } else {
             String(text || '').split(/[\r\n]+/).map(l => l.trim()).filter(Boolean).forEach(l => {
@@ -51,7 +51,8 @@
         const col = all.find(x => x.id === c.id);
         const now = Date.now();
         // (newest saved first in the collection, like posts you add by hand)
-        col.posts = found.posts.map((p, i) => Object.assign({ id: p.id, thumb: p.thumb || '', time: p.time || now - i }, p.tags ? { tags: p.tags } : {}))
+        // (3.28.3) favTried: "Collections on all your devices" doesn't favourite them all later
+        col.posts = found.posts.map((p, i) => Object.assign({ id: p.id, thumb: p.thumb || '', time: p.time || now - i, favTried: true }, p.tags ? { tags: p.tags } : {}))
             .sort((a, b) => b.time - a.time);
         saveCollections(all);
         try { markCollectionThumbs(); } catch (e) {}

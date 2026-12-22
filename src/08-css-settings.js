@@ -218,27 +218,7 @@
         .s34-dl-mark.s34-seen-mark {
             background-color: rgba(20,20,24,0.8) !important;
         }
-        /* Label on hover: "Viewed" / "Downloaded" */
         .s34-dl-mark svg { display: block; width: 14px; height: 14px; pointer-events: none; }
-        .s34-dl-mark::after {
-            content: attr(data-label);
-            position: absolute;
-            top: 50%;
-            right: calc(100% + 5px);
-            transform: translateY(-50%);
-            padding: 3px 7px;
-            border-radius: 5px;
-            white-space: nowrap;
-            background-color: rgba(20,20,24,0.92);
-            color: #fff;
-            font: 600 11px/1.2 system-ui, -apple-system, Segoe UI, sans-serif;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity .12s;
-        }
-        /* (Beta 3.8) The label floated over the ♥ next to it - the browser's own
-           tooltip (title) says it now, so nothing covers anything */
-        .s34-dl-mark::after { display: none !important; }
         .s34-dl-btn kbd {
             display: inline-block;
             margin-left: 6px;
@@ -330,7 +310,8 @@
         }
         .s34-panel-head { border-bottom: 1px solid #2c2c33; }
         .s34-panel-head h2 { margin: 0; font-size: 16px; flex: 1; }
-        .s34-panel-head img { height: 40px; width: auto; display: block; }        .s34-panel-foot { border-top: 1px solid #2c2c33; justify-content: flex-end; }
+        .s34-panel-head img { height: 40px; width: auto; display: block; }
+        .s34-panel-foot { border-top: 1px solid #2c2c33; justify-content: flex-end; }
         .s34-btn {
             padding: 6px 14px;
             border-radius: 6px;

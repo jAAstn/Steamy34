@@ -214,6 +214,23 @@
     // ADDING A VERSION: put it on top here and update @version + the
     // console line at the end of the file.
     const CHANGELOG = [
+        { v: 'Beta 3.28.3', date: '2026-12-22', notify: false, items: [
+            'Fix: pasting a sync code (or loading a backup) no longer replaces this device\'s pinned filters.',
+            'Fix: a tag you take off your blacklist here no longer comes back when you open rule34\'s Options page.',
+            'Fix: "Collections on all your devices" no longer trusts a half-read favourites list – ♥ marks and collection posts stay put.',
+            'Fix: imported saved posts are no longer all favourited by themselves.',
+            'Fix: downloaded marks are kept when two tabs save at the same moment (as viewed marks since 3.28.1). Also kept: up to 150,000 downloaded posts (was 50,000).',
+            'Fix: Undo after taking posts out of a collection puts back just those posts, and keeps what you added in the meantime.',
+            'Fix: your look-alike answers (Same / Version / Not alike) are saved at once and no longer lost between tabs. Stats opens again with very many marks.',
+            'Fix: a viewed or downloaded mark you take off stays off, also with other tabs open.',
+            'Fix: with infinite scroll, a selection now downloads / favourites / collects every ticked post, also on pages far up.',
+            'Fix: a blacklist tag removed on your account from another device goes away here too (when you open Options).',
+            'Backups and sync codes now carry your look-alike answers and muted tags; the Privacy list shows everything steamy34 keeps.',
+            'Safer: settings from a backup or sync code are checked before they are used.',
+            'Tidier: keyboard users see a focus ring on steamy34\'s buttons again; posts you have already seen no longer get a NEW mark; a vote only counts when rule34 took it; folder import reads only steamy34\'s own " #1234567" as a post number; Data saver on means no video frames for look-alikes; a muted tag with "&" can be un-muted.',
+            'Steadier: one part that breaks after a rule34 change no longer stops the rest; the phone feed tries a post again when it didn\'t load; only one tab checks Following at a time.',
+            'Smaller fixes: Enter in the download questions does what the focused button says; Settings asks before throwing away changes; faster look-alike marks with a big history; "What\'s new" is only ticked off once shown.'
+        ] },
         { v: 'Beta 3.28.2', date: '2026-12-21', notify: false, items: [
             'Fix: the phone feed can be closed again. ✕ and the sound button didn\'t react to a tap, and "⤢ Open" in the details left the feed without opening the post.',
             'Back leaves the phone feed in one press, also from full screen.'
@@ -357,7 +374,7 @@
             'Dark is graphite now – a step lighter, clearly between Steamy (black) and White – with the same magenta accent as Steamy.',
             'The OLED colour mode is gone: Steamy is black too. If you used OLED, you\'re on Steamy now.'
         ] },
-        { v: 'Beta 3.17', date: '2026-11-29', notify: true, items: [
+        { v: 'Beta 3.17', date: '2026-11-28', notify: true, items: [
             'New colour mode: Classic Dark – rule34\'s older dark look with mint green (an idea from the Discord). Settings → Look & feel. It replaces the light Classic mode (if you used it, you\'re on White now).',
             'My Account → Options: the Save bar at the bottom is calm now – no dark fade over the settings.',
             'Censored mode blurs explicit tag words too, and big pictures harder – plus the switch is in Settings → Developer tools now.',
@@ -1328,6 +1345,8 @@
             const t = e.target;
             if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
             if (e.key === 'Escape') return; // (the window closes itself)
+            // (3.28.3, Fable FC28) Tab, and Enter / Space on a button, still work here
+            if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && t && t.closest && t.closest('button, a, [role="button"]'))) return;
             const stage = scroller.querySelector('.s34-wel-stage[data-chapter="controls"]');
             if (stage && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
                 const keyEl = stage.querySelector(`.s34-kb-key[data-code="${e.code}"]`);
@@ -1403,10 +1422,14 @@
                 GM_setValue(TIPS_KEY, TIPS_VERSION);   // the changelog covers it - no tips on top
             } else {
                 if (compareVersions(CURRENT_VERSION, since) > 0) {
-                    GM_setValue(CHANGELOG_SEEN_KEY, CURRENT_VERSION);
                     // (Beta 3.8.2) A small update: no window, but a short note
-                    // once, so you know something changed
-                    setTimeout(() => showToast(`steamy34 updated to ${CURRENT_VERSION}`, 'What\'s new', () => openChangelog(since), 9000), 1200);
+                    // once, so you know something changed. (3.28.3, Fable FC27)
+                    // ticked off when the note really shows, not before
+                    setTimeout(() => {
+                        if (document.hidden) return; // (next time)
+                        GM_setValue(CHANGELOG_SEEN_KEY, CURRENT_VERSION);
+                        showToast(`steamy34 updated to ${CURRENT_VERSION}`, 'What\'s new', () => openChangelog(since), 9000);
+                    }, 1200);
                 }
                 if (tipsSeen < TIPS_VERSION) show = () => openQuickTips();
             }

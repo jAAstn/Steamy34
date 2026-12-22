@@ -306,7 +306,7 @@
         if (CONFIG.thumbBadges) addThumbBadges(tiles);
         tiles.forEach((t, i) => {
             const who = thumbArtists(t, tags);
-            if (who.some(tag => seenOf[tag] && posts[i].id > seenOf[tag])) {
+            if (who.some(tag => seenOf[tag] && posts[i].id > seenOf[tag]) && postUnseen(posts[i].id)) { // ((3.28.3) seen ones aren't NEW)
                 const b = document.createElement('span');
                 b.className = 's34-new-badge';
                 b.textContent = 'NEW';

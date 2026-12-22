@@ -470,8 +470,12 @@
             s.textContent = text || '';
         }
         async function lookupUnknownTypes() {
+            // (3.28.3, a Fable cleanup) a tag the server didn't know is asked again after a day, not on every open
+            const BL_UNKNOWN_KEY = 'steamy34_bl_unknown';
+            let gaveUp = {};
+            try { gaveUp = GM_getValue(BL_UNKNOWN_KEY, {}) || {}; } catch (e) {}
             const unknown = readBlocklist().map(t => t.toLowerCase())
-                .filter(t => !tagTypes.has(t) && !BL_FILTER_RE.test(t));
+                .filter(t => !tagTypes.has(t) && !BL_FILTER_RE.test(t) && !(Date.now() - (gaveUp[t] || 0) < 864e5));
             if (!unknown.length) return;
             lookingUp = true;
             let done = 0;
@@ -486,9 +490,11 @@
                     render();
                     return;
                 }
+                if (!tagTypes.has(t)) gaveUp[t] = Date.now();
                 done++;
                 if (done % 5 === 0) render();
             }
+            try { Object.keys(gaveUp).forEach(k => { if (Date.now() - gaveUp[k] > 864e5) delete gaveUp[k]; }); GM_setValue(BL_UNKNOWN_KEY, gaveUp); } catch (e) {}
             lookingUp = false;
             setStatus('');
             if (box.isConnected) render();

@@ -98,7 +98,8 @@
         if (document.fullscreenElement) { st.wasFull = true; return; }
         if (!st.wasFull) return;
         st.wasFull = false;
-        if (document.visibilityState === 'visible' && Date.now() - (st.acted || 0) > 5000) closePhoneFeed();
+        // ((3.28.3, a Fable note) a download still running - its save can end the full screen late - never closes it)
+        if (document.visibilityState === 'visible' && Date.now() - (st.acted || 0) > 5000 && !dlBusy.size) closePhoneFeed();
     });
 
     function feedRealPhone() {
@@ -194,7 +195,8 @@
         if (x.media || x.loading) return;
         x.loading = getPostMedia(postPageUrl(x.id), 'popup').then(m => {
             x.loading = null;
-            if (!feedState || !x.el.isConnected || !m) return;
+            if (!feedState || !x.el.isConnected) return;
+            if (!m) { feedRetry(x); return; }
             const box = x.el.querySelector('.s34-feed-media');
             let el;
             if (m.video) {
@@ -218,8 +220,19 @@
             box.appendChild(el);
             x.media = el;
             if (feedState.items[feedState.active] === x) feedPlay(x);
-        }).catch(() => { x.loading = null; });
+        }).catch(() => { x.loading = null; feedRetry(x); });
     }
+    // (3.28.3, Fable FC8) a post that didn't load (a network blip, a Cloudflare
+    // check) is tried again, and again once the check is solved
+    function feedRetry(x) {
+        x.fails = (x.fails || 0) + 1;
+        if (x.fails > 2) return;
+        setTimeout(() => { if (feedState && x.el.isConnected && !x.media) feedLoad(x); }, 2000 * x.fails);
+    }
+    window.addEventListener('s34-cf-passed', () => {
+        if (!feedState) return;
+        feedState.items.forEach(x => { if (x.fails && !x.media && !x.loading && x.el.isConnected) { x.fails = 0; feedLoad(x); } });
+    });
     function feedUnload(x) {
         if (!x.media) return;
         if (x.media.tagName === 'VIDEO') { try { x.media.pause(); x.media.removeAttribute('src'); x.media.load(); } catch (e) {} }
@@ -453,7 +466,9 @@
             if (v) { v.muted = !st.sound; if (st.sound) feedPlay(x); }
         }
         else if (!x) return;
-        else if (what === 'fav') feedFav(x, false);
+        // (3.28.3, Fable FC10) its page was tidied away by infinite scroll: put it back first
+        if (x && x.thumb && !x.thumb.isConnected && unparkPages && !['close', 'sheet-off', 'sound'].includes(what)) unparkPages(f => f.contains(x.thumb));
+        if (what === 'fav') feedFav(x, false);
         else if (what === 'dl') { if (x.thumb.isConnected) thumbDownload(x.thumb, b); }
         else if (what === 'coll') {
             const img = x.thumb.querySelector('img');
@@ -489,7 +504,7 @@
         .s34-feed button { -webkit-tap-highlight-color: transparent; }
         .s34-feed-list { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
         .s34-feed-list::-webkit-scrollbar { display: none; }
-        .s34-feed-item { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
+        .s34-feed-item { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 100vh; } /* (3.28.3, Fable FC9: posts far off screen cost nothing to draw) */
         /* the post's own picture, blurred, fills the space around it: no black bars */
         .s34-feed-bg { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) brightness(.45) saturate(1.2); transform: translateZ(0); }
         .s34-feed-media { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }

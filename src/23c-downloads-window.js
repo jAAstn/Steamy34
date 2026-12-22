@@ -20,7 +20,8 @@
         const all = getDlThumbs();
         all[id] = src;
         const ids = Object.keys(all);
-        if (ids.length > DLTHUMBS_LIMIT) ids.slice(0, ids.length - DLTHUMBS_LIMIT).forEach(k => delete all[k]);
+        // (3.28.3, a Fable cleanup) the oldest downloads go first, not the lowest post numbers
+        if (ids.length > DLTHUMBS_LIMIT) { const when = loadDownloaded() || {}; ids.sort((a, b) => (when[a] || 0) - (when[b] || 0)).slice(0, ids.length - DLTHUMBS_LIMIT).forEach(k => delete all[k]); }
         GM_setValue(DLTHUMBS_KEY, all);
     }
 

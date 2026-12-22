@@ -442,10 +442,16 @@
             if (/[?&]s=login\b/.test(r.url || '')) throw new Error('not logged in');
             const doc = new DOMParser().parseFromString(r.html, 'text/html');
             const found = Array.from(doc.querySelectorAll('.image-list span.thumb, span.thumb')).map(t => thumbPostId(t)).filter(Boolean);
+            // (3.28.3) A page that isn't a real list page (an error, a half page)
+            // is never "the end": nothing is changed then
+            if (!found.length && !doc.querySelector('.image-list, #paginator')) throw new Error('favourites page ' + (n + 1) + ' looked wrong');
             if (!n) pageSize = found.length;
             const fresh = found.filter(id => !ids.has(id));
             fresh.forEach(id => ids.add(id));
-            if (!found.length || !fresh.length || found.length < pageSize) return ids; // the end
+            // (3.28.3) Only an empty page (or one with nothing new) ends the list - a
+            // short page in the middle (deleted posts) used to cut the list short,
+            // which took hearts away and posts out of collections
+            if (!found.length || !fresh.length) return ids; // the end
         }
         throw new Error('too many favourites to read in one go');
     }

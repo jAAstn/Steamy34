@@ -245,6 +245,8 @@
     // the pinned filters? Add them right away - once, never in a loop.
     (function applyPinsOnArrival() {
         if (isPostView || params.get('page') !== 'post' || params.get('s') !== 'list' || params.get('pid')) return;
+        // (3.28.3, Fable FC23) arrived where the last redirect went: the guard has done its job
+        try { const t = sessionStorage.getItem('s34_pin_redirect'); if (t && location.pathname + location.search === t) sessionStorage.removeItem('s34_pin_redirect'); } catch (e) {}
         if (feedFromHash(location.hash)) return; // an old Following page: opens the Following window instead
         const q = (params.get('tags') || '').trim();
         const next = withPins(q === 'all' ? '' : q);

@@ -1,4 +1,9 @@
     const CORE_CSS = `
+        /* (3.28.3, a Fable cleanup) the White theme's tag colours, once for every page (were in four parts) -
+           and the two small helpers early, so later rules can count on them */
+        html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
+        .s34-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .s34-hidden { display: none !important; }
         /* Square corners (setting "Rounded corners" off): everything steamy34
            draws and styles - except loading circles, the round pictures in
            the Following window and the video player */

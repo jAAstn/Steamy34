@@ -217,7 +217,6 @@
             border: 1px solid var(--s34-border, rgba(255,255,255,.14)) !important; color: var(--s34-fg, #e8e8ee) !important; }
         html body .s34-tagsum .s34-tagsum-vote:hover, html body .s34-tagsum .s34-tagsum-vote:focus-visible { border-color: var(--s34-accent, #ff5f8f) !important; }
         html body .s34-tagsum .s34-tagsum-vote.s34-on { color: var(--s34-accent, #ff5f8f) !important; border-color: var(--s34-accent, #ff5f8f) !important; cursor: default; }
-        html.s34-theme-white { --s34-t-artist: #b3261e; --s34-t-char: #1e7b34; --s34-t-copy: #7b2fa8; --s34-t-gen: #2c5fcc; --s34-t-meta: #a35400; --s34-t-sticky: #b3245a; }
         html.s34-theme-white body .s34-tagsum.s34-tc-low .s34-tagsum-word { color: #a35400 !important; }
         html.s34-theme-white body .s34-tagsum.s34-tc-good .s34-tagsum-word { color: #1e7b34 !important; }
     `;

@@ -312,7 +312,8 @@
             const why = pill.querySelector('.s34-cf-why');
             why.addEventListener('click', e => { e.stopPropagation(); why.classList.toggle('s34-on'); });
             why.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); why.classList.toggle('s34-on'); } });
-            document.addEventListener('pointerdown', e => { if (!why.contains(e.target)) why.classList.remove('s34-on'); }, true);
+            const whyOff = e => { if (!why.isConnected) { document.removeEventListener('pointerdown', whyOff, true); return; } if (!why.contains(e.target)) why.classList.remove('s34-on'); }; // (3.28.3, FC25: gone with its pill)
+            document.addEventListener('pointerdown', whyOff, true);
             // (Beta 3.9) The very first check: the explanation opens by itself, once
             let explained = true;
             try { explained = !!GM_getValue('steamy34_cf_explained', false); } catch (e) {}

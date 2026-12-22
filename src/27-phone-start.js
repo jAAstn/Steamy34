@@ -21,7 +21,6 @@
         const siteMenu = !!document.querySelector('label.tlabel');
         const main = siteMenu ? read('#navbar a') : [];
         const sub = siteMenu ? read('#subnavbar a') : [];
-        if (siteMenu) console.log('[steamy34] Phone menu:', main.length, 'site links,', sub.length, 'section links.');
 
         // steamy34's own tools on the posts page (the gear is the anchor the
         // other tools are placed around, so they all end up in here)
@@ -176,76 +175,89 @@
     }
 
     onReady(() => {
-        if (isPostView && CONFIG.showDownloadButton) addDownloadButton();
-        if (isPostView) setupPageNotes(); // your private notes on the picture (3.18)
-        if (CONFIG.hideListTags && !isPostView) {
-            hideListTagsHeading();
-            hideSidebarImagesBelowTags();
-            // Banners are sometimes inserted late - check again
-            window.addEventListener('load', hideSidebarImagesBelowTags);
-            setTimeout(hideSidebarImagesBelowTags, 2000);
-        }
-        addSettingsButton();
-        setupPhoneMenu();      // phones: one Menu button instead of the site's two ☰
-        showFlashMessage();    // e.g. "Backup imported" after the reload
-        if (!isPostView && CONFIG.infiniteScroll) setupInfiniteScroll();
-        removeTagTooltips();
-        moveFollowedSearchesToRecent(); // followed / saved searches -> Recent (once, Beta 3.6: Following is for artists)
-        if (CONFIG.searchChips) setupChipSearch();
-        else if (CONFIG.searchMultiline) setupMultilineSearch();
-        setupTagBoxSuggestions(); // the tag box when you edit a post's tags (3.18)
-        setupQuickPanel();     // hide viewed / downloaded, size slider, select mode
-        addBlacklistButton();  // opens the blacklist window
-        addHub();              // Collections · Stats
-        addFollowBox();        // "Following": artists with "N new" each (above Collections · Stats)
-        addSavedBox();         // "Saved searches" under it (only once something is saved)
+        // (3.28.3, Fable FC7) each step on its own: one that breaks (rule34 changed a
+        // page, an odd stored value) no longer stops every step after it
+        const step = fn => { try { fn(); } catch (e) { console.warn('[steamy34] a start-up step failed:', e); } };
+        step(() => { if (isPostView && CONFIG.showDownloadButton) addDownloadButton(); });
+        step(() => { if (isPostView) setupPageNotes(); }); // your private notes on the picture (3.18)
+        step(() => {
+            if (CONFIG.hideListTags && !isPostView) {
+                hideListTagsHeading();
+                hideSidebarImagesBelowTags();
+                // Banners are sometimes inserted late - check again
+                window.addEventListener('load', hideSidebarImagesBelowTags);
+                setTimeout(hideSidebarImagesBelowTags, 2000);
+            }
+        });
+        step(() => { addSettingsButton(); });
+        step(() => { setupPhoneMenu(); });      // phones: one Menu button instead of the site's two ☰
+        step(() => { showFlashMessage(); });    // e.g. "Backup imported" after the reload
+        step(() => { if (!isPostView && CONFIG.infiniteScroll) setupInfiniteScroll(); });
+        step(() => { removeTagTooltips(); });
+        step(() => { moveFollowedSearchesToRecent(); }); // followed / saved searches -> Recent (once, Beta 3.6: Following is for artists)
+        step(() => {
+            if (CONFIG.searchChips) setupChipSearch();
+            else if (CONFIG.searchMultiline) setupMultilineSearch();
+        });
+        step(() => { setupTagBoxSuggestions(); }); // the tag box when you edit a post's tags (3.18)
+        step(() => { setupQuickPanel(); });     // hide viewed / downloaded, size slider, select mode
+        step(() => { addBlacklistButton(); });  // opens the blacklist window
+        step(() => { addHub(); });              // Collections · Stats
+        step(() => { addFollowBox(); });        // "Following": artists with "N new" each (above Collections · Stats)
+        step(() => { addSavedBox(); });         // "Saved searches" under it (only once something is saved)
         // an old Following page address opens the Following window; a normal
         // search for a followed artist / search counts as a visit (NEW marks)
-        if (!openFollowFromAddress()) { setupFeedPage(); setupSavedSearchPage(); }
-        if (isPostView) addFollowButtonsToRows(); // bell next to artists
-        else addArtistSearchFollow();             // an artist's search: name + bell above the posts (3.17.2)
-        setupHome();           // rule34's start page as a small home (search, continue, recent, following)
-        setupAccountHome();    // My Account as tiles (rule34 · steamy34 · Security)
-        setupOptionsPage();    // Options in groups, the blacklist as tag bubbles
-        setTimeout(() => checkFollowing(), 6000); // quiet "N new" count
-        trimDlHistory();
-        addPostCollectButton(); // single posts: "Save to collection"
-        addTipsLink();         // "? Shortcuts & tips" under the settings button
-        arrangeSidebarTools(); // Following above View; Collections · Stats · Blacklist · Settings as one 2×2 block
-        maybeShowQuickTips();  // once: the most important keys & clicks
-        setupScreenshotMode(); // Censored mode: X blurs every picture (safe screenshots)
-        checkSiteShape();      // rule34 changed its layout? a calm note instead of half-working features
-        maybeAskForRating();   // once ever, after a week of use
-        maybeAskForFeedback(); // once ever, after ~3 days: a small note bottom right (3.17.2)
-        setupResume();         // "Continue at page N" + remembers where you are
-        updateTabBadge();      // "(12) rule34" while there are new posts
-        if (isPostView) setupPostVideoOptions();
-        if (isPostView) setupPostVideoControls(); // (3.19) steamy34's video bar
-        if (isPostView) openEditFromHash(); // (3.19) "Edit the post's tags" from the tag menu
-        if ((CONFIG.hoverPreview || CONFIG.hoverHighRes) && !isPostView) setupHoverPreview();
-        if (CONFIG.blocklistButtons) addBlocklistButtons();
-        rememberSearch();
-        if (isPostView && CONFIG.addToSearchButtons) addSearchButtons();
-        if (CONFIG.thumbGrid && CONFIG.thumbLayout === 'justified') setThumbRatios();
-        if (CONFIG.thumbGrid && CONFIG.thumbBadges) addThumbBadges();
-        if (isPostView) rememberView(params.get('id')); // opening a post = viewed
-        showDownloadedState(); // ✓ / 👁 on posts you already downloaded / viewed
-        addFavButtons();
-        setupFavouritesPage(); // your favourites page: every ♥ filled, ♥ removes (the site's Remove links step aside)
-        setupCollectionsSync(); // collections on all devices (opt-in): "Favourites & Collections", background checks
-        setupThumbLongPress();  // phones: hold a thumbnail for its buttons (Beta 3.9.4)
-        setupHoverInfo();
-        learnTagTypes(document); // remember tag types from this page's tag list
-        setupTagSort();          // (3.26) post page: tags A–Z or most posts first
-        if (isPostView) setupPostLookAlikes(); // (3.26) "View look-alikes" on the post page
-        else { scanPageLookAlikes(); scanVideoThumbs(); } // (3.26) ≈ marks on posts that look the same as another · (3.28) video length
-        if (isPostView) {
-            // Remember which server holds the media, for hover previews later
-            const orig = getOriginalUrl();
-            if (orig) rememberMediaHost(/\.(mp4|webm)(\?|$)/i.test(orig) ? 'video' : 'image', orig);
-        }
-        if (!isPostView && CONFIG.thumbTagBar) setupTagBars();
-        if (!isPostView) foldEmptyAdColumn(); // empty ad column (ad blocker on) - checked right away
+        step(() => { if (!openFollowFromAddress()) { setupFeedPage(); setupSavedSearchPage(); } });
+        step(() => {
+            if (isPostView) addFollowButtonsToRows(); // bell next to artists
+            else addArtistSearchFollow();             // an artist's search: name + bell above the posts (3.17.2)
+        });
+        step(() => { setupHome(); });           // rule34's start page as a small home (search, continue, recent, following)
+        step(() => { setupAccountHome(); });    // My Account as tiles (rule34 · steamy34 · Security)
+        step(() => { setupOptionsPage(); });    // Options in groups, the blacklist as tag bubbles
+        step(() => { setTimeout(() => checkFollowing(), 6000); }); // quiet "N new" count
+        step(() => { trimDlHistory(); });
+        step(() => { addPostCollectButton(); }); // single posts: "Save to collection"
+        step(() => { addTipsLink(); });         // "? Shortcuts & tips" under the settings button
+        step(() => { arrangeSidebarTools(); }); // Following above View; Collections · Stats · Blacklist · Settings as one 2×2 block
+        step(() => { maybeShowQuickTips(); });  // once: the most important keys & clicks
+        step(() => { setupScreenshotMode(); }); // Censored mode: X blurs every picture (safe screenshots)
+        step(() => { checkSiteShape(); });      // rule34 changed its layout? a calm note instead of half-working features
+        step(() => { maybeAskForRating(); });   // once ever, after a week of use
+        step(() => { maybeAskForFeedback(); }); // once ever, after ~3 days: a small note bottom right (3.17.2)
+        step(() => { setupResume(); });         // "Continue at page N" + remembers where you are
+        step(() => { updateTabBadge(); });      // "(12) rule34" while there are new posts
+        step(() => { if (isPostView) setupPostVideoOptions(); });
+        step(() => { if (isPostView) setupPostVideoControls(); }); // (3.19) steamy34's video bar
+        step(() => { if (isPostView) openEditFromHash(); }); // (3.19) "Edit the post's tags" from the tag menu
+        step(() => { if ((CONFIG.hoverPreview || CONFIG.hoverHighRes) && !isPostView) setupHoverPreview(); });
+        step(() => { if (CONFIG.blocklistButtons) addBlocklistButtons(); });
+        step(() => { rememberSearch(); });
+        step(() => { if (isPostView && CONFIG.addToSearchButtons) addSearchButtons(); });
+        step(() => { if (CONFIG.thumbGrid && CONFIG.thumbLayout === 'justified') setThumbRatios(); });
+        step(() => { if (CONFIG.thumbGrid && CONFIG.thumbBadges) addThumbBadges(); });
+        step(() => { if (isPostView) rememberView(params.get('id')); }); // opening a post = viewed
+        step(() => { showDownloadedState(); }); // ✓ / 👁 on posts you already downloaded / viewed
+        step(() => { addFavButtons(); });
+        step(() => { setupFavouritesPage(); }); // your favourites page: every ♥ filled, ♥ removes (the site's Remove links step aside)
+        step(() => { setupCollectionsSync(); }); // collections on all devices (opt-in): "Favourites & Collections", background checks
+        step(() => { setupThumbLongPress(); });  // phones: hold a thumbnail for its buttons (Beta 3.9.4)
+        step(() => { setupHoverInfo(); });
+        step(() => { learnTagTypes(document); }); // remember tag types from this page's tag list
+        step(() => { setupTagSort(); });          // (3.26) post page: tags A–Z or most posts first
+        step(() => {
+            if (isPostView) setupPostLookAlikes(); // (3.26) "View look-alikes" on the post page
+            else { scanPageLookAlikes(); scanVideoThumbs(); } // (3.26) ≈ marks on posts that look the same as another · (3.28) video length
+        });
+        step(() => {
+            if (isPostView) {
+                // Remember which server holds the media, for hover previews later
+                const orig = getOriginalUrl();
+                if (orig) rememberMediaHost(/\.(mp4|webm)(\?|$)/i.test(orig) ? 'video' : 'image', orig);
+            }
+        });
+        step(() => { if (!isPostView && CONFIG.thumbTagBar) setupTagBars(); });
+        step(() => { if (!isPostView) foldEmptyAdColumn(); }); // empty ad column (ad blocker on) - checked right away
     });
 
     console.log('[steamy34] ' + CURRENT_VERSION + ' loaded (steamycorner - https://linktr.ee/steamycorner).' +
